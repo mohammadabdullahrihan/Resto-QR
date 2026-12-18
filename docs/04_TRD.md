@@ -177,7 +177,7 @@ RestoQR/
 ## 6. Realtime protocol
 
 - Auth: `io(url,{auth: cb => cb({token})})` — staff: access JWT; customer: table JWT (`typ:'table'`). Middleware verifies and attaches `socket.data.user` / `socket.data.table`.
-- Rooms (server-assigned only — clients never choose rooms): `r:{restaurantId}:waiters`, `r:{restaurantId}:kitchen`, `r:{restaurantId}:table:{tableId}`, `r:{restaurantId}:all` (menu updates).
+- Rooms (server-assigned only — clients never choose rooms): `r:{restaurantId}:waiters`, `r:{restaurantId}:kitchen`, `r:{restaurantId}:table:{tableId}`, `r:{restaurantId}:all` (restaurant-wide events: `menu:updated`, `settings:updated`; every staff role joins it).
 - Events (server → client). Payloads are **minimal DTOs**, never full documents with internal fields:
   | Event | Room(s) | Payload |
   |---|---|---|

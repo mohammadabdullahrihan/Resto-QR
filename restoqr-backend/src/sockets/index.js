@@ -5,6 +5,7 @@ import { logger } from '../utils/logger.js';
 
 // Role -> rooms a staff socket may join. Rooms are namespaced by restaurantId so one
 // restaurant can never receive another's events.
+// Every staff member also joins `all`, for restaurant-wide events such as settings:updated.
 const ROLE_ROOMS = {
   waiter: ['waiters'],
   kitchen: ['kitchen'],
@@ -12,6 +13,8 @@ const ROLE_ROOMS = {
   manager: ['waiters', 'kitchen'],
   owner: ['waiters', 'kitchen'],
 };
+
+export const roomsForRole = (role) => (role in ROLE_ROOMS ? [...ROLE_ROOMS[role], 'all'] : []);
 
 let io;
 
@@ -32,7 +35,7 @@ export function initSockets(httpServer) {
 
   io.on('connection', (socket) => {
     const { restaurantId, role } = socket.data.user;
-    for (const room of ROLE_ROOMS[role] ?? []) socket.join(`r:${restaurantId}:${room}`);
+    for (const room of roomsForRole(role)) socket.join(`r:${restaurantId}:${room}`);
     logger.debug({ role, restaurantId }, 'socket connected');
   });
 
