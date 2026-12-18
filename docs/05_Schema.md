@@ -175,7 +175,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 
 **Indexes:** `{restaurantId:1, tableId:1, closedAt:1}` · **partial unique** `{restaurantId:1, tableId:1}` where `isOpen:true` (one open session per table) · `{restaurantId:1, isOpen:1, openedAt:1}`.
 
-### 2.9 `orders` PLAN (P2)
+### 2.9 `orders` ✔B model (P2-07); creation service = P2-08
 | Column | Type | Constraints / notes |
 |---|---|---|
 | `restaurantId`, `tableId`, `sessionId` | ObjectId | required |

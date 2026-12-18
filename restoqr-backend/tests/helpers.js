@@ -23,6 +23,7 @@ export const clearDb = async () => {
   await runUnscoped(() => Promise.all(Object.values(mongoose.models).map((m) => m.deleteMany({}, { unscoped: true }).catch(() => {}))));
   // AuditLog is append-only at the model level, so wipe it through the raw driver (tests only).
   await mongoose.connection.collection('auditlogs').deleteMany({});
+  await mongoose.connection.collection('orders').deleteMany({}); // orders are guarded against bulk edits, so wipe them raw
 };
 
 /** Creates a restaurant with an owner (email) and a waiter (PIN). */

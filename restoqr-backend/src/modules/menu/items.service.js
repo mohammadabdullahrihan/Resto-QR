@@ -1,6 +1,6 @@
-import mongoose from '../../config/mongoose.js';
 import { MenuItem, MAX_ITEM_PRICE } from '../../models/MenuItem.js';
 import { Category } from '../../models/Category.js';
+import { Order } from '../../models/Order.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { destroyAsset } from '../../config/cloudinary.js';
 import { badRequest, notFound } from '../../utils/errors.js';
@@ -51,8 +51,8 @@ function assertVariants(price, variants = []) {
 
 const variantDocs = (variants = []) => variants.map(({ id, ...v }) => ({ ...(id && { _id: id }), ...v }));
 
-/** Items referenced by an order can only be hidden, never deleted (the Order model arrives in P2-07). */
-const referencedByOrders = (itemId) => mongoose.models.Order?.exists({ 'items.menuItemId': itemId }) ?? false;
+/** Items referenced by an order can only be hidden, never deleted. */
+const referencedByOrders = (itemId) => Order.exists({ 'items.menuItemId': itemId });
 
 export function listItems({ categoryId, active, available }) {
   return MenuItem.find({

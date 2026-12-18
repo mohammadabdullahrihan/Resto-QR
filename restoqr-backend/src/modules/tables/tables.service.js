@@ -1,4 +1,4 @@
-import mongoose from '../../config/mongoose.js';
+import { TableSession } from '../../models/TableSession.js';
 import { Table, newQrToken } from '../../models/Table.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { conflict, notFound } from '../../utils/errors.js';
@@ -55,9 +55,8 @@ export async function rotateQr(req, id) {
   return t;
 }
 
-/** A table that has had sessions is kept (deactivated) so history stays intact. The TableSession
- *  model arrives in P2-06; until it is registered nothing references a table. */
-const hasSessions = (tableId) => mongoose.models.TableSession?.exists({ tableId }) ?? false;
+/** A table that has had sessions is kept (deactivated) so history stays intact. */
+const hasSessions = (tableId) => TableSession.exists({ tableId });
 
 export async function deleteTable(req, id) {
   const t = await getTable(id);
