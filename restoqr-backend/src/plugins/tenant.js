@@ -51,13 +51,21 @@ export function tenantPlugin(schema) {
     if (tenantId) this.pipeline().unshift({ $match: { restaurantId: new mongoose.Types.ObjectId(tenantId) } });
   });
 
-  schema.pre('save', function () {
-    const tenantId = resolveTenant({}, this.constructor.modelName, 'save');
+  // Stamp BEFORE validation, so a schema with `restaurantId: { required: true }` accepts documents
+  // created without it inside a tenant context. 'save' is kept as well for `validateBeforeSave: false`.
+  const stamp = function (op) {
+    const tenantId = resolveTenant({}, this.constructor.modelName, op);
     if (!tenantId) return;
     if (this.restaurantId && String(this.restaurantId) !== tenantId) {
       throw new Error('restaurantId does not match the current tenant');
     }
     this.restaurantId = tenantId;
+  };
+  schema.pre('validate', function () {
+    stamp.call(this, 'save');
+  });
+  schema.pre('save', function () {
+    stamp.call(this, 'save');
   });
 
   schema.pre('insertMany', function (docs) {

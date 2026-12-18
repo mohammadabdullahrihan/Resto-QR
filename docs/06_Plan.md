@@ -35,6 +35,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P1-19 | GET/GET:id/POST/PATCH /users, reset-pin, deactivate/reactivate (owner mutates, manager reads); PIN unique per restaurant, last-owner guard, audited user.*, sessions revoked on deactivate/PIN reset/role change; guard now also rejects tokens whose role changed; 222/222 tests |
 | 2026-12-19 | P1-20 | utils/approval.js verifyApproverPin: 3 strikes → 5-min PIN_LOCKED (audited), atomic strike counter, reset on success, 404 for inactive/other-tenant/non-approver; 13 tests |
 | 2026-12-19 | P1-21 | GET /restaurant (all staff) + PATCH /restaurant (owner, strict body; logo must be https Cloudinary under restoqr/{restaurantId}/logo/); audit settings.update with changed fields only; settings:updated → r:{id}:all (staff sockets now join 'all'); 251/251 tests, coverage gates ok |
+| 2026-12-19 | Gate 1 | Cross-tenant tests for every tenant collection (`tests/tenantModels.test.js`: Table, User, AuditLog). Found and fixed a tenant-plugin bug: `restaurantId` is now stamped in `pre('validate')` as well as `pre('save')`, so models with `required: true` accept creates inside a tenant context. Backend 256/256, lint clean, coverage gates pass. | 256/256 |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -62,7 +63,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 ---
 
 # PHASE 1 — Database & Auth
-**Gate 1:** all P1 tasks `[x]`; backend suite green on a **replica-set** test DB (done); every tenant-scoped model has a cross-tenant test; CI green.
+**Gate 1:** all P1 tasks `[x]` (or deliberately deferred: P1-09b by the owner, P1-22 → P4-23, P1-23 → P2-20); backend suite green on a **replica-set** test DB (done); every tenant-scoped model has a cross-tenant test; CI green.
 
 ### Already built (week 1)
 - [x] **P1-01 Project scaffold** — `restoqr-backend/` (Express 5, ESM) and `restoqr-frontend/` (Vite, React 19, Tailwind 4, PWA). *Spec: 04 §2*
@@ -91,7 +92,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [x] **P1-19 Staff management API (owner)** — `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset-pin`, `…/deactivate`; PIN uniqueness per restaurant; last-owner protection; all audited (`user.*`). *Deps: P1-13* · *Done when:* tests: duplicate PIN rejected, cross-tenant 404, manager cannot create owner, last-owner guard, deactivated user cannot refresh. *Spec: 05 §2.2*
 - [x] **P1-20 Approver PIN primitive** — `utils/approval.js::verifyApproverPin(approverId, pin)` with 3-strike/5-min lock (`PIN_LOCKED` 429). *Deps: P1-13, P1-19* · *Done when:* tests: lock after 3, resets on success, inactive/non-manager approver rejected. *Spec: 05 §2.13*
 - [x] **P1-21 Restaurant settings API** — `GET /restaurant`, `PATCH /restaurant` (owner: name, logo meta, phone, address, VAT, service, `requireWaiterConfirm`, `ordersEnabled`), audited `settings.update`, emits `menu:updated`-style `settings:updated` to all room. *Deps: P1-13* · *Done when:* tests incl. role gating and audit rows. *Spec: 02 A9*
-- [ ] **P1-22 Superadmin 2FA (TOTP)** — enrol + verify endpoints, `totpSecret` encrypted (AES-256-GCM, key from env), required at login for `superadmin` once enrolled; **must be enforced before first paying customer**. *Deps: P1-17* · *Done when:* tests with fixed clock; recovery codes (10, hashed). *Spec: 04 §5.15* — *(may be deferred to Phase 4 launch gate; mark `[~]` if so)*
+- [~] **P1-22 Superadmin 2FA (TOTP)** — enrol + verify endpoints, `totpSecret` encrypted (AES-256-GCM, key from env), required at login for `superadmin` once enrolled; **must be enforced before first paying customer**. *Deps: P1-17* · *Done when:* tests with fixed clock; recovery codes (10, hashed). *Spec: 04 §5.15* — *(may be deferred to Phase 4 launch gate; mark `[~]` if so)* — **Deferred to P4-23 (2026-12-19):** the spec allows it, NG-13 makes the 2FA UI a non-goal for the pilot, and the only superadmin is the platform owner. The `lim:'2fa'` limited-session mechanism and `TWO_FACTOR_SETUP_REQUIRED` error already exist (P1-18), so P4-23 only adds enrol/verify, encrypted `totpSecret` and recovery codes. **Launch blocker before the first paying customer.**
 - [ ] **P1-23 Seed upgrade** — extend `seed.js`: demo categories/items/tables/approver PINs (manager & owner `pinHash`), idempotent. *Deps: P2-03…P2-08 exist* (so schedule after them; leave unchecked until then).
 
 **GATE 1 checklist**
