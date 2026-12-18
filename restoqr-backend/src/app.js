@@ -18,6 +18,7 @@ import uploadsRoutes from './modules/uploads/uploads.routes.js';
 import tablesRoutes from './modules/tables/tables.routes.js';
 import publicRoutes from './modules/public/public.routes.js';
 import ordersRoutes from './modules/orders/orders.routes.js';
+import kitchenRoutes from './modules/kitchen/kitchen.routes.js';
 
 export function createApp() {
   const app = express();
@@ -52,6 +53,7 @@ export function createApp() {
   app.use('/api/v1/tables', tablesRoutes);
   app.use('/api/v1/public', publicRoutes);
   app.use('/api/v1/orders', ordersRoutes);
+  app.use('/api/v1/kitchen', kitchenRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -199,11 +199,12 @@ export function toCustomerOrder(o) {
 }
 
 /** What the kitchen display needs to cook: no prices, totals or payment data. */
-export function toKitchenOrder(o) {
+export function toKitchenOrder(o, tableLabel) {
   return {
     id: idOf(o),
     orderNo: o.orderNo,
     tableId: idOf(o.tableId),
+    ...(tableLabel !== undefined && { tableLabel }),
     status: o.status,
     items: o.items.map((i) => ({ id: idOf(i), name: i.nameSnapshot, variant: i.variantSnapshot?.name ?? null, qty: i.qty, note: i.note ?? null, status: i.status })),
     tableNote: o.tableNote ?? null,
