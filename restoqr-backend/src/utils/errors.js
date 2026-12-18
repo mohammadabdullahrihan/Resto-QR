@@ -16,3 +16,4 @@ export const forbidden = (message = 'Forbidden', code = 'FORBIDDEN') => new AppE
 export const notFound = (message = 'Not found', code = 'NOT_FOUND') => new AppError(404, code, message);
 export const conflict = (message = 'Conflict', code = 'CONFLICT') => new AppError(409, code, message);
 export const tooMany = (message = 'Too many attempts', code = 'RATE_LIMITED') => new AppError(429, code, message);
+export const unavailable = (message = 'Service unavailable', code = 'SERVICE_UNAVAILABLE') => new AppError(503, code, message);

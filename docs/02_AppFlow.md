@@ -101,6 +101,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `ACCOUNT_SUSPENDED` | 403 | Full-page "অ্যাকাউন্ট স্থগিত" + contact line |
 | `TABLE_TOKEN_INVALID` | 401 | Customer: C-ERR card "QR আবার স্ক্যান করুন" (token expired, table deactivated, or QR regenerated) |
 | `ROLE_FORBIDDEN` / `NO_TENANT` | 403 | Redirect to role home |
+| `UPLOADS_NOT_CONFIGURED` | 503 | Image picker shows "ছবি আপলোড এখন চালু নেই"; item can still be saved without an image |
 | `IN_USE` | 409 | Toast: "এই ক্যাটাগরিতে আইটেম আছে — আগে সরান বা নিষ্ক্রিয় করুন" (category with items cannot be deleted) |
 | `PIN_IN_USE` | 409 | Inline error on the PIN field: "এই পিন অন্য একজন ব্যবহার করছেন" |
 | `LAST_OWNER` | 409 | Toast: a restaurant must keep at least one active owner |

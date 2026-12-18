@@ -35,7 +35,7 @@
 | pino / pino-http | **10.4.0 / 11.0.0** | structured logs with redaction |
 | *dev:* jest 30.5.2 · supertest 7.3.2 · mongodb-memory-server 12.1.0 · eslint 10.17.0 (+ @eslint/js 10.0.1, globals 17.15.0) · nodemon 3.1.14 · pino-pretty 13.2.0 | | |
 
-**To be added (locked versions; install exactly when the owning task starts):** `cloudinary@2.12.0` (signed upload params + `destroy`), `@sentry/node@11.28.0` (launch hardening). **Not allowed:** `express-mongo-sanitize` (breaks on Express 5 — our own `sanitize` middleware is used), `pdfkit`/`puppeteer` (QR sheet is a browser-print page), `moment`, `axios`, `lodash`, any ORM other than Mongoose.
+**To be added (locked versions; install exactly when the owning task starts):** `@sentry/node@11.28.0` (launch hardening). **Not allowed:** `express-mongo-sanitize` (breaks on Express 5 — our own `sanitize` middleware is used), `pdfkit`/`puppeteer` (QR sheet is a browser-print page), `moment`, `axios`, `lodash`, any ORM other than Mongoose.
 
 ### 1.3 Frontend (`restoqr-frontend/`)
 | Package | Version | Role |
@@ -236,7 +236,7 @@ ESLint flat config (✔B), `no-unused-vars` error, React hooks rules, no `consol
 | staging | Vercel/Netlify | Render/Railway | Atlas M0 |
 | prod | Cloudflare Pages | VPS Singapore/Mumbai (Nginx + PM2/Docker) | Atlas M10+ |
 
-**Backend env vars** (validated in `config/env.js`; missing/invalid ⇒ process exits): `NODE_ENV, PORT, MONGODB_URI, CLIENT_ORIGINS, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_TABLE_SECRET ✔, TABLE_TOKEN_TTL ✔, ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS, REFRESH_REUSE_GRACE_SECONDS, BCRYPT_COST, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, SENTRY_DSN (optional), SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PASSWORD`.
+**Backend env vars** (validated in `config/env.js`; missing/invalid ⇒ process exits): `NODE_ENV, PORT, MONGODB_URI, CLIENT_ORIGINS, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_TABLE_SECRET ✔, TABLE_TOKEN_TTL ✔, ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS, REFRESH_REUSE_GRACE_SECONDS, BCRYPT_COST, ACCOUNT_CACHE_TTL_MS ✔, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, CLOUDINARY_UPLOAD_PRESET (optional) ✔, SENTRY_DSN (optional), SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PASSWORD`.
 **Frontend env vars:** `VITE_API_BASE`, `VITE_DEV_API_TARGET`, `VITE_SENTRY_DSN` (optional), `VITE_CLOUDINARY_CLOUD_NAME`. Nothing secret ever has a `VITE_` prefix.
 
 **CI (GitHub Actions, on push/PR to `main`):** install (`npm ci`) → lint → test (both apps) → frontend build → `npm audit --omit=dev` → (main only) deploy. A red CI blocks merge.
