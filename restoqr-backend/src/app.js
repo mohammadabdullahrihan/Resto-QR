@@ -15,6 +15,7 @@ import usersRoutes from './modules/users/users.routes.js';
 import restaurantRoutes from './modules/restaurants/restaurants.routes.js';
 import menuRoutes from './modules/menu/menu.routes.js';
 import uploadsRoutes from './modules/uploads/uploads.routes.js';
+import tablesRoutes from './modules/tables/tables.routes.js';
 
 export function createApp() {
   const app = express();
@@ -46,6 +47,7 @@ export function createApp() {
   app.use('/api/v1/restaurant', restaurantRoutes);
   app.use('/api/v1/menu', menuRoutes);
   app.use('/api/v1/uploads', uploadsRoutes);
+  app.use('/api/v1/tables', tablesRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

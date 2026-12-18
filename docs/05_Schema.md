@@ -123,7 +123,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Immutability:** Mongoose hooks throw on any update/delete/replace; `save` throws unless `isNew` ✔B. (Production DB user for the app should additionally lack `update/remove` on this collection — ops task at launch.)
 **Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked` · `auth.password_change`.
 
-### 2.5 `tables` ✔B model (CRUD endpoints = P2-04)
+### 2.5 `tables` ✔B (P2-04)
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId` | ObjectId | required |
@@ -135,6 +135,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `isActive` | Boolean | default `true` |
 
 **Indexes:** `{qrToken:1}` unique · `{restaurantId:1, label:1}` unique · `{restaurantId:1, isActive:1}`.
+**API rules:** owner/manager manage; every staff role reads, but only owner/manager receive `qrToken`/`qrRotatedAt`. `DELETE` removes a table with no history; once sessions exist it returns `200 {deactivated:true}` instead. Rotating the QR kills the old token immediately and every customer session issued before it.
 **Public lookup:** `GET /public/r/:slug/t/:qrToken` resolves `qrToken` inside `runUnscoped`, then verifies `table.restaurantId === restaurant._id` (slug must match) before entering the tenant context.
 
 ### 2.6 `categories` ✔B (P2-01)

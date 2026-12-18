@@ -89,3 +89,15 @@ export function toMenuItem(i) {
     sortOrder: i.sortOrder ?? 0,
   };
 }
+
+/** Table row for staff. The QR token (what gets printed) is only for those who manage tables. */
+export function toTable(t, { includeQr = false } = {}) {
+  return {
+    id: idOf(t),
+    label: t.label,
+    section: t.section ?? null,
+    capacity: t.capacity,
+    isActive: t.isActive !== false,
+    ...(includeQr && { qrToken: t.qrToken, qrRotatedAt: t.qrRotatedAt ?? null }),
+  };
+}
