@@ -197,3 +197,19 @@ export function toCustomerOrder(o) {
     cancelledAt: dateOrNull(o.cancelledAt),
   };
 }
+
+/** What the kitchen display needs to cook: no prices, totals or payment data. */
+export function toKitchenOrder(o) {
+  return {
+    id: idOf(o),
+    orderNo: o.orderNo,
+    tableId: idOf(o.tableId),
+    status: o.status,
+    items: o.items.map((i) => ({ id: idOf(i), name: i.nameSnapshot, variant: i.variantSnapshot?.name ?? null, qty: i.qty, note: i.note ?? null, status: i.status })),
+    tableNote: o.tableNote ?? null,
+    placedAt: o.placedAt,
+    confirmedAt: dateOrNull(o.confirmedAt),
+    preparingAt: dateOrNull(o.preparingAt),
+    readyAt: dateOrNull(o.readyAt),
+  };
+}

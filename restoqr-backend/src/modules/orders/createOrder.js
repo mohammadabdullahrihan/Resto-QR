@@ -1,18 +1,15 @@
 import mongoose from '../../config/mongoose.js';
 import { Order } from '../../models/Order.js';
-import { MenuItem } from '../../models/MenuItem.js';
 import { Table } from '../../models/Table.js';
-import { Restaurant } from '../../models/Restaurant.js';
 import { TableSession, openOrAttachSession } from '../../models/TableSession.js';
 import { nextOrderNo } from '../../models/Counter.js';
-import { computeTotals, unitPriceOf } from '../../utils/pricing.js';
 import { dhakaDate } from '../../utils/time.js';
 import { getTenantId } from '../../utils/tenantContext.js';
-import { AppError, badRequest, conflict, forbidden, notFound } from '../../utils/errors.js';
+import { AppError, conflict, forbidden, notFound } from '../../utils/errors.js';
+import { buildLines, totalsFor, loadRestaurant, toOrderItems } from './orderPricing.js';
 import { emitOrderNew, emitOrderConfirmed } from './orders.events.js';
 
 const isDuplicateKey = (e) => e?.code === 11000;
-const invalid = (path, message) => badRequest('Validation failed', 'VALIDATION_ERROR', [{ path, message }]);
 
 /**
  * Create an order (customer QR or waiter) — the single place where an order's prices and totals are
@@ -36,8 +33,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
   if (existing) return { order: replay(existing, { tableId, source }), replayed: true };
 
   // 2. Preconditions.
-  const restaurant = await Restaurant.findById(restaurantId);
-  if (!restaurant) throw notFound();
+  const restaurant = await loadRestaurant(restaurantId);
   if (restaurant.subscriptionStatus === 'suspended') throw forbidden('This restaurant is currently unavailable', 'ACCOUNT_SUSPENDED');
   if (restaurant.settings?.ordersEnabled === false) throw new AppError(409, 'ORDERS_DISABLED', 'This restaurant is not taking orders right now');
 
@@ -47,13 +43,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
   // 3. Lines: load from the menu IN THIS TENANT; client-supplied names/prices do not exist here.
   const lines = await buildLines(items);
 
-  let totals;
-  try {
-    totals = computeTotals(lines, restaurant.vatPercent, restaurant.serviceChargePercent);
-  } catch (e) {
-    if (e instanceof RangeError) throw badRequest(e.message, 'VALIDATION_ERROR');
-    throw e;
-  }
+  const totals = totalsFor(lines, restaurant);
 
   // 4. Session first (idempotent, race-safe on its own), then everything else atomically.
   const session = await openOrAttachSession(table._id);
@@ -73,7 +63,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
             source,
             status: confirmNow ? 'confirmed' : 'placed',
             ...(confirmNow && { confirmedAt: placedAt, ...(source === 'waiter' && actorId && { confirmedBy: actorId }) }),
-            items: lines.map((l, i) => ({ ...l.snapshot, unitPrice: totals.lines[i].unitPrice, qty: totals.lines[i].qty, lineTotal: totals.lines[i].lineTotal })),
+            items: toOrderItems(lines, totals),
             subtotal: totals.subtotal,
             vat: totals.vat,
             serviceCharge: totals.serviceCharge,
@@ -111,37 +101,4 @@ function replay(order, { tableId, source }) {
     throw conflict('This order id was already used for a different order', 'DUPLICATE');
   }
   return order;
-}
-
-async function buildLines(items) {
-  const ids = [...new Set(items.map((i) => i.menuItemId))];
-  const found = await MenuItem.find({ _id: { $in: ids } });
-  const byId = new Map(found.map((m) => [String(m._id), m]));
-  // Unknown id OR another restaurant's item: indistinguishable, 404.
-  if (byId.size !== ids.length) throw notFound();
-
-  const unavailable = ids.filter((id) => {
-    const m = byId.get(id);
-    return !m.isActive || !m.isAvailable;
-  });
-  if (unavailable.length) throw new AppError(409, 'ITEM_UNAVAILABLE', 'Some items are no longer available', { itemIds: unavailable });
-
-  return items.map((line, i) => {
-    const m = byId.get(line.menuItemId);
-    let variant = null;
-    if (line.variantId) {
-      variant = m.variants.id(line.variantId);
-      if (!variant) throw invalid(`items.${i}.variantId`, 'unknown variant for this item');
-    }
-    return {
-      unitPrice: unitPriceOf(m.price, variant?.priceDelta ?? 0),
-      qty: line.qty,
-      snapshot: {
-        menuItemId: m._id,
-        nameSnapshot: m.nameBn,
-        variantSnapshot: variant ? { name: variant.name, priceDelta: variant.priceDelta } : null,
-        ...(line.note && { note: line.note }),
-      },
-    };
-  });
 }
