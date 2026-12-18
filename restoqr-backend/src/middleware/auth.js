@@ -30,8 +30,9 @@ function build({ allowLimited }) {
 
       if (req.user.role !== 'superadmin' && !req.user.restaurantId) return next(forbidden('No restaurant on token', 'NO_TENANT'));
 
-      const state = await checkAccount(req.user.id, req.user.restaurantId);
+      const state = await checkAccount(req.user.id, req.user.restaurantId, req.user.role);
       if (state === 'user_inactive') return next(unauthorized('Account disabled', 'TOKEN_INVALID'));
+      if (state === 'role_changed') return next(unauthorized('Your role changed, please refresh your session', 'TOKEN_INVALID'));
       if (state === 'restaurant_missing') return next(forbidden('Restaurant not found', 'NO_TENANT'));
       if (state === 'restaurant_suspended') return next(forbidden('This restaurant account is suspended', 'ACCOUNT_SUSPENDED'));
 

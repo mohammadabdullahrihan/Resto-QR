@@ -1,0 +1,144 @@
+import bcrypt from 'bcryptjs';
+import mongoose from '../../config/mongoose.js';
+import { User } from '../../models/User.js';
+import { AuditLog } from '../../models/AuditLog.js';
+import { PIN_LOGIN_ROLES, APPROVER_ROLES } from '../../models/enums.js';
+import { hashSecret } from '../auth/auth.service.js';
+import { generateTemporaryPassword } from '../super/super.service.js';
+import { revokeAllForUser } from '../auth/tokens.js';
+import { invalidateUser } from '../../utils/accountGuard.js';
+import { badRequest, conflict, notFound } from '../../utils/errors.js';
+
+// Staff sign in either with email + password (owner/manager/cashier) or a PIN (waiter/kitchen).
+const group = (role) => (PIN_LOGIN_ROLES.includes(role) ? 'pin' : 'email');
+const invalid = (path, message) => badRequest('Validation failed', 'VALIDATION_ERROR', [{ path, message }]);
+
+async function pinInUse(pinValue, exceptUserId) {
+  const holders = await User.find({ isActive: true, pinHash: { $exists: true, $ne: null }, ...(exceptUserId && { _id: { $ne: exceptUserId } }) }).select('+pinHash');
+  for (const h of holders) if (await bcrypt.compare(pinValue, h.pinHash)) return true;
+  return false;
+}
+
+const record = (req, action, user, before, after) =>
+  AuditLog.create({
+    restaurantId: req.user.restaurantId,
+    actorId: req.user.id,
+    action,
+    entity: 'user',
+    entityId: user._id,
+    before,
+    after,
+    ip: req.ip,
+  });
+
+const activeOwnersExcept = (id) => User.countDocuments({ role: 'owner', isActive: true, _id: { $ne: id } });
+
+export async function listUsers({ limit, cursor, role, active }) {
+  const filter = {
+    role: { $ne: 'superadmin' },
+    ...(role && { role }),
+    ...(active && { isActive: active === 'true' }),
+    ...(cursor && { _id: { $lt: cursor } }),
+  };
+  const rows = await User.find(filter).select('+pinHash').sort({ _id: -1 }).limit(limit + 1);
+  const items = rows.slice(0, limit);
+  return { items, nextCursor: rows.length > limit ? String(items[items.length - 1]._id) : null };
+}
+
+export async function getUser(id) {
+  const user = await User.findById(id).select('+pinHash');
+  if (!user) throw notFound();
+  return user;
+}
+
+/**
+ * Email roles (owner/manager/cashier) get a one-time temporary password and must change it at first
+ * login. waiter/kitchen sign in with a PIN. An owner/manager may also be given a refund-approval PIN.
+ */
+export async function createUser(req, input) {
+  const group_ = group(input.role);
+  if (group_ === 'pin') {
+    if (!input.pin) throw invalid('pin', 'required for this role');
+    if (input.email) throw invalid('email', 'PIN-only staff have no email');
+  } else {
+    if (!input.email) throw invalid('email', 'required for this role');
+    if (input.pin && !APPROVER_ROLES.includes(input.role)) throw invalid('pin', 'only owner/manager may have an approval PIN');
+  }
+  if (input.email && (await User.exists({ email: input.email }))) throw conflict('This email is already registered', 'DUPLICATE');
+  if (input.pin && (await pinInUse(input.pin))) throw conflict('This PIN is already used by another staff member', 'PIN_IN_USE');
+
+  const temporaryPassword = group_ === 'email' ? generateTemporaryPassword() : undefined;
+  const user = await User.create({
+    name: input.name,
+    role: input.role,
+    email: input.email,
+    ...(temporaryPassword && { passwordHash: await hashSecret(temporaryPassword), mustChangePassword: true }),
+    ...(input.pin && { pinHash: await hashSecret(input.pin) }),
+  });
+  await record(req, 'user.create', user, undefined, { name: user.name, role: user.role, email: user.email ?? null });
+  return { user: await User.findById(user._id).select('+pinHash'), temporaryPassword };
+}
+
+export async function updateUser(req, id, input) {
+  const user = await getUser(id);
+  const before = { name: user.name, email: user.email ?? null, role: user.role };
+
+  if (input.role && input.role !== user.role) {
+    if (group(input.role) !== group(user.role)) {
+      throw invalid('role', 'cannot switch between email and PIN staff; create a new account instead');
+    }
+    if (user.role === 'owner' && (await activeOwnersExcept(user._id)) === 0) {
+      throw conflict('A restaurant must keep at least one owner', 'LAST_OWNER');
+    }
+    user.role = input.role;
+    // An approval PIN only makes sense for owner/manager.
+    if (!APPROVER_ROLES.includes(user.role) && !PIN_LOGIN_ROLES.includes(user.role)) user.pinHash = undefined;
+  }
+  if (input.name) user.name = input.name;
+  if (input.email) {
+    if (group(user.role) === 'pin') throw invalid('email', 'PIN-only staff have no email');
+    if (input.email !== user.email && (await User.exists({ email: input.email, _id: { $ne: user._id } }))) {
+      throw conflict('This email is already registered', 'DUPLICATE');
+    }
+    user.email = input.email;
+  }
+  await user.save();
+  if (user.role !== before.role) {
+    await revokeAllForUser(user._id); // new role => sign in again
+    invalidateUser(user._id);
+  }
+  await record(req, 'user.update', user, before, { name: user.name, email: user.email ?? null, role: user.role });
+  return getUser(user._id);
+}
+
+export async function resetPin(req, id, pinValue) {
+  const user = await getUser(id);
+  if (!PIN_LOGIN_ROLES.includes(user.role) && !APPROVER_ROLES.includes(user.role)) {
+    throw invalid('role', 'this role does not use a PIN');
+  }
+  if (await pinInUse(pinValue, user._id)) throw conflict('This PIN is already used by another staff member', 'PIN_IN_USE');
+  user.pinHash = await hashSecret(pinValue);
+  user.approvalFailedAttempts = 0;
+  user.approvalLockedUntil = null;
+  await user.save();
+  await revokeAllForUser(user._id);
+  invalidateUser(user._id);
+  await record(req, 'user.pin_reset', user);
+  return getUser(user._id);
+}
+
+export async function setActive(req, id, active) {
+  const user = await getUser(id);
+  if (user.isActive === active) return user;
+  if (!active && user.role === 'owner' && (await activeOwnersExcept(user._id)) === 0) {
+    throw conflict('A restaurant must keep at least one owner', 'LAST_OWNER');
+  }
+  await mongoose.connection.transaction(async (session) => {
+    user.isActive = active;
+    await user.save({ session });
+    if (!active) await revokeAllForUser(user._id);
+  });
+  invalidateUser(user._id);
+  await record(req, active ? 'user.update' : 'user.deactivate', user, { isActive: !active }, { isActive: active });
+  return getUser(user._id);
+}

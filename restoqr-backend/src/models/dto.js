@@ -56,3 +56,13 @@ export function toTenantRestaurant(r) {
 export function toSuperRestaurant(r) {
   return { ...toTenantRestaurant(r), createdAt: r.createdAt ?? null };
 }
+
+/** Staff list/detail row for owner & manager screens. Never includes any hash. */
+export function toStaffUser(u) {
+  return {
+    ...toPublicUser(u),
+    hasPin: !!u.pinHash,
+    lastLoginAt: u.lastLoginAt ?? null,
+    createdAt: u.createdAt ?? null,
+  };
+}

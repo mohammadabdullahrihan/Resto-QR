@@ -101,6 +101,8 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `ACCOUNT_SUSPENDED` | 403 | Full-page "অ্যাকাউন্ট স্থগিত" + contact line |
 | `TABLE_TOKEN_INVALID` | 401 | Customer: C-ERR card "QR আবার স্ক্যান করুন" (token expired, table deactivated, or QR regenerated) |
 | `ROLE_FORBIDDEN` / `NO_TENANT` | 403 | Redirect to role home |
+| `PIN_IN_USE` | 409 | Inline error on the PIN field: "এই পিন অন্য একজন ব্যবহার করছেন" |
+| `LAST_OWNER` | 409 | Toast: a restaurant must keep at least one active owner |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | Redirect to the forced "পাসওয়ার্ড পরিবর্তন" screen (limited session: only `/auth/me` and `/auth/change-password` work) |
 | `TWO_FACTOR_SETUP_REQUIRED` | 403 | Redirect to superadmin 2FA enrolment (P1-22) |
 | `NOT_FOUND` | 404 | Friendly not-found (customer) / redirect (staff) |
