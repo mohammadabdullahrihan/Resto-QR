@@ -51,3 +51,8 @@ export function toTenantRestaurant(r) {
     subscriptionStatus: r.subscriptionStatus,
   };
 }
+
+/** Platform view of a restaurant (superadmin screens). */
+export function toSuperRestaurant(r) {
+  return { ...toTenantRestaurant(r), createdAt: r.createdAt ?? null };
+}

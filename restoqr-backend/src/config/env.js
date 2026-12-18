@@ -20,6 +20,9 @@ const schema = z.object({
   // A just-rotated refresh token may be retried this long (lost response / dropped connection)
   // without it counting as theft. Reuse after the window revokes the whole token family.
   REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().default(10),
+  // How long an authenticated request may rely on a cached "user and restaurant are still active"
+  // check. Suspending a restaurant / deactivating a user clears the cache immediately.
+  ACCOUNT_CACHE_TTL_MS: z.coerce.number().default(15000),
   BCRYPT_COST: z.coerce.number().default(12),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),

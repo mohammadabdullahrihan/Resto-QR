@@ -1,0 +1,54 @@
+import { Router } from 'express';
+import * as service from './super.service.js';
+import { createRestaurantSchema } from './super.validation.js';
+import { authenticate, requireRole } from '../../middleware/auth.js';
+import { validateBody, validateParams, validateQuery } from '../../middleware/validate.js';
+import { idParams, pageQuery } from '../../utils/zod.js';
+import { toSuperRestaurant, toPublicUser } from '../../models/dto.js';
+
+const router = Router();
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Platform operator only (cross-tenant). authenticate() runs these unscoped for superadmin.
+router.use(authenticate, requireRole('superadmin'));
+
+router.post(
+  '/restaurants',
+  validateBody(createRestaurantSchema),
+  wrap(async (req, res) => {
+    const { restaurant, owner, temporaryPassword } = await service.createRestaurant(req.user, req.body, req.ip);
+    // The temporary password is only ever returned here, once.
+    res.status(201).json({ restaurant: toSuperRestaurant(restaurant), owner: toPublicUser(owner), temporaryPassword });
+  }),
+);
+
+router.get(
+  '/restaurants',
+  validateQuery(pageQuery),
+  wrap(async (req, res) => {
+    const { items, nextCursor } = await service.listRestaurants(req.validatedQuery);
+    res.json({ items: items.map(toSuperRestaurant), nextCursor });
+  }),
+);
+
+router.get(
+  '/restaurants/:id',
+  validateParams(idParams),
+  wrap(async (req, res) => {
+    const { restaurant, counts } = await service.getRestaurantWithCounts(req.validatedParams.id);
+    res.json({ restaurant: toSuperRestaurant(restaurant), counts });
+  }),
+);
+
+for (const [path, suspended] of [['suspend', true], ['unsuspend', false]]) {
+  router.patch(
+    `/restaurants/:id/${path}`,
+    validateParams(idParams),
+    wrap(async (req, res) => {
+      const restaurant = await service.setSuspended(req.user, req.validatedParams.id, suspended, req.ip);
+      res.json({ restaurant: toSuperRestaurant(restaurant) });
+    }),
+  );
+}
+
+export default router;

@@ -19,8 +19,11 @@ export async function stopDb() {
   await mongod?.stop();
 }
 
-export const clearDb = () =>
-  runUnscoped(() => Promise.all(Object.values(mongoose.models).map((m) => m.deleteMany({}, { unscoped: true }).catch(() => {}))));
+export const clearDb = async () => {
+  await runUnscoped(() => Promise.all(Object.values(mongoose.models).map((m) => m.deleteMany({}, { unscoped: true }).catch(() => {}))));
+  // AuditLog is append-only at the model level, so wipe it through the raw driver (tests only).
+  await mongoose.connection.collection('auditlogs').deleteMany({});
+};
 
 /** Creates a restaurant with an owner (email) and a waiter (PIN). */
 export async function makeRestaurant(slug, { suspended = false } = {}) {
@@ -45,4 +48,24 @@ export async function makeRestaurant(slug, { suspended = false } = {}) {
     });
     return { restaurant, owner, waiter };
   });
+}
+
+export const SUPER_EMAIL = 'root@platform.test';
+export const SUPER_PASSWORD = 'super-secret-password-1';
+
+export async function makeSuperadmin() {
+  return runUnscoped(() =>
+    hashSecret(SUPER_PASSWORD).then((passwordHash) => User.create({ name: 'Root', email: SUPER_EMAIL, passwordHash, role: 'superadmin' })),
+  );
+}
+
+/** Log in through the real endpoint; returns { token, cookie, body }. */
+export async function loginAs(request, app, email, password) {
+  const res = await request(app).post('/api/v1/auth/login').send({ email, password });
+  return {
+    status: res.status,
+    token: res.body.accessToken,
+    cookie: res.headers['set-cookie']?.find((c) => c.startsWith('rq_refresh='))?.split(';')[0],
+    body: res.body,
+  };
 }

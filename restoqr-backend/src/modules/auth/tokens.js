@@ -5,9 +5,11 @@ import { RefreshToken } from '../../models/RefreshToken.js';
 
 export const REFRESH_COOKIE = 'rq_refresh';
 
-export function signAccessToken(user) {
+// `lim` marks a LIMITED session: the holder may only reach the endpoints that resolve the
+// restriction (e.g. 'password' = must change a temporary password first).
+export function signAccessToken(user, { limited = user.mustChangePassword ? 'password' : null } = {}) {
   return jwt.sign(
-    { role: user.role, restaurantId: user.restaurantId ? String(user.restaurantId) : null },
+    { role: user.role, restaurantId: user.restaurantId ? String(user.restaurantId) : null, ...(limited && { lim: limited }) },
     env.JWT_ACCESS_SECRET,
     { subject: String(user._id), expiresIn: env.ACCESS_TOKEN_TTL },
   );

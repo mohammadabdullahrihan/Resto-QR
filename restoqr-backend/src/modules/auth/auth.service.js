@@ -6,12 +6,14 @@ import { toPublicUser } from '../../models/dto.js';
 import { Restaurant } from '../../models/Restaurant.js';
 import { RefreshToken } from '../../models/RefreshToken.js';
 import { runUnscoped, runWithTenant } from '../../utils/tenantContext.js';
-import { unauthorized, forbidden } from '../../utils/errors.js';
+import { AuditLog } from '../../models/AuditLog.js';
+import { unauthorized, forbidden, badRequest } from '../../utils/errors.js';
 import {
   signAccessToken,
   issueRefreshToken,
   verifyRefreshToken,
   revokeFamily,
+  revokeAllForUser,
 } from './tokens.js';
 
 const MAX_FAILED = 5;
@@ -160,3 +162,42 @@ export function logout(token) {
 }
 
 export const getCurrentUser = (id) => runUnscoped(() => User.findById(id));
+
+/**
+ * Change the signed-in user's own password. Requires the current password (also counts toward the
+ * account lockout), clears `mustChangePassword`, ends every other session of the user, and starts
+ * a fresh session for this device.
+ */
+export function changePassword(userId, currentPassword, newPassword, ip) {
+  return runUnscoped(async () => {
+    const user = await User.findById(userId).select('+passwordHash');
+    if (!user || !user.isActive || !user.passwordHash) throw unauthorized();
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw unauthorized('Account temporarily locked, try again later', 'ACCOUNT_LOCKED');
+    }
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      await registerFailure(user);
+      throw INVALID();
+    }
+    if (await bcrypt.compare(newPassword, user.passwordHash)) {
+      throw badRequest('Validation failed', 'VALIDATION_ERROR', [
+        { path: 'newPassword', message: 'must be different from the current password' },
+      ]);
+    }
+    user.passwordHash = await hashSecret(newPassword);
+    user.mustChangePassword = false;
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    await user.save();
+    await revokeAllForUser(user._id);
+    await AuditLog.create({
+      restaurantId: user.restaurantId,
+      actorId: user._id,
+      action: 'auth.password_change',
+      entity: 'user',
+      entityId: user._id,
+      ip,
+    });
+    return startSession(user);
+  });
+}

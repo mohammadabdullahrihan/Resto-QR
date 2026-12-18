@@ -121,7 +121,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 
 **Indexes:** `{restaurantId:1, createdAt:-1}` ✔B · PLAN `{restaurantId:1, action:1, createdAt:-1}`.
 **Immutability:** Mongoose hooks throw on any update/delete/replace; `save` throws unless `isNew` ✔B. (Production DB user for the app should additionally lack `update/remove` on this collection — ops task at launch.)
-**Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked`.
+**Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked` · `auth.password_change`.
 
 ### 2.5 `tables` ✔B model (CRUD endpoints = P2-04)
 | Column | Type | Constraints |

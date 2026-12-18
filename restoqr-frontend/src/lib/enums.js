@@ -65,4 +65,5 @@ export const AUDIT_ACTIONS = list(
   'refund.deny',
   'settings.update',
   'auth.pin_locked',
+  'auth.password_change',
 );

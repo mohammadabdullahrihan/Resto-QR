@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import * as service from './auth.service.js';
-import { loginSchema, pinLoginSchema } from './auth.validation.js';
+import { loginSchema, pinLoginSchema, changePasswordSchema } from './auth.validation.js';
 import { validateBody } from '../../middleware/validate.js';
-import { authenticate } from '../../middleware/auth.js';
+import { authenticateAllowLimited } from '../../middleware/auth.js';
 import { loginLimiter, pinLimiter } from '../../middleware/rateLimit.js';
 import { REFRESH_COOKIE, cookieOptions } from './tokens.js';
 import { unauthorized } from '../../utils/errors.js';
@@ -48,9 +48,19 @@ router.post(
   }),
 );
 
+router.post(
+  '/change-password',
+  loginLimiter,
+  authenticateAllowLimited, // a user with a temporary password can reach this (and only this)
+  validateBody(changePasswordSchema),
+  wrap(async (req, res) => {
+    respond(res, await service.changePassword(req.user.id, req.body.currentPassword, req.body.newPassword, req.ip));
+  }),
+);
+
 router.get(
   '/me',
-  authenticate,
+  authenticateAllowLimited,
   wrap(async (req, res) => {
     const user = await service.getCurrentUser(req.user.id);
     if (!user || !user.isActive) throw unauthorized();
