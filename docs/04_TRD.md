@@ -187,6 +187,7 @@ RestoQR/
   | `order:rejected` | table | `{ id, reasonCode, note? }` |
   | `order:status` | waiters, kitchen?, table | `{ id, status, at }` |
   | `call:new` | waiters | `{ id, tableId, tableLabel, type: 'waiter'|'bill', at }` |
+  | `call:handled` | waiters | `{ id }` (so other waiters' devices drop the call) |
   | `menu:updated` | all | `{ itemId, isAvailable }` or `{ version }` |
 - Clients treat sockets as a **hint**: after any reconnect they call the REST backfill. Sockets are never the only path to state (customer falls back to 10 s polling).
 - Emit **after** the DB write commits; failure to emit never fails the HTTP request.

@@ -6,6 +6,7 @@ import { publicEntryLimiter } from '../../middleware/rateLimit.js';
 import { validateParams } from '../../middleware/validate.js';
 import { wrap } from '../../utils/http.js';
 import publicOrdersRoutes from './publicOrders.routes.js';
+import publicCallsRoutes from './publicCalls.routes.js';
 
 const router = Router();
 
@@ -37,5 +38,6 @@ router.get(
 );
 
 router.use('/orders', publicOrdersRoutes);
+router.use('/calls', publicCallsRoutes);
 
 export default router;

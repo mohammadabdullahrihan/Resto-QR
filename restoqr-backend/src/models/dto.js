@@ -214,3 +214,15 @@ export function toKitchenOrder(o, tableLabel) {
     readyAt: dateOrNull(o.readyAt),
   };
 }
+
+export function toCall(c, tableLabel) {
+  return {
+    id: idOf(c),
+    tableId: idOf(c.tableId),
+    tableLabel: tableLabel ?? null,
+    type: c.type,
+    status: c.status,
+    createdAt: c.createdAt,
+    handledAt: c.handledAt ?? null,
+  };
+}

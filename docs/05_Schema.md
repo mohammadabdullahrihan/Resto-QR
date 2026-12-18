@@ -208,7 +208,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 ### 2.10 `counters` ✔B (P2-06)
 `restaurantId`, `key` (String, e.g. `order:2026-12-19`), `seq` (Number). **Unique** `{restaurantId:1, key:1}`. Increment with `findOneAndUpdate({key},{$inc:{seq:1}},{upsert:true,new:true})` inside the order-creation transaction.
 
-### 2.11 `calls` PLAN (P2)
+### 2.11 `calls` ✔B (P2-12)
 `restaurantId`, `tableId`, `type` (`waiter|bill`), `status` (`open|handled`), `handledBy` (ObjectId), `handledAt` (Date), `createdAt`.
 **Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · **TTL** on `createdAt` 30 days · cooldown check uses `{restaurantId:1, tableId:1, type:1, createdAt:-1}`.
 
