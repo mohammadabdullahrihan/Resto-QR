@@ -46,6 +46,23 @@ describe('tenant isolation plugin', () => {
     ).rejects.toThrow(/does not match/);
   });
 
+  test('insertMany stamps the tenant and rejects a mismatched restaurantId', async () => {
+    const a = await makeRestaurant('alpha');
+    const b = await makeRestaurant('beta');
+    const docs = await runWithTenant(a.restaurant._id, () =>
+      User.insertMany([
+        { name: 'P', role: 'waiter' },
+        { name: 'Q', role: 'kitchen' },
+      ]),
+    );
+    expect(docs.every((d) => String(d.restaurantId) === String(a.restaurant._id))).toBe(true);
+    await expect(
+      runWithTenant(a.restaurant._id, () => User.insertMany([{ name: 'R', role: 'waiter', restaurantId: b.restaurant._id }])),
+    ).rejects.toThrow(/does not match/);
+    // nothing leaked into tenant B
+    expect(await runWithTenant(b.restaurant._id, () => User.countDocuments({ name: { $in: ['P', 'Q', 'R'] } }))).toBe(0);
+  });
+
   test('fails closed with no tenant context', async () => {
     await expect(User.find()).rejects.toThrow(/Tenant context missing/);
   });

@@ -13,7 +13,8 @@
     "lint": "eslint src tests",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "db:dev": "node src/scripts/dev-db.js",
-    "db:check": "node src/scripts/db-check.js"
+    "db:check": "node src/scripts/db-check.js",
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -85,7 +85,7 @@ RestoQR/
 │  │  ├─ sockets/       index.js ✔ (+ events.js constants)
 │  │  ├─ jobs/          sessionIdle.js · orphanImages.js (node-cron-free: plain setInterval in server.js)
 │  │  ├─ scripts/       seed.js ✔
-│  │  ├─ utils/         errors.js ✔ · logger.js ✔ · tenantContext.js ✔ · money.js · pricing.js · time.js
+│  │  ├─ utils/         errors.js ✔ · logger.js ✔ · tenantContext.js ✔ · money.js ✔ · pricing.js ✔ · time.js ✔
 │  │  ├─ app.js ✔  server.js ✔
 │  ├─ tests/            *.test.js, helpers.js ✔, setupEnv.js ✔   (Jest, ESM via --experimental-vm-modules)
 │  ├─ .env.example ✔  docker-compose.yml ✔  eslint.config.js ✔  jest.config.js ✔
@@ -96,7 +96,7 @@ RestoQR/
 │  │  ├─ features/      customer/ waiter/ kitchen/ cashier/ admin/ super/ auth/ ✔(auth)
 │  │  │                 each: pages/, components/, api.js (react-query hooks), store.js (if needed)
 │  │  ├─ components/    ui/ (Button, Input, Chip, Sheet, Toast…) · StaffLayout ✔ · OfflineBadge ✔ · LanguageToggle ✔
-│  │  ├─ lib/           api.js ✔ · auth.js ✔ · socket.js ✔ · offlineDb.js ✔ · syncQueue.js ✔ · money.js · format.js · theme.js
+│  │  ├─ lib/           api.js ✔ · auth.js ✔ · socket.js ✔ · offlineDb.js ✔ · syncQueue.js ✔ · enums.js ✔ · money.js ✔ · pricing.js ✔ (byte-identical mirrors of backend files) · format.js · theme.js
 │  │  ├─ stores/        authStore.js ✔ · cartStore.js
 │  │  ├─ i18n/          index.js ✔ · bn.json ✔ · en.json ✔
 │  │  ├─ index.css ✔ (tokens)   main.jsx ✔
@@ -212,7 +212,7 @@ RestoQR/
 | Backend unit/integration | Jest 30 + Supertest + MongoMemoryReplSet (Mongo 7.0.14 pinned via `MONGOMS_VERSION`) | every route: happy path, validation, authz (each role), **cross-tenant 404**, idempotency, state-machine illegal transitions, pricing math, refund rules, rate limits |
 | Frontend unit | Vitest 5 + Testing Library + fake-indexeddb | guards, stores, outbox, money/format, i18n key parity |
 | E2E (Phase 4) | Playwright against seeded stack | the 6 golden journeys in `06_Plan.md` P4 |
-- **Coverage gate** for `utils/pricing`, `modules/orders`, `modules/payments`, `modules/refunds`, `plugins/tenant`: ≥ **90 % lines & branches**. Overall ≥ 70 %.
+- **Coverage gate** (`npm run test:coverage`, thresholds in `jest.config.js`, run by CI) for `utils/pricing`, `modules/orders`, `modules/payments`, `modules/refunds`, `plugins/tenant`: ≥ **90 % lines & branches**. Overall ≥ 70 %.
 - Tests never hit the network or a real DB. No `.only`/`.skip` committed.
 - `npm test`, `npm run lint` and `npm run build` (frontend) must pass before any task is marked done.
 

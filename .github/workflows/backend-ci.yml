@@ -45,6 +45,7 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      # Includes the >= 90 % coverage gates (pricing, money, time, tenant plugin) from jest.config.js.
+      - run: npm run test:coverage
       # Production dependencies only; fails on high/critical advisories (docs/04_TRD.md §5.14).
       - run: npm audit --omit=dev --audit-level=high

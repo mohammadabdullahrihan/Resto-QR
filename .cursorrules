@@ -30,7 +30,7 @@ The Bangla file "RestoQR — পূর্ণাঙ্গ প্রজেক্�
 - Never trust the client: prices, totals, status, roles, confirmedBy/receivedBy are server-derived. Money = integer paisa. Idempotency via clientOrderId / idempotencyKey. Status changes via conditional updates; server status wins.
 - Auth: 15-min access JWT in memory only; rotating httpOnly refresh cookie (10 s reuse grace); table JWT for customers. Never log or return hashes, tokens, PINs.
 - Responses: never send a Mongoose document to the client; map through backend/src/models/dto.js (allowlists) and add a no-secrets test for new shapes.
-- Enums: closed value sets live in backend/src/models/enums.js; frontend keeps a byte-identical copy at frontend/src/lib/enums.js (test fails on drift) — change both.
+- Mirrored files: backend models/enums.js, utils/money.js, utils/pricing.js have byte-identical copies in frontend/src/lib/ (test fails on drift) — change both, keep them import-free. Money = integer paisa; totals only via computeTotals.
 - Express 5: req.query is read-only; use the in-repo sanitize middleware.
 - Errors: throw AppError helpers; shape { error: { code, message, details? } }; add new codes to docs/02_AppFlow.md section 2.5 first.
 - Frontend: tokens only (no raw hex / arbitrary values). NEVER white text on brand-600 or lighter (use bg-primary text-primary-text). All strings via t() with keys in BOTH bn.json and en.json. Bangla is default. Cash label is "ক্যাশ", never "নগদ" (Nagad). Access token never in localStorage. Offline staff actions go through the Dexie outbox (lib/syncQueue.js).
