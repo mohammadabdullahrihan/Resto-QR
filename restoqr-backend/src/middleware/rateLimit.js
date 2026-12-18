@@ -36,3 +36,14 @@ export const pinLimiter = rateLimit({
   skip: disabledInTest,
   handler: limited,
 });
+
+// Public QR entry (menu load): generous, but bounded per IP so the endpoint cannot be used to
+// enumerate QR tokens. A real token has 128 bits, so this is defence in depth.
+export const publicEntryLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: disabledInTest,
+  handler: limited,
+});

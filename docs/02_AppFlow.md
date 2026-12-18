@@ -183,7 +183,7 @@ stateDiagram-v2
 Rules: `amount ≤ payment.amount − Σ approved refunds`. Wrong approval PIN → `INVALID_CREDENTIALS` and counts toward a 3-strike, 5-minute `PIN_LOCKED` for **that approver** (the approver is chosen from a dropdown of active managers/owners on the device; the session user stays the cashier). Refund rows are never edited/deleted; every transition writes `auditLogs`.
 
 ### 3.4 Customer table token
-`GET /public/r/:slug/t/:qrToken` → server validates (`tables.qrToken`, table active, restaurant active) → returns `{ restaurant, table, menu, sessionToken }`. `sessionToken` = JWT `{typ:'table', restaurantId, tableId}`, TTL **4 h**, used as `Authorization: Bearer` on all `/public/*` calls and for the socket. Token invalid/expired → customer sees C-ERR "QR আবার স্ক্যান করুন" (re-scan) — no silent refresh.
+`GET /public/r/:slug/t/:qrToken` → server validates (`tables.qrToken`, table active, restaurant active) → returns `{ restaurant, table, menu, sessionToken }`. `sessionToken` = JWT `{typ:'table', restaurantId, tableId}`, TTL **4 h**, used as `Authorization: Bearer` on all `/public/*` calls and for the socket. `sessionToken` is `null` when the caller already sent a still-valid session for this table (keep using it); a conditional request (`If-None-Match`) gets `304` only in that case. Suspended restaurant → `403 ACCOUNT_SUSPENDED`; every other bad QR (wrong slug, unknown/rotated token, inactive table) is an identical `404`. Token invalid/expired → customer sees C-ERR "QR আবার স্ক্যান করুন" (re-scan) — no silent refresh.
 
 ---
 

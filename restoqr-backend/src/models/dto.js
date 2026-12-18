@@ -101,3 +101,22 @@ export function toTable(t, { includeQr = false } = {}) {
     ...(includeQr && { qrToken: t.qrToken, qrRotatedAt: t.qrRotatedAt ?? null }),
   };
 }
+
+/** A menu item as a customer sees it: no internal flags, no sort order, no Cloudinary public id. */
+export function toPublicMenuItem(i) {
+  const img = i.image;
+  return {
+    id: idOf(i),
+    nameBn: i.nameBn,
+    nameEn: i.nameEn ?? null,
+    descriptionBn: i.descriptionBn ?? null,
+    price: i.price,
+    image: img?.url ? { url: img.url, width: img.width ?? null, height: img.height ?? null } : null,
+    variants: (i.variants ?? []).map((v) => ({ id: idOf(v), name: v.name, priceDelta: v.priceDelta })),
+    isAvailable: i.isAvailable !== false,
+    prepTimeMin: i.prepTimeMin ?? null,
+    tags: i.tags ?? [],
+  };
+}
+
+export const toPublicTable = (t) => ({ id: idOf(t), label: t.label, section: t.section ?? null });
