@@ -13,6 +13,11 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
     failedLoginAttempts: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
+    // Refund-approval PIN strikes (manager/owner): 3 wrong PINs lock approvals for 5 minutes.
+    approvalFailedAttempts: { type: Number, default: 0 },
+    approvalLockedUntil: { type: Date, default: null },
+    // Set for onboarding/temporary passwords; the user must change it before doing anything else.
+    mustChangePassword: { type: Boolean, default: false },
     lastLoginAt: Date,
   },
   { timestamps: true },

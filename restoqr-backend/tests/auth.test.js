@@ -27,7 +27,8 @@ describe('password login', () => {
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toEqual(expect.any(String));
     expect(res.body.user).toMatchObject({ role: 'owner', email: 'owner@alpha.test' });
-    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|pinHash/);
+    expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|pinHash|lockedUntil|failedLoginAttempts|approval/);
+    expect(res.body.user).toMatchObject({ isActive: true, mustChangePassword: false });
     expect(cookieOf(res)).toMatch(/HttpOnly/i);
     expect(cookieOf(res)).toMatch(/SameSite=Strict/i);
   });

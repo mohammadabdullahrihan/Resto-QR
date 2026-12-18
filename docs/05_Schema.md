@@ -45,6 +45,8 @@ erDiagram
 | refunds | yes | PLAN P2 |
 | plans, invoices | plans: no · invoices: yes | RESERVED |
 
+**Response mappers (✔B `src/models/dto.js`):** `toPublicUser`, `toPublicRestaurant` (customer-safe), `toTenantRestaurant` (staff view). They are **allowlists**; API responses never serialize a Mongoose document directly.
+
 **Global conventions:** all collections `timestamps: true` (`createdAt`, `updatedAt`) unless stated; `strict` schemas; `select:false` on secrets; **every tenant-scoped collection's compound indexes start with `restaurantId`**; enums are exported constants from the model file and reused by Zod schemas (single source).
 
 ---
@@ -56,8 +58,8 @@ erDiagram
 |---|---|---|---|
 | `_id` | ObjectId | PK | |
 | `name` | String | required, trim | display name (Bangla ok) |
-| `slug` | String | required, **unique**, lowercase, `/^[a-z0-9-]+$/`, 3–60 | used in QR URL & PIN login code; immutable after creation |
-| `logo` | `{publicId:String, url:String, width:Number, height:Number}` | optional | Cloudinary; folder `restoqr/{id}/logo` |
+| `slug` | String | required, **unique**, lowercase, `/^[a-z0-9-]+$/`, 3–60, `immutable` ✔B | used in QR URL & PIN login code; immutable after creation |
+| `logo` | `{publicId:String, url:String, width:Number, height:Number}` | optional | ✔B Cloudinary; folder `restoqr/{id}/logo` |
 | `phone`, `address` | String | optional | |
 | `vatPercent` | Number | 0–100, default 0 | decimals allowed (e.g. 7.5) |
 | `serviceChargePercent` | Number | 0–100, default 0 | |
@@ -65,7 +67,7 @@ erDiagram
 | `settings.ordersEnabled` | Boolean | default `true` | master switch for customer ordering |
 | `plan` | String enum `free\|qr_basic\|qr_kitchen` | default `free` | **no enforcement in MVP** |
 | `subscriptionStatus` | enum `active\|past_due\|suspended` | default `active` | `suspended` blocks staff login + public ordering |
-| `timezone` | String | fixed `'Asia/Dhaka'` | PLAN (constant, not editable) |
+| `timezone` | String | fixed `'Asia/Dhaka'`, `immutable` | ✔B (constant, not editable) |
 | `createdAt`, `updatedAt` | Date | | |
 
 **Indexes:** `{slug:1}` unique ✔B.
@@ -84,9 +86,9 @@ erDiagram
 | `failedLoginAttempts` | Number | default 0 | email login |
 | `lockedUntil` | Date \| null | | 5-min lock after 5 failures |
 | `lastLoginAt` | Date | | |
-| `approvalFailedAttempts` | Number | default 0 | PLAN — refund PIN (3 strikes) |
-| `approvalLockedUntil` | Date \| null | | PLAN — 5 min |
-| `mustChangePassword` | Boolean | default `false` | PLAN — set for onboarding/temp passwords |
+| `approvalFailedAttempts` | Number | default 0 | ✔B — refund PIN (3 strikes) |
+| `approvalLockedUntil` | Date \| null | | ✔B — 5 min |
+| `mustChangePassword` | Boolean | default `false` | ✔B field (enforcement flow = P1-18) — set for onboarding/temp passwords |
 | `totpSecret` | String (encrypted) | `select:false`, superadmin only | PLAN (launch gate, NG-13) |
 
 **Indexes:** `{email:1}` unique+sparse ✔B · `{restaurantId:1, role:1}` ✔B · PLAN `{restaurantId:1, isActive:1}`.

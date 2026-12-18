@@ -5,8 +5,19 @@ import { PLANS, SUBSCRIPTION_STATUSES } from './enums.js';
 const restaurantSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, match: /^[a-z0-9-]+$/ },
-    logo: { publicId: String, url: String },
+    // Used in QR URLs and as the PIN-login restaurant code. Never changes after creation.
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      minlength: 3,
+      maxlength: 60,
+      match: /^[a-z0-9-]+$/,
+      immutable: true,
+    },
+    logo: { publicId: String, url: String, width: Number, height: Number },
     phone: String,
     address: String,
     vatPercent: { type: Number, default: 0, min: 0, max: 100 },
@@ -15,6 +26,8 @@ const restaurantSchema = new mongoose.Schema(
       requireWaiterConfirm: { type: Boolean, default: true },
       ordersEnabled: { type: Boolean, default: true },
     },
+    // Fixed for the Bangladesh launch; reports bucket days in this zone (docs/04_TRD.md §4).
+    timezone: { type: String, enum: ['Asia/Dhaka'], default: 'Asia/Dhaka', immutable: true },
     plan: { type: String, enum: PLANS, default: 'free' },
     subscriptionStatus: { type: String, enum: SUBSCRIPTION_STATUSES, default: 'active' },
   },

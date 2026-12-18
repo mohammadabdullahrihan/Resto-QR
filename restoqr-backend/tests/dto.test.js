@@ -1,0 +1,104 @@
+import { User } from '../src/models/User.js';
+import { Restaurant } from '../src/models/Restaurant.js';
+import { toPublicUser, toPublicRestaurant, toTenantRestaurant } from '../src/models/dto.js';
+
+// Anything matching this must never appear in an API response, at any depth.
+const FORBIDDEN_KEY = /hash|secret|token|totp|lock|failed|attempt|^password$|^pin$/i;
+const keysDeep = (o, out = []) => {
+  if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) (out.push(k), keysDeep(v, out));
+  return out;
+};
+
+const fullUser = () =>
+  new User({
+    restaurantId: '64b7f0c2a1b2c3d4e5f60718',
+    name: 'Rina',
+    email: 'rina@demo.test',
+    role: 'manager',
+    passwordHash: '$2a$04$secret-password-hash',
+    pinHash: '$2a$04$secret-pin-hash',
+    failedLoginAttempts: 3,
+    lockedUntil: new Date(),
+    approvalFailedAttempts: 2,
+    approvalLockedUntil: new Date(),
+    mustChangePassword: true,
+  });
+
+describe('toPublicUser', () => {
+  test('exposes only the allowlisted fields', () => {
+    const dto = toPublicUser(fullUser());
+    expect(Object.keys(dto).sort()).toEqual(['email', 'id', 'isActive', 'mustChangePassword', 'name', 'restaurantId', 'role']);
+    expect(dto).toMatchObject({ name: 'Rina', role: 'manager', mustChangePassword: true, isActive: true });
+    expect(typeof dto.id).toBe('string');
+    expect(dto.restaurantId).toBe('64b7f0c2a1b2c3d4e5f60718');
+  });
+
+  test('never leaks secrets or lockout state, even through JSON', () => {
+    const json = JSON.stringify(toPublicUser(fullUser()));
+    expect(keysDeep(JSON.parse(json)).filter((k) => FORBIDDEN_KEY.test(k))).toEqual([]);
+    expect(json).not.toMatch(/secret|\$2a\$/);
+  });
+
+  test('a field added to the document later is not exposed automatically', () => {
+    const doc = fullUser().toObject();
+    doc.totpSecret = 'JBSWY3DPEHPK3PXP';
+    doc.somethingNew = 'x';
+    const dto = toPublicUser(doc);
+    expect(dto).not.toHaveProperty('totpSecret');
+    expect(dto).not.toHaveProperty('somethingNew');
+  });
+
+  test('superadmin has restaurantId null; plain objects and defaults work', () => {
+    expect(toPublicUser({ _id: 'abc', name: 'Root', role: 'superadmin' })).toEqual({
+      id: 'abc',
+      name: 'Root',
+      email: null,
+      role: 'superadmin',
+      restaurantId: null,
+      isActive: true,
+      mustChangePassword: false,
+    });
+  });
+});
+
+describe('restaurant DTOs', () => {
+  const restaurant = () =>
+    new Restaurant({
+      name: 'ডেমো',
+      slug: 'demo',
+      phone: '01700000000',
+      address: 'Dhaka',
+      vatPercent: 5,
+      serviceChargePercent: 10,
+      logo: { publicId: 'restoqr/1/logo/a', url: 'https://res.cloudinary.com/x/a.png', width: 200, height: 200 },
+      plan: 'qr_kitchen',
+      subscriptionStatus: 'past_due',
+      settings: { requireWaiterConfirm: false, ordersEnabled: true },
+    });
+
+  test('customer view contains no plan, billing, phone, address or staff-only settings', () => {
+    const dto = toPublicRestaurant(restaurant());
+    expect(Object.keys(dto).sort()).toEqual(['id', 'logo', 'name', 'ordersEnabled', 'serviceChargePercent', 'slug', 'vatPercent']);
+    expect(dto.logo).toEqual({ publicId: 'restoqr/1/logo/a', url: 'https://res.cloudinary.com/x/a.png', width: 200, height: 200 });
+    expect(JSON.stringify(dto)).not.toMatch(/past_due|qr_kitchen|01700000000|requireWaiterConfirm/);
+  });
+
+  test('staff view adds contact, settings and plan', () => {
+    const dto = toTenantRestaurant(restaurant());
+    expect(dto).toMatchObject({
+      phone: '01700000000',
+      address: 'Dhaka',
+      timezone: 'Asia/Dhaka',
+      plan: 'qr_kitchen',
+      subscriptionStatus: 'past_due',
+      settings: { requireWaiterConfirm: false, ordersEnabled: true },
+    });
+  });
+
+  test('ordersEnabled=false is reported to customers; missing logo is null', () => {
+    const r = new Restaurant({ name: 'x', slug: 'xyz', settings: { ordersEnabled: false } });
+    const dto = toPublicRestaurant(r);
+    expect(dto.ordersEnabled).toBe(false);
+    expect(dto.logo).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { env } from '../../config/env.js';
 import { User } from '../../models/User.js';
 import { PIN_LOGIN_ROLES } from '../../models/enums.js';
+import { toPublicUser } from '../../models/dto.js';
 import { Restaurant } from '../../models/Restaurant.js';
 import { RefreshToken } from '../../models/RefreshToken.js';
 import { runUnscoped, runWithTenant } from '../../utils/tenantContext.js';
@@ -42,13 +43,7 @@ async function startSession(user) {
   };
 }
 
-export const publicUser = (u) => ({
-  id: String(u._id),
-  name: u.name,
-  email: u.email ?? null,
-  role: u.role,
-  restaurantId: u.restaurantId ? String(u.restaurantId) : null,
-});
+export const publicUser = toPublicUser;
 
 async function registerFailure(user) {
   const attempts = user.failedLoginAttempts + 1;

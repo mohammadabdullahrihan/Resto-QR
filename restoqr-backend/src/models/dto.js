@@ -1,0 +1,53 @@
+// Response mappers. Every API response that includes a user or restaurant goes through one of
+// these. They are ALLOWLISTS: a field added to a schema later (a hash, a lock counter, a TOTP
+// secret...) is NOT exposed until someone deliberately adds it here and a test is updated.
+
+const idOf = (v) => (v == null ? null : String(v._id ?? v.id ?? v));
+
+/** A staff/admin account as the client may see it. Never includes secrets or lockout state. */
+export function toPublicUser(u) {
+  return {
+    id: idOf(u),
+    name: u.name,
+    email: u.email ?? null,
+    role: u.role,
+    restaurantId: u.restaurantId ? idOf(u.restaurantId) : null,
+    isActive: u.isActive !== false,
+    mustChangePassword: u.mustChangePassword === true,
+  };
+}
+
+const logoOf = (l) =>
+  l && l.url ? { publicId: l.publicId ?? null, url: l.url, width: l.width ?? null, height: l.height ?? null } : null;
+
+/**
+ * What an anonymous customer scanning a table QR may know about the restaurant.
+ * No plan, billing status, phone or internal settings.
+ */
+export function toPublicRestaurant(r) {
+  return {
+    id: idOf(r),
+    name: r.name,
+    slug: r.slug,
+    logo: logoOf(r.logo),
+    vatPercent: r.vatPercent ?? 0,
+    serviceChargePercent: r.serviceChargePercent ?? 0,
+    ordersEnabled: r.settings?.ordersEnabled !== false,
+  };
+}
+
+/** The restaurant as its own staff see it (owner settings screen, staff apps). */
+export function toTenantRestaurant(r) {
+  return {
+    ...toPublicRestaurant(r),
+    phone: r.phone ?? null,
+    address: r.address ?? null,
+    timezone: r.timezone ?? 'Asia/Dhaka',
+    settings: {
+      requireWaiterConfirm: r.settings?.requireWaiterConfirm !== false,
+      ordersEnabled: r.settings?.ordersEnabled !== false,
+    },
+    plan: r.plan,
+    subscriptionStatus: r.subscriptionStatus,
+  };
+}
