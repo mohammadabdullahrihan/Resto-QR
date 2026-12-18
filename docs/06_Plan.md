@@ -1,0 +1,212 @@
+# 06 — Implementation Plan (living checklist)
+
+> **This file is updated by the coding agent after every completed step** (see "Update protocol"). It is the single source of truth for progress.
+> Order = dependency order. Do tasks top-to-bottom within a phase; do not start a phase until the previous phase's **Gate** is green. A task is atomic: one logical change, one commit, tests included.
+> Spec references: PRD `01`, flows `02`, UI `03`, TRD `04`, schema `05`.
+
+## Update protocol (mandatory)
+1. Pick the **first unchecked** task whose dependencies are checked. Never skip ahead.
+2. Read the referenced spec sections. If the spec is silent/contradictory → **stop and ask**; write the answer into the relevant doc and add a line to the Decision log below.
+3. Implement + write the tests named in *Done when*. Run: backend `npm test && npm run lint`; frontend `npm test && npm run lint && npm run build`.
+4. In the **same commit/change**: tick the box `[x]`, append a line to the Progress log (date, task id, one-line result, test counts), and adjust any doc the change made stale.
+5. Never tick a box whose tests were not run and passing. If blocked, mark `[~]` and write the blocker next to it.
+
+Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be `[x]` first · **Spec** = where the rules live.
+
+---
+
+## Progress log (append newest at the bottom)
+| Date | Task | Result |
+|---|---|---|
+| 2026-12-19 | P1-01…P1-08 | Week-1 foundation built and verified: backend 20/20 tests, frontend 5/5 tests, lint clean, prod build OK, browser E2E of login/PIN/reload/role-redirect/offline-badge passed. |
+| 2026-12-19 | P1-09, P1-10 | Docker-free dev replica set (`npm run db:dev`, `db:check`) verified incl. persistence across restart; tests moved to `MongoMemoryReplSet`; backend 21/21, lint clean. Docker deferred → P1-09b. |
+| 2026-12-19 | P1-11a | Root monorepo created (`main`, commit `2bf84f4`, 290 files; `.env`/`node_modules`/`.data` verified ignored). Awaiting GitHub remote (P1-11b). |
+| 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
+
+## Decision log
+| # | Date | Decision |
+|---|---|---|
+| D1 | 2026-12-19 | Database stays **MongoDB** (not Postgres); RLS replaced by tenant plugin (`05_Schema §3`). |
+| D2 | 2026-12-19 | Folders are `restoqr-backend/` and `restoqr-frontend/` (plan's `server/`/`client/` not used). |
+| D3 | 2026-12-19 | QR sheet = browser print page, not server PDF. |
+| D4 | 2026-12-19 | Money = integer paisa. |
+| D5 | 2026-12-19 | Refund approval = approver PIN submitted from any cashier/manager/owner session. |
+| D6 | 2026-12-19 | Refresh-token reuse grace window 10 s. |
+| D8 | 2026-12-19 | **One git repo at the root** (monorepo) so docs + both apps version together; hosts deploy via per-service Root Directory. |
+| D7 | 2026-12-19 | Owner does not want Docker now: local DB = `npm run db:dev` (replica set via mongodb-memory-server binary). Docker is optional later (P1-09b). Production = Atlas. |
+
+## Open questions for the owner (do not guess)
+- [ ] Production domain name (needed for QR URLs, CORS, CSP): ______
+- [ ] Cloudinary account/cloud name + upload folder policy confirmed: ______
+- [ ] Atlas project/region (Singapore vs Mumbai): ______
+- [ ] Who approves refunds at the pilot restaurant (at least one manager/owner with PIN)? ______
+- [ ] Pilot restaurant VAT % and service-charge % defaults: ______
+
+---
+
+# PHASE 1 — Database & Auth
+**Gate 1:** all P1 tasks `[x]`; backend suite green on a **replica-set** test DB (done); every tenant-scoped model has a cross-tenant test; CI green.
+
+### Already built (week 1)
+- [x] **P1-01 Project scaffold** — `restoqr-backend/` (Express 5, ESM) and `restoqr-frontend/` (Vite, React 19, Tailwind 4, PWA). *Spec: 04 §2*
+- [x] **P1-02 Config, logging, errors** — Zod-validated `env.js` (blank = unset), pino with redaction, `AppError` envelope, 404/500 handlers. *Spec: 04 §4, §5.12–13*
+- [x] **P1-03 Tenant guard** — `plugins/tenant.js` + `utils/tenantContext.js` + `config/mongoose.js`; fail-closed; lazy queries executed inside context. Tests: isolation for find/update/delete/aggregate/save/insert, fail-closed. *Spec: 05 §3*
+- [x] **P1-04 Core models** — `Restaurant`, `User`, `RefreshToken`, `AuditLog` (append-only, `audit()` helper). *Spec: 05 §2.1–2.4*
+- [x] **P1-05 Auth module** — `POST /auth/login|pin-login|refresh|logout`, `GET /auth/me`; bcrypt, account lock, rotating refresh tokens with 10 s grace, suspended-restaurant block. 15 auth tests. *Spec: 05 §4*
+- [x] **P1-06 Security middleware** — helmet, CORS whitelist, `sanitize` (Express-5-safe), rate limiters, 100 kB body limit, `authenticate`/`requireRole`. *Spec: 04 §5*
+- [x] **P1-07 Health, sockets, seed** — `/health` (503 when DB down), Socket.IO staff auth + role rooms, `npm run seed` (superadmin + `demo` restaurant). *Spec: 04 §6*
+- [x] **P1-08 Frontend foundation** — router + lazy role areas, `RequireRole`, Login (email/PIN), memory-only access token + single-flight refresh, i18n bn/en, Dexie outbox + sync triggers, `OfflineBadge`, `StaffLayout`, PWA manifest/SW, Vitest (5 tests). *Spec: 02 §1–2*
+
+### Remaining
+- [x] **P1-09 Dev DB as replica set — Docker-free** — `npm run db:dev` starts a persistent single-node MongoDB 7.0.14 replica set `rs0` on `127.0.0.1:27017` (data in `restoqr-backend/.data/db`, gitignored) using the mongod binary cached by `mongodb-memory-server`; `npm run db:check` proves a transaction commits. `.env`/`.env.example` use `…/restoqr?replicaSet=rs0`. *Done:* verified start → check → seed → stop → restart keeps data. *Spec: 04 §1.4*
+- [ ] **P1-09b Docker option (deferred by owner)** — update `docker-compose.yml` to `mongod --replSet rs0` + init/healthcheck so `docker compose up -d` is an equivalent alternative to `npm run db:dev`. *Deps: owner decides to adopt Docker* · *Done when:* `npm run db:check` passes against the container.
+- [x] **P1-10 Tests on replica set** — `tests/helpers.js` uses `MongoMemoryReplSet` (single node, MongoDB 7.0.14); new `tests/transactions.test.js` proves commit and rollback. *Done:* backend 21/21 tests, lint clean. *Spec: 04 §8.1*
+- [x] **P1-11a Root git repo** — single monorepo at the repo root (owner decision D8). Root `.gitignore` (secrets, `node_modules`, `dist`, `.data`, `.claude/settings.local.json`); branch `main`; initial commit `2bf84f4`. The earlier frontend-only repo (`restoqr-frontend` on GitHub) is superseded.
+- [ ] **P1-11b GitHub remote + push** — owner creates an empty GitHub repo (suggested name `restoqr`); then `git remote add origin <url> && git push -u origin main`. **Owner must provide the URL / do the push.**
+- [ ] **P1-11c CI** — GitHub Actions workflow (npm ci → lint → test both apps → frontend build → `npm audit --omit=dev`) using `paths:` filters so backend/frontend jobs run only when their folder (or the workflow) changes; deploy hosts use "Root Directory" = `restoqr-frontend` / `restoqr-backend`. SPA fallback file for the chosen host (`_redirects` for Netlify, `vercel.json` rewrites for Vercel; none for Cloudflare Pages). *Deps: P1-11b* · *Done when:* first CI run green. *Spec: 04 §9*
+- [ ] **P1-12 Shared constants & enums** — `src/models/enums.js` (roles, statuses, reason codes, methods, audit actions) imported by models **and** Zod schemas; mirrored `restoqr-frontend/src/lib/enums.js` (test asserts both lists equal). *Deps: —* · *Done when:* parity test passes. *Spec: 05 §2*
+- [ ] **P1-13 Extend `Restaurant` & `User` models** — add `timezone`, logo dims, `approvalFailedAttempts`, `approvalLockedUntil`, `mustChangePassword`; tighten slug length 3–60; export DTO mappers (`toPublicUser`, `toPublicRestaurant`) that never leak hashes. *Deps: P1-12* · *Done when:* unit tests for DTOs (no `*Hash` keys ever). *Spec: 05 §2.1–2.2*
+- [ ] **P1-14 Utilities: money, pricing, time** — `utils/money.js` (paisa helpers), `utils/pricing.js` (`computeTotals(items, vatPct, svcPct)` half-up rounding), `utils/time.js` (`dhakaDate(date)` → `YYYY-MM-DD`, day bounds). *Deps: —* · *Done when:* table-driven tests incl. rounding edge cases (0.5 paisa, 5 %/7.5 %, 30 lines) at ≥ 90 % branches. *Spec: 04 §4*
+- [ ] **P1-15 `JWT_TABLE_SECRET` + table token helpers** — env var, `signTableToken/verifyTableToken` (`typ:'table'`), reject access tokens as table tokens and vice versa. *Deps: —* · *Done when:* cross-type rejection tests. *Spec: 05 §4*
+- [ ] **P1-16 Table-auth middleware** — `tableAuth` verifies table JWT, sets tenant context + `req.table`; confirm restaurant not suspended and table active on every call. *Deps: P1-15* · *Done when:* tests: valid / expired / wrong type / suspended restaurant / deactivated table. *Spec: 02 §3.4*
+- [ ] **P1-17 Superadmin restaurant onboarding API** — `POST /super/restaurants` (restaurant + owner in one transaction, temp password, `mustChangePassword`), `GET /super/restaurants`, `GET /super/restaurants/:id`, `PATCH …/suspend|unsuspend` (audited, platform-level audit row). `requireRole('superadmin')`. *Deps: P1-09, P1-10, P1-13* · *Done when:* tests: happy path, duplicate slug 409, non-superadmin 403, suspend blocks login/refresh. *Spec: 02 S1–S3*
+- [ ] **P1-18 Change-password endpoint + force-change flow** — `POST /auth/change-password` (current + new ≥ 10 chars), clears `mustChangePassword`, revokes other refresh families. Login response includes `mustChangePassword`. *Deps: P1-13* · *Done when:* tests incl. weak password, wrong current, old refresh tokens dead. *Spec: 04 §5.3*
+- [ ] **P1-19 Staff management API (owner)** — `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset-pin`, `…/deactivate`; PIN uniqueness per restaurant; last-owner protection; all audited (`user.*`). *Deps: P1-13* · *Done when:* tests: duplicate PIN rejected, cross-tenant 404, manager cannot create owner, last-owner guard, deactivated user cannot refresh. *Spec: 05 §2.2*
+- [ ] **P1-20 Approver PIN primitive** — `utils/approval.js::verifyApproverPin(approverId, pin)` with 3-strike/5-min lock (`PIN_LOCKED` 429). *Deps: P1-13, P1-19* · *Done when:* tests: lock after 3, resets on success, inactive/non-manager approver rejected. *Spec: 05 §2.13*
+- [ ] **P1-21 Restaurant settings API** — `GET /restaurant`, `PATCH /restaurant` (owner: name, logo meta, phone, address, VAT, service, `requireWaiterConfirm`, `ordersEnabled`), audited `settings.update`, emits `menu:updated`-style `settings:updated` to all room. *Deps: P1-13* · *Done when:* tests incl. role gating and audit rows. *Spec: 02 A9*
+- [ ] **P1-22 Superadmin 2FA (TOTP)** — enrol + verify endpoints, `totpSecret` encrypted (AES-256-GCM, key from env), required at login for `superadmin` once enrolled; **must be enforced before first paying customer**. *Deps: P1-17* · *Done when:* tests with fixed clock; recovery codes (10, hashed). *Spec: 04 §5.15* — *(may be deferred to Phase 4 launch gate; mark `[~]` if so)*
+- [ ] **P1-23 Seed upgrade** — extend `seed.js`: demo categories/items/tables/approver PINs (manager & owner `pinHash`), idempotent. *Deps: P2-03…P2-08 exist* (so schedule after them; leave unchecked until then).
+
+**GATE 1 checklist**
+- [ ] Backend `npm test` green on replica-set DB; `npm run lint` clean; coverage ≥ gates for `plugins/tenant`, `utils/pricing`.
+- [ ] CI green on `main`.
+- [ ] Manual: seed → login each role (email & PIN) → refresh → logout works.
+
+---
+
+# PHASE 2 — Core API
+**Gate 2:** every endpoint in `02 §5` + plan REST list implemented, role-gated, Zod-validated, cross-tenant-tested; a Supertest "golden path" (QR → confirm → serve → pay → refund) passes; no endpoint returns hashes.
+
+Each endpoint task includes **its own tests**: happy path, validation (400), each forbidden role (403), cross-tenant (404), and idempotency/state rules where relevant.
+
+### 2A — Catalogue
+- [ ] **P2-01 `Category` model + CRUD** — `GET/POST /menu/categories`, `PATCH/DELETE /menu/categories/:id` (delete refused if items exist → `409 IN_USE`), reorder endpoint `PUT /menu/categories/order`. Audit `menu.category.*`. *Deps: Gate 1, P1-12* · *Spec: 05 §2.6*
+- [ ] **P2-02 Cloudinary config + signed upload** — install `cloudinary@2.12.0`; `config/cloudinary.js`; `POST /uploads/sign` (manager/owner) returns `{timestamp, signature, apiKey, cloudName, folder, uploadPreset?}`; folder derived from tenant; param whitelist. *Deps: P2-01 (none strictly)* · *Done when:* tests with mocked SDK: signature depends on tenant folder; customer/waiter 403; client-supplied folder ignored. *Spec: 04 §3, §5.10*
+- [ ] **P2-03 `MenuItem` model + CRUD** — `GET/POST /menu/items`, `GET/PATCH/DELETE /menu/items/:id`; validate `categoryId` same tenant; `image.publicId` prefix check; soft delete if referenced (later) else hard; **price_change audit**; `PATCH …/availability`; destroy old image on replace/delete (mock SDK). Emits `menu:updated`. *Deps: P2-01, P2-02* · *Done when:* tests incl. foreign `publicId` rejected, price audit before/after, variants bounds. *Spec: 05 §2.7*
+- [ ] **P2-04 `Table` model + CRUD + QR rotate** — `GET/POST /tables`, `PATCH /tables/:id`, `POST /tables/:id/rotate-qr` (old token dead immediately), `qrToken` = 16 random bytes base64url, unique; deactivate instead of delete when sessions exist. *Deps: Gate 1* · *Done when:* tests: unique label per restaurant, rotated token 404 on public lookup, qrToken unguessable length. *Spec: 05 §2.5*
+- [ ] **P2-05 Public entry endpoint** — `GET /public/r/:slug/t/:qrToken` → `{restaurant(public DTO), table, categories+items (active, with availability), sessionToken}`; unscoped lookup then tenant-verified; suspended/disabled handling (`ordersEnabled` flag included, not an error); rate limited. *Deps: P2-03, P2-04, P1-15* · *Done when:* tests: wrong slug/token combo 404, inactive table 404, hidden inactive items, payload excludes internal fields, ETag/`Cache-Control: private, max-age=0, must-revalidate`. *Spec: 02 §3.4, 04 §4*
+
+### 2B — Ordering
+- [ ] **P2-06 `Counter` + `TableSession` models** — atomic `nextOrderNo(restaurant, dhakaDate)`; `openOrAttachSession(tableId)` honoring the partial unique index (retry on duplicate-key). *Deps: P1-10, P1-14, P2-04* · *Done when:* concurrency test: 50 parallel calls → 50 unique consecutive numbers, exactly one open session. *Spec: 05 §2.8, 2.10*
+- [ ] **P2-07 `Order` model** — schema, indexes, snapshot sub-docs, status enum, invariants (immutable after confirm via hooks). *Deps: P2-06* · *Done when:* model tests + `explain()` shows index use for inbox query. *Spec: 05 §2.9*
+- [ ] **P2-08 Order creation service** — `createOrder({source, tableId, items, clientOrderId, tableNote})`: load menu items **in tenant**, reject unavailable/inactive (`ITEM_UNAVAILABLE` with ids), enforce ≤30 lines / qty ≤20, snapshot names & prices, compute totals via `pricing.js`, number, attach session, one transaction, idempotent on `clientOrderId` (replay → original, 200). Auto-confirm when `requireWaiterConfirm=false` or `source='waiter'`. *Deps: P2-07, P1-14* · *Done when:* ≥ 90 % branches: tampered client prices ignored, duplicate id returns same order & no second doc, disabled ordering → `ORDERS_DISABLED`, cross-tenant `menuItemId` → 404.
+- [ ] **P2-09 `POST /public/orders` + `GET /public/orders/:id`** — table-auth; order must belong to token's table; per-(IP,table) rate limit 10/10 min; `POST /public/orders/:id/cancel` (only `placed`). Emits `order:new`. *Deps: P2-08, P1-16* · *Done when:* tests: other table's order id → 404, replay idempotent, rate limit 429, cancel after confirm → 409.
+- [ ] **P2-10 Staff order endpoints** — `GET /orders?status=&tableId=&since=&cursor=` , `GET /orders/:id`, `POST /orders` (waiter manual; `source='waiter'`, status `confirmed`), `PATCH /orders/:id/confirm` (optional `items` edit, audit before/after, only `placed`), `PATCH /orders/:id/reject`, `PATCH /orders/:id/status` (matrix from `02 §3.1`, conditional update, role-checked per transition), `PATCH /orders/:id/cancel` (manager+, reason). *Deps: P2-08* · *Done when:* **every** (from,to,role) cell in the transition table tested, incl. illegal → `409 ORDER_STATE_INVALID`; concurrent confirm vs reject → exactly one wins.
+- [ ] **P2-11 Kitchen endpoints** — `GET /kitchen/orders` (`confirmed|preparing|ready`, oldest first, DTO without prices), `PATCH /kitchen/orders/:id/items/:itemId` (item status; when all ready → order `ready`). *Deps: P2-10* · *Done when:* tests incl. kitchen cannot see `placed`, item-level → order-level rollup.
+- [ ] **P2-12 Calls** — `POST /public/calls {type}` (60 s cooldown per table/type), `GET /calls` (staff), `PATCH /calls/:id/handle`. Emits `call:new`. TTL index. *Deps: P2-04, P1-16* · *Done when:* cooldown test, cross-tenant 404.
+- [ ] **P2-13 Realtime emission layer** — `sockets/events.js` constants; `emit.js` helpers with minimal DTOs; call **after commit** from P2-09/10/11/12/03/21; customer socket auth via table token → room `table:{tableId}`; waiter/kitchen/all rooms. *Deps: P2-09…P2-12* · *Done when:* socket integration tests (socket.io-client in Jest): correct rooms only, other tenant receives nothing, customer receives only own table, unauthenticated rejected.
+
+### 2C — Money
+- [ ] **P2-14 `Payment` model + session billing** — `POST /sessions/:id/bill` (recompute, status `billing`), `GET /sessions` (open list), `GET /sessions/:id`. *Deps: P2-10* · *Done when:* totals equal sum of orders; new order returns session to `open`.
+- [ ] **P2-15 Payments** — `POST /payments {sessionId, orderIds[], method, tendered?, trxId?, idempotencyKey}`: one transaction (verify `served` & unpaid, amount recomputed server-side, unique `trxId` per restaurant, mark orders `paid`, close session when done), audit `payment.create`, emit `order:status`. *Deps: P2-14, P1-10* · *Done when:* ≥ 90 %: double-submit same key → one payment; same `trxId` twice → `DUPLICATE`; unserved order → 409; cash change math; partial orderIds subset allowed; cross-tenant 404; waiter/kitchen 403.
+- [ ] **P2-16 Refunds** — `Refund` model (append-only hooks), `POST /refunds`, `GET /refunds?status=`, `PATCH /refunds/:id/approve|deny {approverId, pin, note?}` using P1-20; guard `amount ≤ remaining`; audit all transitions. *Deps: P2-15, P1-20* · *Done when:* ≥ 90 %: over-refund rejected, requester ≠ approver, wrong PIN counts toward lock, locked approver 429, decided refund cannot change, approved refund updates `payment.refundedAmount` atomically.
+- [ ] **P2-17 Reports** — `GET /reports/sales?from&to` (Dhaka day bounds; counts, gross, VAT, service, refunds, net, by day), `GET /reports/top-items?from&to&limit`. Aggregations rely on tenant-scoped `$match`; range ≤ 366 days. *Deps: P2-15, P2-16* · *Done when:* fixture-based numeric tests, boundary at midnight Dhaka, refunds subtracted, other tenant excluded.
+- [ ] **P2-18 Audit read API** — `GET /audit?action&actorId&from&to&cursor` (manager/owner). *Deps: audit rows exist* · *Done when:* filter + pagination tests; no hashes in `before/after`.
+
+### 2D — Operations
+- [ ] **P2-19 Background jobs** — idle-session closer (open > 12 h, no active orders), orphan-image cleanup (weekly, Cloudinary list vs DB; mocked), run via `setInterval` guarded by a Mongo lock doc; disabled in tests. *Deps: P2-03, P2-06* · *Done when:* job unit tests with fake timers.
+- [ ] **P2-20 Seed upgrade** — complete **P1-23** (demo categories/items/tables, approver PINs) and tick it. *Deps: P2-01…P2-04.*
+- [ ] **P2-21 API documentation** — `docs/api.md` generated from route table (method, path, role, body, response, errors); keep in sync with `02 §5`. *Deps: all P2.*
+- [ ] **P2-22 Golden-path integration test** — single Supertest scenario: superadmin onboards → owner creates menu/tables → customer scans, orders → waiter edits+confirms → kitchen prepares → waiter serves → cashier pays → manager approves a refund → report matches. *Deps: P2-17.*
+
+**GATE 2 checklist**
+- [ ] All Phase 2 tasks `[x]`; coverage gates met; `npm audit --omit=dev` clean (no high/critical).
+- [ ] Cross-tenant suite: for **every** tenant collection there is a test proving 404/0-matched.
+- [ ] `docs/api.md` matches the router (a test walks `app._router` and fails on undocumented routes).
+
+---
+
+# PHASE 3 — UI Integration
+**Gate 3:** every route in `02 §1` renders against the real API in dev; each screen implements loading/empty/error/offline states; i18n parity test green; Lighthouse (mobile, throttled 4G) on customer menu: LCP ≤ 2.5 s, performance ≥ 85; manual walkthrough of the golden path in a real browser.
+
+### 3A — Foundations
+- [ ] **P3-01 Design tokens + theme + fix primary contrast** — implement `03 §2–5` tokens in `index.css` (`:root` + `[data-theme=dark]`), `theme.js` (pref + no-flash inline script), replace `bg-brand-600 text-white` in `LoginPage` with `bg-primary text-primary-text`. *Deps: Gate 2 not required* · *Done when:* a Vitest test scans `src/` for forbidden classes (`text-white` on `bg-brand-[1-6]00`, raw hex, `p-[`/`bg-[#`); contrast table from `03` verified by script `npm run check:contrast`.
+- [ ] **P3-02 Customer bundle split** — lazy-load `socket.io-client` and Dexie out of the customer entry; verify route chunk sizes. *Deps: P3-01* · *Done when:* build report: customer entry ≤ 150 kB gzip (script asserts from `dist` stats). *Spec: 04 §8.2*
+- [ ] **P3-03 UI kit** — `components/ui/`: Button, Input/Textarea/Select, Card, Chip(status), Tabs, Stepper, Sheet/Modal (focus trap), Toast, Banner, Skeleton, EmptyState, DataTable. All states per `03 §7`. *Deps: P3-01* · *Done when:* RTL tests per component for states + a11y roles; keyboard test for Sheet/Tabs.
+- [ ] **P3-04 App plumbing** — `api.js` hooks via react-query per feature, error-code→message mapper (`02 §2.5`), global ErrorBoundary + Sentry stub, `StaffLayout` socket lifecycle (connect/backfill/401 handling), `authenticated_offline` state, session-ended toast. *Deps: P3-03* · *Done when:* tests for refresh-fail → login, socket reconnect backfill (mock).
+- [ ] **P3-05 i18n completeness** — all new strings in `bn.json` + `en.json`; test asserts identical key sets and no empty values; lint rule/test: no JSX string literals in `features/`. *Deps: continuous* 
+
+### 3B — Admin (manager/owner)
+- [ ] **P3-06 Admin shell + dashboard (A0)** *Deps: P3-04, P2-17*
+- [ ] **P3-07 Categories & items list (A1)** with availability switch (optimistic + rollback) *Deps: P3-06, P2-03*
+- [ ] **P3-08 Item editor + image upload (A2)** — resize (`browser-image-compression@2.0.2`), sign, direct upload with progress, error recovery, unsaved guard. *Deps: P3-07, P2-02*
+- [ ] **P3-09 Tables & QR (A3) + print page (A4)** — install `qrcode@1.5.4`; QR encodes `https://app.<domain>/r/{slug}/t/{qrToken}` (domain from env; **blocked on open question: domain**); `@media print` A4 grid. *Deps: P3-06, P2-04*
+- [ ] **P3-10 Staff (A8), Settings (A9)** *Deps: P3-06, P1-19, P1-21*
+- [ ] **P3-11 Reports (A6), Audit (A7)** *Deps: P3-06, P2-17, P2-18*
+- [ ] **P3-12 Refund approvals (A5) + approver PIN modal component** (reused by X2) *Deps: P3-06, P2-16*
+
+### 3C — Customer
+- [ ] **P3-13 Entry + menu (C1, C2, C-ERR)** — fetch public endpoint, cache menu (SW SWR + Dexie), category chips, item sheet, sold-out states, `ordersEnabled` banner. *Deps: P3-03, P2-05*
+- [ ] **P3-14 Cart + order placement (C3)** — `cartStore` (localStorage per table), stable `clientOrderId` per attempt, server-error handling (`ITEM_UNAVAILABLE`…). *Deps: P3-13, P2-09*
+- [ ] **P3-15 Tracking (C4) + calls** — socket + 10 s polling fallback, rejected card with reason, cancel while `placed`, waiter/bill calls with cooldown. *Deps: P3-14, P2-12, P2-13*
+
+### 3D — Staff
+- [ ] **P3-16 Waiter inbox + review (W1, W2)** — new-order sound (user-gesture unlock), age colours, confirm/edit/reject. *Deps: P3-04, P2-10, P2-13*
+- [ ] **P3-17 Manual order + offline outbox senders (W3)** — register `order` & `status` senders in `syncQueue`, Dexie `menuCache`, parked-item review UI (`offline.failed`). *Deps: P3-16*
+- [ ] **P3-18 Tables & calls (W4)** *Deps: P3-16, P2-12*
+- [ ] **P3-19 KDS (K1)** — forced dark theme, columns, timers, Wake Lock, undo toast, socket-down strip. *Deps: P3-04, P2-11, P2-13*
+- [ ] **P3-20 Cashier (X1, X2)** — bill, payment methods (label rule: cash ≠ "নগদ"), TrxID validation, idempotency key, plain printable bill, refund request + approver modal. *Deps: P3-12, P2-15, P2-16*
+
+### 3E — Platform & polish
+- [ ] **P3-21 Super admin UI (S1–S3)** + forced password change screen (`mustChangePassword`). *Deps: P1-17, P1-18, P3-04*
+- [ ] **P3-22 PWA runtime caching + install UX** — menu-json SWR rule, offline fallback page, update prompt, icon audit. *Deps: P3-13, P3-17*
+- [ ] **P3-23 Sentry (front + back)** — scrub PII; release tagging. Install `@sentry/react@11.28.0`, `@sentry/node@11.28.0`. *Deps: P3-04*
+- [ ] **P3-24 Accessibility pass** — keyboard/focus review per screen, 200 % zoom Bengali check, reduced-motion, `aria-live` for alerts. *Deps: all 3B–3D*
+
+**GATE 3 checklist**
+- [ ] All Phase 3 tasks `[x]`; `npm run build` OK; bundle budgets met.
+- [ ] Real-browser walkthrough (Playwright MCP or manual) of the golden path at 360 px (customer), 1024 px (waiter), 1920 px (KDS), light + dark.
+- [ ] No forbidden class/hex found by the token-lint test.
+
+---
+
+# PHASE 4 — Edge-case tests & launch hardening
+**Gate 4 (MVP release gate):** all tests green in CI; the six E2E journeys pass; security checklist signed; pilot-readiness items done. Each item below ends with **tests written and passing** (backend Jest / frontend Vitest / Playwright E2E).
+
+### 4A — Tenant & security
+- [ ] **P4-01 Cross-tenant matrix** — parameterized test: for each (collection × operation: read/list/update/delete/aggregate/search-by-id) with tenant B's token against tenant A's ids ⇒ 404/empty; includes sockets (no cross-room events) and uploads (foreign `publicId`). *Deps: Gate 2*
+- [ ] **P4-02 Authz matrix** — generated from `01 §4` + `05 §3.1`: every route × every role ⇒ expected 2xx/403/401; test fails if a route is missing from the matrix. *Deps: P2-21*
+- [ ] **P4-03 Auth abuse cases** — lockout timing, PIN spray across restaurants, refresh theft/reuse (outside grace), concurrent refresh, token confusion (access vs table vs refresh), expired tokens, suspended mid-session, deactivated mid-session, NoSQL-operator bodies on every public/staff endpoint, oversized bodies (413), malformed JSON.
+- [ ] **P4-04 Input fuzz on money** — negative/zero/huge qty & prices, float strings, NaN, 31 lines, unicode notes, 10 000-char notes, duplicate `menuItemId` lines; totals never off by a paisa vs reference implementation (property-based test with `fast-check` **only if approved** as a dev dependency; otherwise table-driven).
+- [ ] **P4-05 Header/CSP verification** — test responses for helmet headers; staging check script for CSP/`_headers` on the SPA host.
+
+### 4B — Ordering & money edge cases
+- [ ] **P4-06 Idempotency & races** — 20 parallel identical `POST /public/orders` ⇒ 1 order; confirm vs reject vs cancel races; two cashiers paying the same session; duplicate `trxId` across sessions; refund approvals racing to exceed `amount`.
+- [ ] **P4-07 State-machine exhaustive test** — enumerate all 8×8 status pairs × roles; only the documented transitions succeed.
+- [ ] **P4-08 Session lifecycle** — new order during `billing`, order cancelled after partial payment, idle-job closing, QR re-scan after close, two tables same label rejected.
+- [ ] **P4-09 Menu mutation vs history** — price change/sold-out/soft-delete never alters existing orders; sold-out item between cart and submit ⇒ `ITEM_UNAVAILABLE` with exact lines.
+- [ ] **P4-10 Reports reconciliation** — random fixtures: report totals == Σ payments − Σ approved refunds; Dhaka midnight boundaries; DST-free assumption documented.
+
+### 4C — Offline & realtime
+- [ ] **P4-11 Outbox scenarios (Vitest + fake-indexeddb)** — enqueue offline → reconnect → single delivery; server returns duplicate (200 replay) ⇒ item cleared; 5xx ⇒ backoff growth cap; 4xx ⇒ parked & surfaced; app restart mid-flush; 100 queued items order preserved; logout clears outbox.
+- [ ] **P4-12 Socket resilience** — drop/reconnect with token expiry in between; backfill `?since=` merges without duplicates; customer polling fallback; kitchen "socket down" strip.
+- [ ] **P4-13 Service-worker/offline shell** — Playwright with `context.setOffline(true)`: shell loads, cached menu renders, order button disabled for customer, waiter manual order queues and syncs after going online.
+
+### 4D — End-to-end journeys (Playwright, seeded stack, Bangla UI)
+- [ ] **P4-14 E1** Customer orders → waiter edits & confirms → kitchen cooks → waiter serves → cashier pays cash.
+- [ ] **P4-15 E2** Waiter rejects with reason → customer sees it → re-orders → confirmed.
+- [ ] **P4-16 E3** bKash payment with duplicate TrxID blocked; correct one accepted.
+- [ ] **P4-17 E4** Refund request → wrong PIN ×3 lock → correct approver (after lock expiry in test via clock) → audit visible.
+- [ ] **P4-18 E5** Manager sells out an item → customer menu updates live; price change appears in audit.
+- [ ] **P4-19 E6** Offline waiter order queued → sync → appears in KDS once.
+
+### 4E — Non-functional & launch
+- [ ] **P4-20 Performance check** — k6 or autocannon script (approved as dev-only tool) for 30 concurrent tables placing orders: p95 targets in `04 §8.2`; Lighthouse CI budgets.
+- [ ] **P4-21 Backup/restore drill** — documented Atlas snapshot restore into a scratch cluster; `docs/ops/restore.md`.
+- [ ] **P4-22 Production hardening** — `autoIndex:false` + migration script creating all indexes from `05`; DB user least-privilege (no update/delete on `auditLogs`); log redaction test; `NODE_ENV=production` smoke (secure cookie, trust proxy).
+- [ ] **P4-23 2FA for superadmin enforced** (if deferred from P1-22) — **launch blocker**.
+- [ ] **P4-24 Pilot kit** — Bangla user guide (PDF/MD), onboarding checklist (hotspot fallback step), baseline-measurement sheet (3-day manual count), feedback form; uptime monitor + Sentry alerts live.
+- [ ] **P4-25 Release review** — run `/code-review` + `security-auditor` agent over the whole repo; fix findings; tag `v0.1.0`.
+
+**GATE 4 / MVP DONE:** every box above `[x]`, CI green, owner sign-off recorded here:
+- [ ] Owner sign-off (name/date): __________

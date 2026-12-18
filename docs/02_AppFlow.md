@@ -1,0 +1,311 @@
+# 02 — App Flow (screens, routes, state machines)
+
+> Status: **LOCKED for MVP**. Every screen an agent may build is listed here. A screen/route/button not in this file does not exist.
+> Conventions: `bn` strings live in `src/i18n/bn.json` (keys shown as `ns.key`). All server errors are `{ error: { code, message, details? } }`. Role names: `customer | waiter | kitchen | cashier | manager | owner | superadmin`.
+
+---
+
+## 1. Route map
+
+`✔B` = already built in week 1. Others are planned (see `06_Plan.md`).
+
+| Route | Role (guard) | Screen | Lazy chunk | Status |
+|---|---|---|---|---|
+| `/` | any | Redirect: authed → role home, else `/login` | — | ✔B |
+| `/login` | anonymous | Login (tabs: email, PIN) | no | ✔B |
+| `/r/:slug/t/:token` | customer (table token) | **C1** Menu | `customer` | stub |
+| `/r/:slug/t/:token/cart` | customer | **C3** Cart & confirm | `customer` | todo |
+| `/r/:slug/t/:token/order/:orderId` | customer | **C4** Order tracking | `customer` | todo |
+| `/staff/waiter` | waiter, manager, owner | **W1** Order inbox | `waiter` | stub |
+| `/staff/waiter/orders/:id` | waiter, manager, owner | **W2** Order review | `waiter` | todo |
+| `/staff/waiter/new` | waiter, manager, owner | **W3** Manual order | `waiter` | todo |
+| `/staff/waiter/tables` | waiter, manager, owner | **W4** Tables & calls | `waiter` | todo |
+| `/staff/kitchen` | kitchen, manager, owner | **K1** KDS board | `kitchen` | stub |
+| `/staff/cashier` | cashier, manager, owner | **X1** Open tables | `cashier` | stub |
+| `/staff/cashier/sessions/:id` | cashier, manager, owner | **X2** Bill & pay | `cashier` | todo |
+| `/admin` | manager, owner | **A0** Dashboard (today's numbers) | `admin` | stub |
+| `/admin/menu` | manager, owner | **A1** Categories & items | `admin` | todo |
+| `/admin/menu/items/:id` | manager, owner | **A2** Item editor | `admin` | todo |
+| `/admin/tables` | manager, owner | **A3** Tables & QR | `admin` | todo |
+| `/admin/tables/print` | manager, owner | **A4** Printable QR sheet | `admin` | todo |
+| `/admin/refunds` | manager, owner | **A5** Refund approvals | `admin` | todo |
+| `/admin/reports` | manager, owner | **A6** Sales report | `admin` | todo |
+| `/admin/audit` | manager, owner | **A7** Audit log (read-only) | `admin` | todo |
+| `/admin/staff` | owner | **A8** Staff | `admin` | todo |
+| `/admin/settings` | owner | **A9** Restaurant settings | `admin` | todo |
+| `/super` | superadmin | **S1** Restaurants list | `super` | stub |
+| `/super/restaurants/new` | superadmin | **S2** Onboard restaurant | `super` | todo |
+| `/super/restaurants/:id` | superadmin | **S3** Restaurant detail (suspend/unsuspend) | `super` | todo |
+| `*` | any | 404 (`pages.notFound`) | no | ✔B |
+
+Guard behaviour (`RequireRole`, ✔B): `status=loading` → "লোড হচ্ছে…"; no user → `/login` with `state.from`; wrong role → redirect to that role's home (`HOME_BY_ROLE`). After login → `state.from` if present else role home.
+Role homes: waiter `/staff/waiter`, kitchen `/staff/kitchen`, cashier `/staff/cashier`, manager|owner `/admin`, superadmin `/super`.
+
+---
+
+## 2. Global behaviours (apply to every screen)
+
+### 2.1 Session bootstrap (staff)
+```mermaid
+stateDiagram-v2
+  [*] --> loading: app mount
+  loading --> authenticated: POST /auth/refresh 200
+  loading --> anonymous: refresh 401 / network ok
+  loading --> authenticated_offline: refresh fails + network down + cached user (staff shell only)
+  authenticated --> authenticated: access token 15 min → silent refresh on 401 (single-flight)
+  authenticated --> anonymous: refresh REUSED/INVALID, logout, account disabled/suspended
+  anonymous --> authenticated: login / pin-login 200
+```
+- `authenticated_offline` (**to build**): if refresh fails with a *network* error (not 401) the app keeps the last in-memory user and shows the offline badge; outbox keeps queueing; API calls fail fast with `NETWORK`. It never invents a token.
+- Access token is **memory only**. Reload restores via httpOnly cookie.
+
+### 2.2 Connectivity & outbox (staff apps)
+```mermaid
+stateDiagram-v2
+  [*] --> Online
+  Online --> Offline: window 'offline' / fetch network error
+  Offline --> Syncing: 'online' | tab visible | 30 s timer
+  Online --> Syncing: item enqueued
+  Syncing --> Online: outbox empty
+  Syncing --> Offline: send fails (network)
+  Syncing --> Backoff: send fails (5xx) → 2^n s (cap 5 min)
+  Backoff --> Syncing: timer
+  Syncing --> Failed: 4xx permanent (validation) → item parked, red badge, user must fix/discard
+```
+Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline.pending_one|other`. A parked (Failed) item shows `offline.failed` with **Review** / **Discard** buttons (to build).
+
+### 2.3 Realtime socket (staff)
+- Connect on staff layout mount with `auth: cb => cb({ token: <current access token> })`.
+- On `connect_error: UNAUTHORIZED` → force `refreshSession()` once, reconnect; if still failing → sign out.
+- On every (re)connect: `GET /orders?since=<lastSeenAt>` to backfill missed events, then merge.
+- Rooms (server-assigned): `r:{restaurantId}:waiters`, `r:{restaurantId}:kitchen`; customer joins `r:{restaurantId}:table:{tableId}` using the **table token**.
+
+### 2.4 Standard states every data screen must implement
+| State | Rule |
+|---|---|
+| Loading | Skeleton of the final layout (no spinner-only pages). Never block cached content. |
+| Empty | Icon + one-line Bangla explanation + the **one** next action (e.g. "মেনুতে আইটেম যোগ করুন"). |
+| Error (recoverable) | Inline banner with `Retry`; keep stale data visible if any. |
+| Error (fatal) | Full-page card: message, `Retry`, `Home`. Log to Sentry. |
+| Offline | Badge + disable actions that require the server (billing, refunds, menu edit); queue-able actions (waiter order) stay enabled. |
+| Forbidden / 404 | Redirect to role home (staff) or friendly card (customer). Never reveal whether a resource exists in another tenant. |
+
+### 2.5 Error code → UX mapping
+| Code | HTTP | UX |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | Field-level messages from `details[].path`; form stays filled |
+| `UNAUTHORIZED` / `TOKEN_INVALID` | 401 | Silent refresh once; on failure → `/login` |
+| `INVALID_CREDENTIALS` | 401 | "ইমেইল/পাসওয়ার্ড বা পিন ভুল" (same text for unknown user) |
+| `ACCOUNT_LOCKED` | 401 | Locked banner; disable submit for 5 min (no countdown required) |
+| `REFRESH_INVALID` / `REFRESH_REUSED` | 401 | Sign out → `/login` with toast `auth.sessionEnded` |
+| `ACCOUNT_SUSPENDED` | 403 | Full-page "অ্যাকাউন্ট স্থগিত" + contact line |
+| `ROLE_FORBIDDEN` / `NO_TENANT` | 403 | Redirect to role home |
+| `NOT_FOUND` | 404 | Friendly not-found (customer) / redirect (staff) |
+| `DUPLICATE` | 409 | Field message (e.g. "এই লেবেল ইতিমধ্যে আছে") |
+| `ORDER_STATE_INVALID` | 409 | Toast "অর্ডারের অবস্থা বদলে গেছে"; refetch the order |
+| `ORDERS_DISABLED` | 409 | Customer: disabled order button + message |
+| `ITEM_UNAVAILABLE` | 409 | Customer: highlight the sold-out lines, ask to remove |
+| `RATE_LIMITED` | 429 | "কিছুক্ষণ পরে আবার চেষ্টা করুন" |
+| `PIN_LOCKED` | 429 | Approval dialog shows lock message |
+| `NETWORK` (client-only) | — | Offline badge; queue if allowed else inline error |
+| `INTERNAL` | 500 | Fatal/recoverable error card + Sentry |
+
+---
+
+## 3. State machines (authoritative)
+
+### 3.1 Order status
+
+```mermaid
+stateDiagram-v2
+  [*] --> placed: customer POST /public/orders or waiter POST /orders
+  placed --> confirmed: waiter|manager|owner  PATCH /orders/:id/confirm  (optional edits applied first)
+  placed --> rejected: waiter|manager|owner  PATCH /orders/:id/reject {reasonCode,note?}
+  placed --> cancelled: customer (own table, only while placed) | waiter|manager|owner
+  confirmed --> preparing: kitchen|manager|owner
+  confirmed --> cancelled: manager|owner (reason required, audited)
+  preparing --> ready: kitchen|manager|owner
+  preparing --> cancelled: manager|owner (reason required, audited)
+  ready --> served: waiter|manager|owner
+  served --> paid: cashier|manager|owner via POST /payments (system-set, never by direct PATCH)
+  rejected --> [*]
+  cancelled --> [*]
+  paid --> [*]
+```
+
+| From → To | Actor(s) | Preconditions | Side effects (all in one request) | Socket events |
+|---|---|---|---|---|
+| ∅ → `placed` (QR) | customer (table token) | restaurant `ordersEnabled`, not suspended; items exist, `isAvailable`; qty/line limits; `clientOrderId` new | recompute prices; snapshot names/prices; assign `orderNo`; attach/open `tableSession`; if `settings.requireWaiterConfirm=false` → also `confirmed` (same request) | `order:new` → waiters; (`order:confirmed` → kitchen, table if auto) |
+| ∅ → `placed`/`confirmed` (waiter) | waiter+ | same | `source='waiter'`; status = `confirmed` directly (waiter *is* the verification) | `order:confirmed` → kitchen, table |
+| `placed → confirmed` | waiter+ | status is `placed` | optional `items` edit (audit before/after); set `confirmedBy`, `confirmedAt` | `order:confirmed` → kitchen, table |
+| `placed → rejected` | waiter+ | status `placed`; `reasonCode` ∈ {`out_of_stock`,`wrong_table`,`duplicate`,`kitchen_closed`,`other`} | store reason, `rejectedBy`, `rejectedAt` | `order:rejected` → table |
+| `placed → cancelled` | customer or waiter+ | status `placed` | `cancelledBy` | `order:status` → waiters, table |
+| `confirmed|preparing → cancelled` | manager+ | `reasonCode` + audit | audit row | `order:status` → waiters, kitchen, table |
+| `confirmed → preparing` | kitchen+ | — | `preparingAt` | `order:status` |
+| `preparing → ready` | kitchen+ | — | `readyAt`; all items marked ready | `order:status` |
+| `ready → served` | waiter+ | — | `servedAt` | `order:status` |
+| `served → paid` | system (payment) | payment covers `total` | `paidAt`; maybe close session | `order:status` |
+
+- Any transition not in the table → `409 ORDER_STATE_INVALID`. Transitions use a **conditional update** (`findOneAndUpdate({_id, status: from}, …)`) so concurrent actors cannot both win.
+- Edits are only allowed in `placed`. After confirmation, changes require cancel (manager) + new order.
+- **Server status wins** over any client-side belief (offline reconciliation rule).
+
+### 3.2 Table session
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: first order placed at a table with no open session
+  open --> open: more orders attach (orderIds[])
+  open --> billing: cashier opens bill (POST /sessions/:id/bill)
+  billing --> open: new order placed (bill is recomputed)
+  billing --> closed: all non-cancelled orders paid
+  open --> closed: manager force-close (all orders cancelled/rejected) | idle job > 12 h with no active orders
+```
+One open session per table (partial unique index). A new QR scan after `closed` just opens the menu; a new session starts with the next order.
+
+### 3.3 Refund
+
+```mermaid
+stateDiagram-v2
+  [*] --> requested: cashier+ POST /refunds {paymentId, orderId, amount, reasonCode, note?}
+  requested --> approved: PATCH /refunds/:id/approve {approverId, pin} (approver = manager|owner ≠ requester; submitted from any cashier|manager|owner session)
+  requested --> denied: PATCH /refunds/:id/deny {approverId, pin, note}
+  approved --> [*]
+  denied --> [*]
+```
+Rules: `amount ≤ payment.amount − Σ approved refunds`. Wrong approval PIN → `INVALID_CREDENTIALS` and counts toward a 3-strike, 5-minute `PIN_LOCKED` for **that approver** (the approver is chosen from a dropdown of active managers/owners on the device; the session user stays the cashier). Refund rows are never edited/deleted; every transition writes `auditLogs`.
+
+### 3.4 Customer table token
+`GET /public/r/:slug/t/:qrToken` → server validates (`tables.qrToken`, table active, restaurant active) → returns `{ restaurant, table, menu, sessionToken }`. `sessionToken` = JWT `{typ:'table', restaurantId, tableId}`, TTL **4 h**, used as `Authorization: Bearer` on all `/public/*` calls and for the socket. Token invalid/expired → customer sees C-ERR "QR আবার স্ক্যান করুন" (re-scan) — no silent refresh.
+
+---
+
+## 4. Screens
+
+Notation per screen: **Purpose · Data · Layout · Actions · States · Errors**. "→" = navigation.
+
+### 4.1 Authentication
+
+#### L1 `/login` ✔B
+- **Data:** none. **Layout:** brand header, language toggle, tabs *ইমেইল দিয়ে* / *পিন দিয়ে*, form, submit.
+- **Actions:** `Submit` → `POST /auth/login` (email tab) or `POST /auth/pin-login` (`restaurantSlug`, `pin`). Success → role home / `state.from`. Tab switch clears error. Language toggle persists `localStorage.lang`.
+- **States:** idle · submitting (button disabled, label `common.loading`) · error (red `role=alert` banner).
+- **Errors:** per §2.5. Authenticated user visiting `/login` → redirected to home.
+- **Planned:** remember last restaurant code on PIN tab (localStorage, not secret).
+
+### 4.2 Customer (no login; table token in URL)
+
+#### C1 Menu `/r/:slug/t/:token`
+- **Data:** restaurant name/logo, table label, categories + items (available flag), `ordersEnabled`.
+- **Layout (mobile-first):** sticky header (logo, table chip "টেবিল ৫", language toggle) → category chips (horizontal, sticky) → item list (thumbnail 400×300, name, price, "শেষ" badge if unavailable) → sticky bottom bar "কার্ট দেখুন · ৳xxx · N আইটেম" when cart non-empty → floating "ওয়েটার ডাকুন".
+- **Actions:**
+  - Tap item → **C2 sheet** (bottom sheet): image, description, variant radio, quantity stepper, note (≤120 chars), `Add to cart` (disabled if unavailable).
+  - Category chip → scroll to section.
+  - Bottom bar → C3. "ওয়েটার ডাকুন" → confirm dialog → `POST /public/calls {type:'waiter'}`; 60-s cooldown ("ডাকা হয়েছে").
+- **States:** loading skeleton · loaded · `ordersEnabled=false` (banner "এখন অর্ডার নেওয়া বন্ধ", add-to-cart disabled) · empty menu ("মেনু এখনো তৈরি হয়নি") · offline (show cached menu with banner "ইন্টারনেট নেই — অর্ডার পাঠানো যাবে না") · invalid/expired QR (C-ERR).
+- **Cart** is Zustand + `localStorage` keyed by `tableId` (survives reload; cleared on order success).
+
+#### C3 Cart `/r/:slug/t/:token/cart`
+- **Layout:** line list (name, variant, note, qty stepper, line price) → subtotal / VAT / service charge / total (**display estimate**; server value is authoritative and shown after placing) → optional table note → `অর্ডার পাঠান`.
+- **Actions:** stepper (0 removes), edit note, `অর্ডার পাঠান` → generates `clientOrderId` once per attempt (persisted) → `POST /public/orders`.
+- **States:** empty cart ("কার্ট খালি" + `মেনুতে ফিরুন`) · submitting (button disabled, spinner) · network failure (keep cart + same `clientOrderId`, message "পাঠানো যায়নি, আবার চেষ্টা করুন") · `ITEM_UNAVAILABLE` (affected lines flagged, button disabled until removed) · `ORDERS_DISABLED`.
+- **Success:** clear cart → C4.
+
+#### C4 Order tracking `/r/:slug/t/:token/order/:orderId`
+- **Data:** order + status timeline; socket room `table:{tableId}`; poll `GET /public/orders/:id` every 10 s if socket down.
+- **Layout:** big status (`placed` "ওয়েটার যাচাই করছেন" → `confirmed` "রান্নাঘরে পাঠানো হয়েছে" → `preparing` "রান্না চলছে" → `ready` "প্রস্তুত" → `served` "পরিবেশিত"), item summary, `আরও অর্ডার` (→ C1), `বিল চাই` (`POST /public/calls {type:'bill'}`).
+- **Rejected:** red card with reason text (from code) + `কার্ট এডিট করে আবার অর্ডার দিন` → C3 with the rejected items pre-loaded.
+- **Cancelled:** neutral card "অর্ডার বাতিল হয়েছে".
+- **Action:** `বাতিল করুন` visible only while `placed`.
+- **States:** loading · live · stale (socket down: badge "লাইভ আপডেট বন্ধ, রিফ্রেশ হচ্ছে") · not found.
+
+#### C-ERR Invalid / expired QR
+Card: "এই QR কোডটি কাজ করছে না" + "টেবিলের QR আবার স্ক্যান করুন বা ওয়েটারকে ডাকুন". No retry button (token cannot self-heal).
+
+### 4.3 Waiter
+
+#### W1 Inbox `/staff/waiter`
+- **Data:** `GET /orders?status=placed` + socket `order:new`. Secondary tab "চলমান" (confirmed/preparing/ready) and "calls".
+- **Layout:** header (StaffLayout) → tabs *নতুন (n)*, *চলমান*, *কল* → cards sorted oldest-first: table label, age (mm:ss, turns amber > 2 min, red > 5 min), item count, total → FAB `+ নতুন অর্ডার`.
+- **Actions:** card → W2. FAB → W3. On `order:new` → sound (if user has interacted; show "শব্দ চালু করুন" button first time) + vibrate + badge. Calls: `হ্যান্ডেল করেছি` → `PATCH /calls/:id/handle`.
+- **States:** loading skeleton · empty "কোনো নতুন অর্ডার নেই" · offline (cached list + badge; confirm/reject disabled — they need the server) · socket reconnecting (backfill via `?since=`).
+
+#### W2 Order review `/staff/waiter/orders/:id`
+- **Layout:** table + age + source → editable line list (qty stepper, remove, note) → totals → sticky action bar.
+- **Actions:**
+  - `কনফার্ম` → `PATCH /orders/:id/confirm` (with edited `items` if changed). Success → back to W1 + toast.
+  - `রিজেক্ট` → dialog: reason radio (codes) + optional note → `PATCH /orders/:id/reject`.
+  - Add item (opens menu picker).
+- **States:** loading · loaded · `ORDER_STATE_INVALID` (someone else acted → toast + back to W1) · saving.
+- For orders not in `placed`: read-only with status; `served` button if `ready`.
+
+#### W3 Manual order `/staff/waiter/new`
+- Pick table (grid by section) → menu picker (search + category) → cart → `পাঠান` → `POST /orders` (`source='waiter'`, status `confirmed`). **Works offline:** `enqueue('order', payload)` returns immediately; row shows "সিঙ্কের অপেক্ষায়" until acknowledged.
+- States: no tables ("টেবিল নেই — ম্যানেজারকে বলুন"), offline cached menu missing ("মেনু ক্যাশ হয়নি — একবার অনলাইনে খুলুন").
+
+#### W4 Tables `/staff/waiter/tables`
+- Grid of tables colour-coded: free / has active order / call pending / bill requested. Tap → list of that table's orders.
+
+### 4.4 Kitchen
+
+#### K1 KDS `/staff/kitchen`
+- **Data:** `GET /kitchen/orders` (`confirmed|preparing|ready`) + `order:confirmed`, `order:status`.
+- **Layout:** full-screen dark board, columns **নতুন | রান্নায় | প্রস্তুত**; ticket = order no, table, source badge, elapsed timer, item lines (qty × name, variant, note highlighted). No images.
+- **Actions:** ticket tap/long-press → advance (`confirmed → preparing → ready`) with 5-second undo toast; per-item tick (`PATCH /kitchen/orders/:id/items/:itemId`); `ready` tickets vanish after waiter marks served.
+- **Timers:** green < 8 min · amber 8–15 · red > 15 (thresholds in restaurant settings later; constants now).
+- **States:** empty "কোনো অর্ডার নেই" · socket down (red top strip "সংযোগ নেই — অর্ডার আসছে না হতে পারে" + auto backfill on reconnect) · Wake Lock acquired.
+
+### 4.5 Cashier
+
+#### X1 Open tables `/staff/cashier`
+- List of `open|billing` sessions: table, order count, running total, age. Search by table. Empty: "কোনো খোলা টেবিল নেই".
+#### X2 Bill & pay `/staff/cashier/sessions/:id`
+- **Layout:** order list with statuses (non-`served` flagged "এখনো পরিবেশিত হয়নি" — cashier may still bill after manager override flag) → subtotal, VAT (`vatPercent`), service charge, total → payment method segmented control (labels: **ক্যাশ** / **বিকাশ** / **নগদ (Nagad)** / **কার্ড** — never label cash "নগদ", it collides with the Nagad brand; values `cash|bkash|nagad|card`) → fields: cash `tendered` (shows change), bKash/Nagad `TrxID` (required, 8–12 alphanumeric, uppercase) → `পেমেন্ট নিন`.
+- **Actions:** `POST /sessions/:id/bill` (recompute) on open; `POST /payments` with `idempotencyKey` (UUID persisted for the screen) → success: orders `paid`, session closes → printable bill (`window.print()` of a plain bill view) → X1.
+- **Refund:** per paid order `রিফান্ড চাই` → dialog (amount, reason code, note) → `POST /refunds` → status chip "ম্যানেজারের অনুমোদনের অপেক্ষায়". Approval happens inline on the same device: `ম্যানেজার পিন` modal (pick approver from the manager/owner list, enter PIN on a masked keypad) or on **A5** by a logged-in manager.
+- **States:** offline (screen read-only, banner "বিলিং-এর জন্য ইন্টারনেট দরকার") · `DUPLICATE` trxId ("এই TrxID আগেই ব্যবহার হয়েছে") · amount mismatch (server rejects; UI re-fetches).
+
+### 4.6 Manager / Owner (admin)
+
+#### A0 `/admin` Dashboard — today: orders, gross, refunds, open tables, pending refund approvals badge; quick links.
+#### A1 Menu `/admin/menu`
+- Left: category list (drag/↑↓ reorder, active toggle, add/edit). Right: items of selected category: thumbnail, name, price, availability switch (instant, optimistic, `menu:updated`).
+- Actions: `+ আইটেম` → A2; delete (confirm dialog; soft-delete if item appears in any order → `isActive=false`).
+- Empty: "প্রথম ক্যাটাগরি যোগ করুন".
+#### A2 Item editor `/admin/menu/items/:id` (`new` for create)
+- Fields: nameBn* , nameEn, descriptionBn, price*, category*, prep time, tags, variants (name + price delta, add/remove), availability, image.
+- Image flow: choose file → client resize (max 1600 px, target < 1 MB) → `POST /uploads/sign` → direct Cloudinary upload (progress bar) → save item with `{publicId,url,width,height,version}`; replace → old image destroyed server-side.
+- Validation per field (Zod mirror); price > 0; unsaved-changes guard on navigation.
+#### A3 Tables `/admin/tables`
+- Table list (label, section, capacity, active). Actions: add/edit, deactivate, `QR নতুন করুন` (confirm: "পুরনো প্রিন্ট করা QR আর কাজ করবে না"), `QR শিট প্রিন্ট` → A4.
+#### A4 `/admin/tables/print` — A4-page grid, each cell: restaurant name, table label, QR (encodes `https://app.<domain>/r/{slug}/t/{qrToken}`), "স্ক্যান করে অর্ডার করুন". `@media print` rules; `Print` button.
+#### A5 Refunds `/admin/refunds` — pending list (order, amount, reason, requester, age); `অনুমোদন` → approver + PIN modal (approver preselected to self; numeric keypad, masked); `বাতিল` → note + PIN. Approved/denied history tab.
+#### A6 Reports `/admin/reports` — date range (today/7d/30d/custom, Asia/Dhaka) → cards (orders, gross, VAT, service, refunds, net) + top-items table. Empty range: "এই সময়ে কোনো বিক্রি নেই".
+#### A7 Audit `/admin/audit` — table (time, actor, action, entity, summary), filters, row expand shows before/after JSON (read-only, no export in MVP).
+#### A8 Staff `/admin/staff` (owner) — list; add (name, role, email+password **or** PIN); reset PIN; deactivate. PIN uniqueness checked server-side.
+#### A9 Settings `/admin/settings` (owner) — name, logo, phone, address, VAT %, service %, `requireWaiterConfirm`, `ordersEnabled`. Each change audited.
+
+### 4.7 Super admin
+- **S1** list restaurants (name, slug, plan, status, created); `+ নতুন`.
+- **S2** onboard: name, slug (auto from name, editable, uniqueness check), VAT/service, owner name/email/temporary password (forced change on first login — to build) → creates restaurant + owner in one request.
+- **S3** detail: suspend/unsuspend (confirm), view counts. No access to a restaurant's orders/menu content in MVP.
+
+---
+
+## 5. Button-action contract (summary for agents)
+
+| Button | Screen | Method + path | Optimistic? | Offline? |
+|---|---|---|---|---|
+| অর্ডার পাঠান | C3 | `POST /public/orders` | no | **No** (cloud-only; keep cart) |
+| ওয়েটার ডাকুন / বিল চাই | C1/C4 | `POST /public/calls` | no | No |
+| কনফার্ম | W2 | `PATCH /orders/:id/confirm` | no (server wins) | No |
+| রিজেক্ট | W2 | `PATCH /orders/:id/reject` | no | No |
+| নতুন অর্ডার পাঠান | W3 | `POST /orders` | yes (outbox) | **Yes** |
+| পরিবেশিত | W1/W4 | `PATCH /orders/:id/status {served}` | yes | queue allowed |
+| শুরু / প্রস্তুত | K1 | `PATCH /orders/:id/status` | yes + undo | queue allowed |
+| পেমেন্ট নিন | X2 | `POST /payments` | no | **No** |
+| রিফান্ড চাই / অনুমোদন | X2/A5 | `POST /refunds`, `PATCH /refunds/:id/approve {approverId,pin}` | no | **No** |
+| মেনু সেভ | A2 | `POST/PATCH /menu/items` | no | **No** |
+| শেষ/আছে সুইচ | A1 | `PATCH /menu/items/:id {isAvailable}` | yes (rollback on error) | No |
+
+"Queue allowed" = status transitions can be buffered in the outbox; on replay the server may answer `ORDER_STATE_INVALID`, which parks the item and shows the badge `offline.failed`.

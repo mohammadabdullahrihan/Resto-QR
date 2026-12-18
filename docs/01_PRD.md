@@ -1,0 +1,185 @@
+# 01 — Product Requirements (PRD)
+
+> Status: **LOCKED for MVP**. Source of truth for *what* we build and *what we refuse to build*.
+> Origin: `RestoQR — পূর্ণাঙ্গ প্রজেক্ট প্ল্যান.txt` (repo root, Bangla). If this file and the plan disagree, this file wins; deltas are listed in §9.
+> Read order for agents: 01 → 02 → 03 → 04 → 05 → 06. Do not start a task before reading all six.
+
+---
+
+## 1. Core problem
+
+Small and mid-size Bangladeshi restaurants, cafés and food courts lose money and time on dine-in ordering:
+
+| # | Problem | Evidence in the plan |
+|---|---------|----------------------|
+| P1 | Handwritten tickets get lost or misread; waiters walk to the kitchen repeatedly | §প্রজেক্ট সারসংক্ষেপ |
+| P2 | Marketplaces (Foodpanda) charge up to ~35% commission and settle slowly; owners want their own order channel | §সমস্যা |
+| P3 | Existing software hides QR ordering / KDS behind expensive tiers (LendenPro Premium ৳1,499/mo), omits it from free tiers (Rosuii), or stops working without internet | §মার্কেট |
+| P4 | No audit trail for refunds (Rosuii gap) → owner distrust, cash leakage | §পজিশনিং |
+
+**One-sentence product:** a Bangla-first, offline-tolerant, zero-commission QR ordering SaaS where a **waiter must confirm every QR order before it reaches the kitchen**.
+
+## 2. Positioning (the five differentiators — each must be visibly true in the MVP)
+
+1. **Waiter-first workflow** — customer order → waiter tablet → (confirm/edit/reject) → kitchen. Never straight to kitchen.
+2. **Offline-tolerant staff apps** — waiter/kitchen keep working with no internet (cached menu, IndexedDB outbox, idempotent sync).
+3. **Zero commission** — flat subscription; the system never takes a per-order fee.
+4. **Local language & payments** — full Bangla UI; bKash/Nagad recorded manually in MVP (gateway = later).
+5. **Free tier includes QR ordering** (limits enforced in a later phase, not MVP).
+
+**Honest limits (must be repeated in UI copy / sales material, never hidden):**
+- A customer's QR order travels over the **cloud**. If the restaurant's own broadband is down but the customer has mobile data, it works. If no one has any connectivity, the **waiter takes the order manually** on the offline-capable staff app.
+- "Save Foodpanda commission" is true **only** for the restaurant's own takeaway/delivery link (post-MVP). Do not claim it for table QR.
+
+## 3. Target personas
+
+| Persona | Who | Device | Primary job | Pain today |
+|---|---|---|---|---|
+| **Customer (diner)** | Walk-in guest at a table | Own phone, browser, no install, no login | Scan, browse, order, track, call waiter | Waits to flag a waiter; unclear order status |
+| **Waiter** | Floor staff | Shared tablet/phone | Verify, edit, confirm/reject orders; take orders manually; answer calls | Mis-heard orders; trips to kitchen |
+| **Kitchen (chef)** | Line cook / expo | Wall screen / tablet | See confirmed tickets, advance status | Lost/illegible tickets |
+| **Cashier** | Front desk | Mac/PC/tablet | Bill a table, record payment, request refund | Manual bill math, no record |
+| **Manager** | Shift lead | PC/tablet | Menu & prices, approve refunds (PIN + reason), reports | No refund control |
+| **Owner** | Decision maker | PC/phone | Reports, staff, plan/billing | No visibility |
+| **Super admin** | Us (platform operator) | PC | Onboard restaurants, plans, support | — |
+
+**Primary buyer persona:** an owner-operator of a small restaurant/café who cannot afford a full POS and resents marketplace commission. **Decision maker = owner.**
+
+## 4. Roles & permission matrix (MVP)
+
+`✔` allowed, `—` denied. Enforced on the **server** per route (`requireRole`); UI guards are cosmetic.
+
+| Capability | customer | waiter | kitchen | cashier | manager | owner | superadmin |
+|---|---|---|---|---|---|---|---|
+| View menu via table QR | ✔ | | | | | | |
+| Place / track own-table order | ✔ | | | | | | |
+| Call waiter / request bill | ✔ | | | | | | |
+| See new orders (`placed`) | | ✔ | — | ✔(read) | ✔ | ✔ | — |
+| Confirm / edit / reject order | | ✔ | — | — | ✔ | ✔ | — |
+| Create order on behalf of table | | ✔ | — | — | ✔ | ✔ | — |
+| See confirmed orders / change prep status | | ✔(`served` only) | ✔ | — | ✔ | ✔ | — |
+| Generate bill, record payment | | — | — | ✔ | ✔ | ✔ | — |
+| Request refund | | — | — | ✔ | ✔ | ✔ | — |
+| **Approve refund (manager PIN + reason)** | | — | — | — | ✔ | ✔ | — |
+| Menu / table / QR CRUD | | — | — | — | ✔ | ✔ | — |
+| Reports | | — | — | — | ✔ | ✔ | — |
+| Staff CRUD, PIN reset, restaurant settings | | — | — | — | — | ✔ | — |
+| Restaurants / plans / invoices (cross-tenant) | | — | — | — | — | — | ✔ |
+
+## 5. MVP user stories
+
+Format: **US-ID — As a …, I want …, so that …** · *Acceptance criteria (AC)*. Every AC is testable; Phase 4 of `06_Plan.md` maps each to a test.
+
+### Epic A — Identity & tenancy
+- **US-A1** As an owner/manager/cashier I sign in with email + password.
+  AC: wrong credentials → generic "wrong email/password" (no account enumeration); 5 failures → 5-min lock; session survives page reload; logout revokes refresh token.
+- **US-A2** As a waiter/kitchen user I sign in on a shared tablet with *restaurant code + PIN*.
+  AC: 4–6 digits; 5 wrong attempts per (code, IP) → 5-min lock; PIN is unique within a restaurant.
+- **US-A3** As the platform operator I create a restaurant with its owner account.
+  AC: unique slug; owner can log in immediately; suspended restaurants cannot log in or take orders.
+- **US-A4** As any staff member I only ever see my own restaurant's data.
+  AC: a request carrying another restaurant's record id returns **404**, never 403/200; verified by automated cross-tenant tests on every collection.
+
+### Epic B — Menu & tables (manager/owner)
+- **US-B1** Manage categories (Bangla + optional English name, sort order, active flag).
+- **US-B2** Manage menu items: Bangla/English name, description, price (৳), image, variants (name + price delta), availability, prep time, tags.
+  AC: image uploads directly to Cloudinary with a server-signed request; server rejects an image whose `publicId` is outside `restoqr/{restaurantId}/menu`; max 5 MB, jpg/png/webp.
+- **US-B3** Toggle item "sold out"; all connected clients reflect it within 2 s (`menu:updated`).
+- **US-B4** Manage tables (label, section, capacity, active) and print a QR sheet.
+  AC: each table has a unique unguessable `qrToken`; "regenerate QR" invalidates the old token immediately; printable sheet shows table label + QR + Bangla instruction text.
+- **US-B5** Every price change writes an `auditLogs` row (before/after).
+
+### Epic C — Customer ordering (no login)
+- **US-C1** Scan the table QR → mobile-first Bangla menu loads in < 3 s on 4G; text works before images.
+- **US-C2** Browse by category, see item detail, pick variant, add note, set quantity, manage cart.
+- **US-C3** Place order. AC: server recomputes every price (client prices ignored); `clientOrderId` makes retries idempotent; max 30 line items and qty 20 per line; rate-limited per (IP, table).
+- **US-C4** Track the order live: *received → confirmed → preparing → ready → served*. AC: updates arrive over WebSocket and fall back to polling when the socket drops.
+- **US-C5** If the waiter rejects, I see the reason (code + optional note) and can edit the cart and re-order.
+- **US-C6** Tap "Call waiter" or "Request bill". AC: 60-s cooldown per table to prevent spam.
+- **US-C7** Order button is disabled with a clear message when the restaurant has `ordersEnabled=false` or is suspended.
+
+### Epic D — Waiter
+- **US-D1** See new orders instantly with sound + badge; list sorted oldest first with table label and age.
+- **US-D2** Open an order → edit quantities/remove lines/change notes → **Confirm** (goes to kitchen) or **Reject** (reason required).
+  AC: confirm after edit stores `confirmedBy`, writes audit rows for edits (before/after); only `placed` orders are editable.
+- **US-D3** Take an order manually for a table (also works offline; queued in IndexedDB, synced with the same `clientOrderId` guarantee).
+- **US-D4** See calls/bill requests, mark them handled.
+- **US-D5** Mark `ready` orders as `served`.
+- **US-D6** Always see connection state and unsynced count: "অফলাইন, ৩টি অর্ডার সিঙ্কের অপেক্ষায়".
+
+### Epic E — Kitchen display (KDS)
+- **US-E1** Only `confirmed`/`preparing`/`ready` orders appear, oldest first, with elapsed-time timer that changes colour at thresholds (§03 UI spec).
+- **US-E2** Advance status per order (`confirmed → preparing → ready`); optionally tick items ready.
+- **US-E3** New ticket plays a sound; screen never sleeps (Wake Lock where supported).
+- **US-E4** No images on KDS (name, qty, variant, note only).
+
+### Epic F — Billing, refunds, reports
+- **US-F1** Cashier opens a table's session, sees all unpaid `served` (or any non-cancelled) orders, VAT/service charge computed server-side, and records payment: cash, or bKash/Nagad with **TrxID** (unique).
+  AC: double submit never creates two payments; paid orders become `paid`; session closes when every order is paid or cancelled.
+- **US-F2** Cashier requests a refund (amount ≤ remaining refundable, reason code required). A **manager/owner enters their PIN** on the same device to approve.
+  AC: 3 wrong approval PINs → 5-min lock on that approver; every request/approval/denial writes an immutable `auditLogs` row; refunds are append-only (no edit/delete).
+- **US-F3** Manager sees basic sales report (date range → orders, gross, VAT, service charge, refunds, net) and top items.
+- **US-F4** Manager can view the audit log (read-only, filter by action/actor/date).
+
+### Epic G — Offline & PWA
+- **US-G1** Staff apps are installable (PWA) and load the shell with no network.
+- **US-G2** Menu JSON cached stale-while-revalidate; Cloudinary images cache-first, capped.
+- **US-G3** Outbox sync triggers: `online` event, tab foreground, every 30 s; exponential backoff; server dedups by `clientOrderId`.
+
+## 6. Success metrics
+
+Targets are **deliberately blank until the pilot baseline exists** (plan §KPI: "pilot-এর পরে বসাবেন"). Measure, don't assume.
+
+| Metric | Definition | Source | Target |
+|---|---|---|---|
+| QR order share | `source=qr` ÷ all dine-in orders | `orders` | set after baseline |
+| Order → confirm time | mean(`confirmedAt − placedAt`) | `orders` | set after baseline |
+| Wrong / rejected / edited rate | rejected + edited ÷ placed | `orders`, `auditLogs` | set after baseline |
+| Stuck-in-outbox wait | mean time an item sits in IndexedDB | client telemetry (Sentry breadcrumb) | set after baseline |
+| Avg order value | before vs after pilot (do **not** assume +15–30%) | `orders` | measured only |
+| Pilot → paid conversion | paid ÷ pilot restaurants | business | ≥ 1 of 1–2 pilots |
+| Support hours / restaurant / month | manual log | ops | track |
+
+**Engineering health gates (hard, not aspirational):**
+- 0 cross-tenant leaks in the automated suite (blocks merge).
+- Order → KDS latency p95 < 2 s on a normal connection (server-side timestamps).
+- Customer menu LCP < 2.5 s on throttled 4G; staff apps usable (shell loads) offline.
+- No unhandled 5xx in the pilot month without a Sentry issue + fix.
+
+## 7. Out of scope — **Non-Goals (strict)**
+
+If a task needs anything below, **stop and ask the owner**. Do not "just add it".
+
+| ID | Non-goal | Why / when |
+|---|---|---|
+| NG-01 | Online payment gateway (SSLCommerz / ShurjoPay / aamarPay / bKash / Nagad merchant API) | Plan Phase 2. MVP = cash + manually entered TrxID. |
+| NG-02 | Split bills, itemised separate bills, receipt printing | Phase 2 (bill is one total per session; browser print of a plain bill is allowed, no thermal-printer integration). |
+| NG-03 | Subscription billing, plan-limit enforcement (free: 2 tables / 50 orders), invoices | Phase 2. Schema fields exist; **no enforcement logic** in MVP. |
+| NG-04 | Multi-branch per restaurant | Phase 2/3. One restaurant = one location. |
+| NG-05 | Restaurant's own takeaway/delivery order link | Phase 2. |
+| NG-06 | Foodpanda/Pathao import (auto or manual-entry tool) | Phase 3. |
+| NG-07 | Inventory, advanced reports, accounting CSV, upsell suggestions | Phase 3. |
+| NG-08 | Local-node / LAN-only server (Wi-Fi up, internet down) | Experimental Phase 2–3. MVP offline = per-device outbox only. |
+| NG-09 | Customer accounts, order history, loyalty, reviews, tips, reservations | Not planned. Customer optional name/phone is **not collected** in MVP. |
+| NG-10 | Native iOS/Android apps | PWA only. |
+| NG-11 | Discounts / coupons UI | `discount` stays `0`; field exists for later. |
+| NG-12 | Multi-language beyond `bn` (default) + `en` (optional) | No third language. |
+| NG-13 | Super-admin 2FA UI | **Required before first paying customer** (plan security table) but not an MVP-pilot blocker; tracked in `06_Plan.md`. |
+| NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. |
+| NG-15 | Email/SMS notifications | Not in MVP (password reset is manual via owner/superadmin). |
+| NG-16 | Storing card data or holding customer funds | Never. RestoQR does not hold money. |
+
+## 8. Release gate for the MVP ("Phase 1" of the product plan)
+
+MVP is **done** when one restaurant can run a full dine-in service using only: QR → waiter confirm → KDS → serve → cashier pays, with refunds audited and a day's sales report — **and** all Phase 4 tests in `06_Plan.md` pass, **and** the owner has signed off a one-month pilot checklist.
+
+## 9. Deltas from the original plan (decided here; plan not edited)
+
+| # | Plan said | This PRD/spec decides | Reason |
+|---|---|---|---|
+| Δ1 | Folders `server/`, `client/` | `restoqr-backend/`, `restoqr-frontend/` | Already created and built. |
+| Δ2 | `GET /tables/qr-sheet.pdf` (server PDF) | Printable HTML page in the frontend (`/admin/tables/print`) using browser print | Browser shapes Bengali conjuncts correctly; no PDF dependency. |
+| Δ3 | `payments.orderId` (one per order) | `payments.orderIds[]` (one payment may settle several orders of a session) | One TrxID commonly pays a whole table; keeps `trxId` unique. |
+| Δ4 | Money as generic number | **Integer paisa** (1 ৳ = 100) everywhere in DB/API | Avoids float rounding errors. |
+| Δ5 | Manager PIN for refunds only implied | Manager/owner carry a `pinHash` used **only** to approve refunds (cannot PIN-log-in) | Explicit separation. |
+| Δ6 | Plan lists a `plans`/`invoices` build in Phase 2 | Collections specified now, **not implemented** in MVP | Avoid scope creep. |

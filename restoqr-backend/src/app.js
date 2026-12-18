@@ -1,0 +1,43 @@
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import pinoHttp from 'pino-http';
+import { env } from './config/env.js';
+import { logger } from './utils/logger.js';
+import { sanitize } from './middleware/sanitize.js';
+import { apiLimiter } from './middleware/rateLimit.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import healthRoutes from './modules/health/health.routes.js';
+import authRoutes from './modules/auth/auth.routes.js';
+
+export function createApp() {
+  const app = express();
+
+  // Behind Nginx / a PaaS proxy in staging and production: needed for correct client IPs.
+  app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
+
+  app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url.endsWith('/health') } }));
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, cb) {
+        // No Origin header = same-origin / curl / server-to-server: allow. Otherwise whitelist.
+        if (!origin || env.CLIENT_ORIGINS.includes(origin)) return cb(null, true);
+        return cb(null, false);
+      },
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+  app.use(sanitize);
+  app.use('/api/v1', apiLimiter);
+
+  app.use('/api/v1/health', healthRoutes);
+  app.use('/api/v1/auth', authRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

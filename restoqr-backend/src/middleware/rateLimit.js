@@ -1,0 +1,38 @@
+import { rateLimit } from 'express-rate-limit';
+
+const limited = (req, res) =>
+  res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many attempts, try again later' } });
+
+const disabledInTest = () => process.env.NODE_ENV === 'test' && !process.env.TEST_RATE_LIMIT;
+
+export const apiLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 300,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: disabledInTest,
+  handler: limited,
+});
+
+// Password login: 10 failures / 15 min per IP (per-account lockout is enforced separately).
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: disabledInTest,
+  handler: limited,
+});
+
+// PIN login: 5 wrong PINs -> 5 minute lock, keyed by restaurant slug + IP.
+export const pinLimiter = rateLimit({
+  windowMs: 5 * 60_000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `${String(req.body?.restaurantSlug ?? '').toLowerCase()}|${req.ip}`,
+  skip: disabledInTest,
+  handler: limited,
+});

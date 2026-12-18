@@ -1,0 +1,16 @@
+# dependencies & build output
+node_modules/
+dist/
+dev-dist/
+coverage/
+
+# secrets — only the *.example files are committed
+.env
+.env.*
+!.env.example
+
+# local dev data & machine-specific files
+.data/
+*.log
+.DS_Store
+.claude/settings.local.json
