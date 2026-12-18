@@ -1,15 +1,19 @@
 name: Frontend CI
 
 # Runs only when the frontend (or this workflow) changes. Backend has its own workflow.
+# The backend enums file is also a trigger: a frontend test asserts the frontend copy of it is
+# byte-identical, so a backend-only enum change must still run this workflow.
 on:
   push:
     branches: [main]
     paths:
       - 'restoqr-frontend/**'
+      - 'restoqr-backend/src/models/enums.js'
       - '.github/workflows/frontend-ci.yml'
   pull_request:
     paths:
       - 'restoqr-frontend/**'
+      - 'restoqr-backend/src/models/enums.js'
       - '.github/workflows/frontend-ci.yml'
 
 permissions:

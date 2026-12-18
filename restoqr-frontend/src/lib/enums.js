@@ -1,0 +1,66 @@
+// Single source of truth for every closed value set (docs/05_Schema.md).
+// Imported by Mongoose models AND Zod schemas on the backend.
+//
+// !! The frontend keeps a byte-identical copy at restoqr-frontend/src/lib/enums.js (the two apps
+// !! deploy from separate root directories, so they cannot share a file). A frontend test fails if
+// !! the two copies drift. Change both files together. Keep this file free of imports.
+
+const list = (...values) => Object.freeze(values);
+
+// ---- identity -------------------------------------------------------------------------------
+export const ROLES = list('superadmin', 'owner', 'manager', 'cashier', 'waiter', 'kitchen');
+// Roles that may sign in with restaurant code + PIN on a shared tablet.
+export const PIN_LOGIN_ROLES = list('waiter', 'kitchen');
+// Roles whose PIN is only an approval PIN (refunds); they can never PIN-log-in.
+export const APPROVER_ROLES = list('owner', 'manager');
+
+// ---- restaurant / subscription --------------------------------------------------------------
+export const PLANS = list('free', 'qr_basic', 'qr_kitchen');
+export const SUBSCRIPTION_STATUSES = list('active', 'past_due', 'suspended');
+
+// ---- orders ---------------------------------------------------------------------------------
+export const ORDER_STATUSES = list('placed', 'confirmed', 'preparing', 'ready', 'served', 'paid', 'rejected', 'cancelled');
+export const ORDER_SOURCES = list('qr', 'waiter', 'marketplace');
+export const ORDER_ITEM_STATUSES = list('pending', 'preparing', 'ready');
+export const REJECTION_REASONS = list('out_of_stock', 'wrong_table', 'duplicate', 'kitchen_closed', 'other');
+
+// ---- table sessions & calls -----------------------------------------------------------------
+export const SESSION_STATUSES = list('open', 'billing', 'closed');
+export const CALL_TYPES = list('waiter', 'bill');
+export const CALL_STATUSES = list('open', 'handled');
+
+// ---- money ----------------------------------------------------------------------------------
+export const PAYMENT_METHODS = list('cash', 'bkash', 'nagad', 'card');
+export const REFUND_REASONS = list('wrong_item', 'quality_issue', 'long_wait', 'duplicate_charge', 'customer_cancelled', 'other');
+export const REFUND_STATUSES = list('requested', 'approved', 'denied');
+
+// ---- audit ----------------------------------------------------------------------------------
+export const AUDIT_ACTIONS = list(
+  'restaurant.create',
+  'restaurant.suspend',
+  'restaurant.unsuspend',
+  'restaurant.update',
+  'user.create',
+  'user.update',
+  'user.deactivate',
+  'user.pin_reset',
+  'menu.item.create',
+  'menu.item.update',
+  'menu.item.delete',
+  'menu.item.price_change',
+  'menu.category.create',
+  'menu.category.update',
+  'menu.category.delete',
+  'table.create',
+  'table.update',
+  'table.qr_rotate',
+  'order.edit',
+  'order.reject',
+  'order.cancel',
+  'payment.create',
+  'refund.request',
+  'refund.approve',
+  'refund.deny',
+  'settings.update',
+  'auth.pin_locked',
+);

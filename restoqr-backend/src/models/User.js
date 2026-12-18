@@ -1,8 +1,5 @@
 import mongoose from '../config/mongoose.js';
-
-export const ROLES = ['superadmin', 'owner', 'manager', 'cashier', 'waiter', 'kitchen'];
-// Roles that may sign in with a PIN (restaurant slug + PIN) on a shared tablet.
-export const PIN_ROLES = ['waiter', 'kitchen'];
+import { ROLES } from './enums.js';
 
 const userSchema = new mongoose.Schema(
   {

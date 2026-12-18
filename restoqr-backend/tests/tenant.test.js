@@ -54,7 +54,7 @@ describe('tenant isolation plugin', () => {
 describe('audit log', () => {
   test('is append-only', async () => {
     const a = await makeRestaurant('alpha');
-    const entry = await runWithTenant(a.restaurant._id, () => AuditLog.create({ restaurantId: a.restaurant._id, action: 'test' }));
+    const entry = await runWithTenant(a.restaurant._id, () => AuditLog.create({ restaurantId: a.restaurant._id, action: 'settings.update' }));
     await expect(runWithTenant(a.restaurant._id, () => AuditLog.updateOne({ _id: entry._id }, { action: 'x' }))).rejects.toThrow(/append-only/);
     await expect(runWithTenant(a.restaurant._id, () => AuditLog.deleteOne({ _id: entry._id }))).rejects.toThrow(/append-only/);
   });

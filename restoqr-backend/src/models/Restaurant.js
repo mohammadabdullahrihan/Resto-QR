@@ -1,4 +1,5 @@
 import mongoose from '../config/mongoose.js';
+import { PLANS, SUBSCRIPTION_STATUSES } from './enums.js';
 
 // No restaurantId path: this IS the tenant, so the tenant plugin skips it.
 const restaurantSchema = new mongoose.Schema(
@@ -14,8 +15,8 @@ const restaurantSchema = new mongoose.Schema(
       requireWaiterConfirm: { type: Boolean, default: true },
       ordersEnabled: { type: Boolean, default: true },
     },
-    plan: { type: String, enum: ['free', 'qr_basic', 'qr_kitchen'], default: 'free' },
-    subscriptionStatus: { type: String, enum: ['active', 'past_due', 'suspended'], default: 'active' },
+    plan: { type: String, enum: PLANS, default: 'free' },
+    subscriptionStatus: { type: String, enum: SUBSCRIPTION_STATUSES, default: 'active' },
   },
   { timestamps: true },
 );

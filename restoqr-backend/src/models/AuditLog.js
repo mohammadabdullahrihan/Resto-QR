@@ -1,11 +1,12 @@
 import mongoose from '../config/mongoose.js';
+import { AUDIT_ACTIONS } from './enums.js';
 
 // Append-only. Refunds, menu price changes and staff changes are all recorded here.
 const auditLogSchema = new mongoose.Schema(
   {
     restaurantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', default: null },
     actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    action: { type: String, required: true },
+    action: { type: String, enum: AUDIT_ACTIONS, required: true },
     entity: String,
     entityId: mongoose.Schema.Types.ObjectId,
     before: mongoose.Schema.Types.Mixed,

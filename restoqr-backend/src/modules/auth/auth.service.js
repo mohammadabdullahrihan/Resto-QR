@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { env } from '../../config/env.js';
-import { User, PIN_ROLES } from '../../models/User.js';
+import { User } from '../../models/User.js';
+import { PIN_LOGIN_ROLES } from '../../models/enums.js';
 import { Restaurant } from '../../models/Restaurant.js';
 import { RefreshToken } from '../../models/RefreshToken.js';
 import { runUnscoped, runWithTenant } from '../../utils/tenantContext.js';
@@ -91,7 +92,7 @@ export function loginWithPin(restaurantSlug, pin) {
     // PINs are only unique within one restaurant, so lookup is always tenant-scoped.
     return runWithTenant(restaurant._id, async () => {
       const candidates = await User.find({
-        role: { $in: PIN_ROLES },
+        role: { $in: PIN_LOGIN_ROLES },
         isActive: true,
         pinHash: { $exists: true, $ne: null },
       }).select('+pinHash');
