@@ -137,11 +137,11 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Indexes:** `{qrToken:1}` unique · `{restaurantId:1, label:1}` unique · `{restaurantId:1, isActive:1}`.
 **Public lookup:** `GET /public/r/:slug/t/:qrToken` resolves `qrToken` inside `runUnscoped`, then verifies `table.restaurantId === restaurant._id` (slug must match) before entering the tenant context.
 
-### 2.6 `categories` PLAN (P2)
+### 2.6 `categories` ✔B (P2-01)
 `restaurantId`, `nameBn` (String, required, ≤60), `nameEn` (String, ≤60), `sortOrder` (Number int, default 0), `isActive` (Boolean, default true).
 **Indexes:** `{restaurantId:1, sortOrder:1}` · `{restaurantId:1, nameBn:1}` unique.
 
-### 2.7 `menuItems` PLAN (P2)
+### 2.7 `menuItems` ✔B model (P2-01), CRUD in P2-03
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId` | ObjectId | required |

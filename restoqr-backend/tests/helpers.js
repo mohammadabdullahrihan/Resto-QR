@@ -69,3 +69,41 @@ export async function loginAs(request, app, email, password) {
     body: res.body,
   };
 }
+
+export const OWNER_PASSWORD = 'correct-horse-battery';
+
+/**
+ * A ready-to-use restaurant for API tests: the restaurant, its owner (logged in) and one logged-in
+ * user per other role. Email roles are created through the real API and have already changed
+ * their temporary password; PIN roles sign in with their PIN.
+ */
+export async function makeWorld(request, app, slug = 'alpha') {
+  const w = await makeRestaurant(slug);
+  const owner = await loginAs(request, app, `owner@${slug}.test`, OWNER_PASSWORD);
+  const auth = (t) => ({ Authorization: `Bearer ${t}` });
+  const emailUser = async (role) => {
+    const email = `${role}@${slug}.test`;
+    const created = await request(app).post('/api/v1/users').set(auth(owner.token)).send({ name: role, role, email });
+    const first = await loginAs(request, app, email, created.body.temporaryPassword);
+    const changed = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set(auth(first.token))
+      .send({ currentPassword: created.body.temporaryPassword, newPassword: 'a-fresh-password-1' });
+    return { id: created.body.user.id, token: changed.body.accessToken };
+  };
+  const pinUser = async (role, pin) => {
+    const created = await request(app).post('/api/v1/users').set(auth(owner.token)).send({ name: role, role, pin });
+    const login = await request(app).post('/api/v1/auth/pin-login').send({ restaurantSlug: slug, pin });
+    return { id: created.body.user.id, token: login.body.accessToken };
+  };
+  return {
+    ...w,
+    slug,
+    owner: { ...owner, id: String(w.owner._id) },
+    manager: await emailUser('manager'),
+    cashier: await emailUser('cashier'),
+    kitchen: await pinUser('kitchen', '2222'),
+    waiter: { id: String(w.waiter._id), token: (await request(app).post('/api/v1/auth/pin-login').send({ restaurantSlug: slug, pin: '4321' })).body.accessToken },
+  };
+}
+export const bearer = (t) => ({ Authorization: `Bearer ${t}` });

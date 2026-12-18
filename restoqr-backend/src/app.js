@@ -13,6 +13,7 @@ import authRoutes from './modules/auth/auth.routes.js';
 import superRoutes from './modules/super/super.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
 import restaurantRoutes from './modules/restaurants/restaurants.routes.js';
+import menuRoutes from './modules/menu/menu.routes.js';
 
 export function createApp() {
   const app = express();
@@ -42,6 +43,7 @@ export function createApp() {
   app.use('/api/v1/super', superRoutes);
   app.use('/api/v1/users', usersRoutes);
   app.use('/api/v1/restaurant', restaurantRoutes);
+  app.use('/api/v1/menu', menuRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

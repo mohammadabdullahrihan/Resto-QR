@@ -66,3 +66,7 @@ export function toStaffUser(u) {
     createdAt: u.createdAt ?? null,
   };
 }
+
+export function toCategory(c) {
+  return { id: idOf(c), nameBn: c.nameBn, nameEn: c.nameEn ?? null, sortOrder: c.sortOrder ?? 0, isActive: c.isActive !== false };
+}
