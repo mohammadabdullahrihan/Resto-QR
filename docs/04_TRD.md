@@ -32,6 +32,7 @@
 | cookie-parser | **1.4.7** | refresh cookie |
 | express-rate-limit | **8.7.6** | rate limits |
 | dotenv | **18.0.10** | env loading |
+| cloudinary | **2.12.0** ✔ | signed upload params + `destroy` (P2-02) |
 | pino / pino-http | **10.4.0 / 11.0.0** | structured logs with redaction |
 | *dev:* jest 30.5.2 · supertest 7.3.2 · mongodb-memory-server 12.1.0 · eslint 10.17.0 (+ @eslint/js 10.0.1, globals 17.15.0) · nodemon 3.1.14 · pino-pretty 13.2.0 | | |
 
