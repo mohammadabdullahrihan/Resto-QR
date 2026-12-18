@@ -187,7 +187,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `placedAt` | Date | server time |
 | `confirmedAt`, `confirmedBy` | Date, ObjectId→users | |
 | `rejectedAt`, `rejectedBy`, `rejectionReasonCode`, `rejectionNote` | | code ∈ `out_of_stock\|wrong_table\|duplicate\|kitchen_closed\|other` |
-| `cancelledAt`, `cancelledBy`, `cancelReasonCode` | | `cancelledBy` may be `null` for customer |
+| `cancelledAt`, `cancelledBy`, `cancelReasonCode` | | `cancelledBy` may be `null` for customer; code ∈ `customer_request\|kitchen_issue\|out_of_stock\|duplicate\|other` (required when a manager/owner cancels a confirmed/preparing order; optional for `placed` cancellations) |
 | `preparingAt`, `readyAt`, `servedAt`, `paidAt` | Date | |
 | `paymentId` | ObjectId→payments | set when paid |
 

@@ -20,6 +20,10 @@ describe('shared enums', () => {
     expect(enums.PIN_LOGIN_ROLES.filter((r) => enums.APPROVER_ROLES.includes(r))).toEqual([]);
   });
 
+  test('cancel reasons are the owner-approved set', () => {
+    expect(enums.CANCEL_REASONS).toEqual(['customer_request', 'kitchen_issue', 'out_of_stock', 'duplicate', 'other']);
+  });
+
   test('every order status in the state machine is declared', () => {
     expect(enums.ORDER_STATUSES).toEqual(['placed', 'confirmed', 'preparing', 'ready', 'served', 'paid', 'rejected', 'cancelled']);
   });

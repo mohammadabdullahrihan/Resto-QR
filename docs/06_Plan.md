@@ -25,6 +25,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P1-11c | CI workflows written (backend + frontend, path-filtered). Verified in a clean clone: backend 21/21 + lint + audit, frontend 5/5 + lint + build + audit. Awaiting first GitHub run. |
 | 2026-12-19 | P1-11c | First GitHub Actions run confirmed green by owner → done. |
 | 2026-12-19 | P1-12 | Shared enums (backend source + frontend mirror with parity test); models enforce them. Backend 42/42, frontend 7/7, lint/build clean. |
+| 2026-12-19 | P1-12 (addendum) | `CANCEL_REASONS` added after owner approval; both enums copies + spec updated. |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -37,6 +38,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | D5 | 2026-12-19 | Refund approval = approver PIN submitted from any cashier/manager/owner session. |
 | D6 | 2026-12-19 | Refresh-token reuse grace window 10 s. |
 | D8 | 2026-12-19 | **One git repo at the root** (monorepo) so docs + both apps version together; hosts deploy via per-service Root Directory. |
+| D9 | 2026-12-19 | Manager cancel reasons fixed to the 5-value set above. |
 | D7 | 2026-12-19 | Owner does not want Docker now: local DB = `npm run db:dev` (replica set via mongodb-memory-server binary). Docker is optional later (P1-09b). Production = Atlas. |
 
 ## Open questions for the owner (do not guess)
@@ -45,7 +47,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [ ] Atlas project/region (Singapore vs Mumbai): ______
 - [ ] Who approves refunds at the pilot restaurant (at least one manager/owner with PIN)? ______
 - [ ] Pilot restaurant VAT % and service-charge % defaults: ______
-- [ ] **Cancel reason codes** for manager-cancelled orders (`orders.cancelReasonCode`, `02 §3.1`) — spec lists none. Proposal (needs approval, then add to `enums.js` + both copies): `customer_request`, `kitchen_issue`, `out_of_stock`, `duplicate`, `other`. ______
+- [x] **Cancel reason codes** — approved by owner 2026-12-19: `customer_request`, `kitchen_issue`, `out_of_stock`, `duplicate`, `other` (now `CANCEL_REASONS` in both `enums.js` copies, `05 §2.9`, `02 §3.1`).
 
 ---
 
@@ -69,7 +71,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [x] **P1-11a Root git repo** — single monorepo at the repo root (owner decision D8). Root `.gitignore` (secrets, `node_modules`, `dist`, `.data`, `.claude/settings.local.json`); branch `main`; initial commit `2bf84f4`. The earlier frontend-only repo (`restoqr-frontend` on GitHub) is superseded.
 - [x] **P1-11b GitHub remote + push** — remote `origin` = `https://github.com/mohammadabdullahrihan/Resto-QR.git`, branch `main` tracking. Needed `git config http.postBuffer 524288000` (local) because the machine's git is 2.15.0 (very old) and GitHub answered `HTTP 400` to the default chunked push. *Recommend upgrading git (e.g. `brew install git`) when convenient.*
 - [x] **P1-11c CI** — `.github/workflows/backend-ci.yml` (ubuntu-22.04, Node 24, npm ci → lint → test → `npm audit --omit=dev --audit-level=high`; caches the mongod 7.0.14 binary) and `frontend-ci.yml` (ubuntu-latest, Node 24, npm ci → lint → test → build → audit). Each has `paths:` filters (own folder + own workflow file), `concurrency` cancel-in-progress, `permissions: contents: read`. *Verified locally:* both workflows parse; every step passes in a **fresh `git clone` without any `.env`** (backend 21/21, frontend 5/5, build OK, audits 0 vulnerabilities). *First GitHub run confirmed green by the owner (2026-12-19).* Deploy hosts later use Root Directory `restoqr-frontend` / `restoqr-backend`; SPA fallback file is a separate deploy task. *Spec: 04 §9*
-- [x] **P1-12 Shared constants & enums** — `restoqr-backend/src/models/enums.js` (frozen lists: roles, `PIN_LOGIN_ROLES`, `APPROVER_ROLES`, plans, subscription statuses, order statuses/sources/item statuses, rejection reasons, session statuses, call types/statuses, payment methods, refund reasons/statuses, audit actions) used by `User`, `Restaurant`, `AuditLog` (now rejects actions outside the closed set). Byte-identical frontend copy at `restoqr-frontend/src/lib/enums.js`; frontend test `tests/enums.test.js` fails on any drift; frontend CI also triggers on changes to the backend enums file. *Done:* backend 42/42, frontend 7/7, lint + build clean. **Not included (spec silent):** manager cancel-reason codes — see Open questions. *Renamed:* `PIN_ROLES` → `PIN_LOGIN_ROLES` (approvers also hold a PIN, so the old name was ambiguous).
+- [x] **P1-12 Shared constants & enums** — `restoqr-backend/src/models/enums.js` (frozen lists: roles, `PIN_LOGIN_ROLES`, `APPROVER_ROLES`, plans, subscription statuses, order statuses/sources/item statuses, rejection reasons, session statuses, call types/statuses, payment methods, refund reasons/statuses, audit actions) used by `User`, `Restaurant`, `AuditLog` (now rejects actions outside the closed set). Byte-identical frontend copy at `restoqr-frontend/src/lib/enums.js`; frontend test `tests/enums.test.js` fails on any drift; frontend CI also triggers on changes to the backend enums file. *Done:* backend 42/42, frontend 7/7, lint + build clean. *(Cancel-reason codes were added right after, once approved: `CANCEL_REASONS`.)* *Renamed:* `PIN_ROLES` → `PIN_LOGIN_ROLES` (approvers also hold a PIN, so the old name was ambiguous).
 - [ ] **P1-13 Extend `Restaurant` & `User` models** — add `timezone`, logo dims, `approvalFailedAttempts`, `approvalLockedUntil`, `mustChangePassword`; tighten slug length 3–60; export DTO mappers (`toPublicUser`, `toPublicRestaurant`) that never leak hashes. *Deps: P1-12* · *Done when:* unit tests for DTOs (no `*Hash` keys ever). *Spec: 05 §2.1–2.2*
 - [ ] **P1-14 Utilities: money, pricing, time** — `utils/money.js` (paisa helpers), `utils/pricing.js` (`computeTotals(items, vatPct, svcPct)` half-up rounding), `utils/time.js` (`dhakaDate(date)` → `YYYY-MM-DD`, day bounds). *Deps: —* · *Done when:* table-driven tests incl. rounding edge cases (0.5 paisa, 5 %/7.5 %, 30 lines) at ≥ 90 % branches. *Spec: 04 §4*
 - [ ] **P1-15 `JWT_TABLE_SECRET` + table token helpers** — env var, `signTableToken/verifyTableToken` (`typ:'table'`), reject access tokens as table tokens and vice versa. *Deps: —* · *Done when:* cross-type rejection tests. *Spec: 05 §4*

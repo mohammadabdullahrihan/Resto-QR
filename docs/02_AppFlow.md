@@ -140,7 +140,7 @@ stateDiagram-v2
 | `placed → confirmed` | waiter+ | status is `placed` | optional `items` edit (audit before/after); set `confirmedBy`, `confirmedAt` | `order:confirmed` → kitchen, table |
 | `placed → rejected` | waiter+ | status `placed`; `reasonCode` ∈ {`out_of_stock`,`wrong_table`,`duplicate`,`kitchen_closed`,`other`} | store reason, `rejectedBy`, `rejectedAt` | `order:rejected` → table |
 | `placed → cancelled` | customer or waiter+ | status `placed` | `cancelledBy` | `order:status` → waiters, table |
-| `confirmed|preparing → cancelled` | manager+ | `reasonCode` + audit | audit row | `order:status` → waiters, kitchen, table |
+| `confirmed|preparing → cancelled` | manager+ | `reasonCode` ∈ {`customer_request`,`kitchen_issue`,`out_of_stock`,`duplicate`,`other`} + audit | audit row | `order:status` → waiters, kitchen, table |
 | `confirmed → preparing` | kitchen+ | — | `preparingAt` | `order:status` |
 | `preparing → ready` | kitchen+ | — | `readyAt`; all items marked ready | `order:status` |
 | `ready → served` | waiter+ | — | `servedAt` | `order:status` |

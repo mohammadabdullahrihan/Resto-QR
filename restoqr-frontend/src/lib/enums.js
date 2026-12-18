@@ -23,6 +23,8 @@ export const ORDER_STATUSES = list('placed', 'confirmed', 'preparing', 'ready', 
 export const ORDER_SOURCES = list('qr', 'waiter', 'marketplace');
 export const ORDER_ITEM_STATUSES = list('pending', 'preparing', 'ready');
 export const REJECTION_REASONS = list('out_of_stock', 'wrong_table', 'duplicate', 'kitchen_closed', 'other');
+// Why a manager/owner cancelled an already-confirmed order (required, audited).
+export const CANCEL_REASONS = list('customer_request', 'kitchen_issue', 'out_of_stock', 'duplicate', 'other');
 
 // ---- table sessions & calls -----------------------------------------------------------------
 export const SESSION_STATUSES = list('open', 'billing', 'closed');
