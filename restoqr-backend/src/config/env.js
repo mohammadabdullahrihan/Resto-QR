@@ -11,6 +11,10 @@ const schema = z.object({
     .transform((s) => s.split(',').map((o) => o.trim()).filter(Boolean)),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 chars'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 chars'),
+  // Customer table-session tokens use their own secret so an access/refresh token can never be
+  // replayed as a table token (and vice versa).
+  JWT_TABLE_SECRET: z.string().min(32, 'JWT_TABLE_SECRET must be at least 32 chars'),
+  TABLE_TOKEN_TTL: z.string().default('4h'),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(30),
   // A just-rotated refresh token may be retried this long (lost response / dropped connection)

@@ -99,6 +99,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `ACCOUNT_LOCKED` | 401 | Locked banner; disable submit for 5 min (no countdown required) |
 | `REFRESH_INVALID` / `REFRESH_REUSED` | 401 | Sign out → `/login` with toast `auth.sessionEnded` |
 | `ACCOUNT_SUSPENDED` | 403 | Full-page "অ্যাকাউন্ট স্থগিত" + contact line |
+| `TABLE_TOKEN_INVALID` | 401 | Customer: C-ERR card "QR আবার স্ক্যান করুন" (token expired, table deactivated, or QR regenerated) |
 | `ROLE_FORBIDDEN` / `NO_TENANT` | 403 | Redirect to role home |
 | `NOT_FOUND` | 404 | Friendly not-found (customer) / redirect (staff) |
 | `DUPLICATE` | 409 | Field message (e.g. "এই লেবেল ইতিমধ্যে আছে") |

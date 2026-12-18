@@ -1,0 +1,26 @@
+import crypto from 'node:crypto';
+import mongoose from '../config/mongoose.js';
+
+/** 16 random bytes, base64url: 22 chars, 128 bits — unguessable and URL-safe. */
+export const newQrToken = () => crypto.randomBytes(16).toString('base64url');
+
+const tableSchema = new mongoose.Schema(
+  {
+    restaurantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', required: true },
+    label: { type: String, required: true, trim: true, minlength: 1, maxlength: 20 },
+    section: { type: String, trim: true, maxlength: 40 },
+    capacity: { type: Number, default: 4, min: 1, max: 50, validate: Number.isInteger },
+    // Globally unique: the public QR URL resolves the table (and its tenant) from this alone.
+    qrToken: { type: String, required: true, default: newQrToken },
+    // Customer session tokens issued before this instant are rejected (QR regenerated).
+    qrRotatedAt: { type: Date, default: null },
+    isActive: { type: Boolean, default: true },
+  },
+  { timestamps: true },
+);
+
+tableSchema.index({ qrToken: 1 }, { unique: true });
+tableSchema.index({ restaurantId: 1, label: 1 }, { unique: true });
+tableSchema.index({ restaurantId: 1, isActive: 1 });
+
+export const Table = mongoose.model('Table', tableSchema);

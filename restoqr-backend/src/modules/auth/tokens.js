@@ -13,7 +13,30 @@ export function signAccessToken(user) {
   );
 }
 
-export const verifyAccessToken = (token) => jwt.verify(token, env.JWT_ACCESS_SECRET);
+export function verifyAccessToken(token) {
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET);
+  // Belt and braces: only real access tokens (they always carry a role) pass.
+  if (!payload.sub || !payload.role || payload.typ) throw new Error('not an access token');
+  return payload;
+}
+
+// ---- customer table-session token ------------------------------------------------------------
+// Issued by GET /public/r/:slug/t/:qrToken. Carries no user, only the table it is bound to.
+// `rot` is the table's qrRotatedAt (ms, 0 if never rotated) at issue time. Regenerating the QR
+// changes it, which invalidates every earlier session exactly, with no clock comparison.
+export function signTableToken({ restaurantId, tableId, rot = 0 }) {
+  return jwt.sign({ typ: 'table', restaurantId: String(restaurantId), tableId: String(tableId), rot }, env.JWT_TABLE_SECRET, {
+    expiresIn: env.TABLE_TOKEN_TTL,
+  });
+}
+
+export function verifyTableToken(token) {
+  const payload = jwt.verify(token, env.JWT_TABLE_SECRET);
+  if (payload.typ !== 'table' || !payload.restaurantId || !payload.tableId || !Number.isFinite(payload.rot)) {
+    throw new Error('not a table token');
+  }
+  return payload;
+}
 
 export async function issueRefreshToken(user, familyId = crypto.randomUUID()) {
   const jti = crypto.randomUUID();

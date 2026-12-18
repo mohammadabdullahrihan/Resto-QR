@@ -123,7 +123,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Immutability:** Mongoose hooks throw on any update/delete/replace; `save` throws unless `isNew` ✔B. (Production DB user for the app should additionally lack `update/remove` on this collection — ops task at launch.)
 **Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked`.
 
-### 2.5 `tables` PLAN (P2)
+### 2.5 `tables` ✔B model (CRUD endpoints = P2-04)
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId` | ObjectId | required |
@@ -314,7 +314,7 @@ sequenceDiagram
 |---|---|---|---|
 | access | `JWT_ACCESS_SECRET` | 15 min | `sub` userId, `role`, `restaurantId` (null for superadmin) |
 | refresh | `JWT_REFRESH_SECRET` | 30 d | `sub`, `jti`, `fam` |
-| table | `JWT_TABLE_SECRET` (PLAN) | 4 h | `typ:'table'`, `restaurantId`, `tableId` |
+| table | `JWT_TABLE_SECRET` ✔B | 4 h (`TABLE_TOKEN_TTL`) | `typ:'table'`, `restaurantId`, `tableId`, `rot` (= table `qrRotatedAt` ms at issue, 0 if never; regenerating the QR changes it and kills older sessions exactly) |
 
 **Lockouts:** email 5 fails → `lockedUntil` +5 min · PIN login 5 fails / (slug,IP) / 5 min (rate-limit) · refund PIN 3 fails → `approvalLockedUntil` +5 min (`PIN_LOCKED`).
 **Suspension:** `subscriptionStatus=suspended` ⇒ login & refresh refused (`ACCOUNT_SUSPENDED`), public ordering `ORDERS_DISABLED`.

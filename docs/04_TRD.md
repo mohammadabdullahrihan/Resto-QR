@@ -236,7 +236,7 @@ ESLint flat config (✔B), `no-unused-vars` error, React hooks rules, no `consol
 | staging | Vercel/Netlify | Render/Railway | Atlas M0 |
 | prod | Cloudflare Pages | VPS Singapore/Mumbai (Nginx + PM2/Docker) | Atlas M10+ |
 
-**Backend env vars** (validated in `config/env.js`; missing/invalid ⇒ process exits): `NODE_ENV, PORT, MONGODB_URI, CLIENT_ORIGINS, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_TABLE_SECRET (to add), ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS, REFRESH_REUSE_GRACE_SECONDS, BCRYPT_COST, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, SENTRY_DSN (optional), SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PASSWORD`.
+**Backend env vars** (validated in `config/env.js`; missing/invalid ⇒ process exits): `NODE_ENV, PORT, MONGODB_URI, CLIENT_ORIGINS, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_TABLE_SECRET ✔, TABLE_TOKEN_TTL ✔, ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS, REFRESH_REUSE_GRACE_SECONDS, BCRYPT_COST, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, SENTRY_DSN (optional), SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PASSWORD`.
 **Frontend env vars:** `VITE_API_BASE`, `VITE_DEV_API_TARGET`, `VITE_SENTRY_DSN` (optional), `VITE_CLOUDINARY_CLOUD_NAME`. Nothing secret ever has a `VITE_` prefix.
 
 **CI (GitHub Actions, on push/PR to `main`):** install (`npm ci`) → lint → test (both apps) → frontend build → `npm audit --omit=dev` → (main only) deploy. A red CI blocks merge.
