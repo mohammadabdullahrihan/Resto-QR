@@ -164,7 +164,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Audit:** any change to `price` or a variant `priceDelta` ⇒ `menu.item.price_change` with before/after (price + `[{name, priceDelta}]`). Other field changes ⇒ `menu.item.update`; availability toggles ⇒ `menu.item.update`.
 **API rules:** `sortOrder` is server-assigned (appended to the category); variant names are unique per item; `price + priceDelta` must stay in 1…10,000,000; `DELETE` hard-deletes unless an order references the item, then it returns `200 {hidden:true}` and sets `isActive=false` (image kept). Replacing/removing an image destroys the old Cloudinary asset (best effort).
 
-### 2.8 `tableSessions` PLAN (P2)
+### 2.8 `tableSessions` ✔B (P2-06)
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId`, `tableId` | ObjectId | required |
@@ -205,7 +205,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 - `{restaurantId:1, placedAt:-1}` — reports, `?since=`
 **Invariants:** after `confirmed`, `items`/totals are immutable (only status fields change) · `nameSnapshot/unitPrice` never recomputed from the live menu.
 
-### 2.10 `counters` PLAN (P2)
+### 2.10 `counters` ✔B (P2-06)
 `restaurantId`, `key` (String, e.g. `order:2026-12-19`), `seq` (Number). **Unique** `{restaurantId:1, key:1}`. Increment with `findOneAndUpdate({key},{$inc:{seq:1}},{upsert:true,new:true})` inside the order-creation transaction.
 
 ### 2.11 `calls` PLAN (P2)
