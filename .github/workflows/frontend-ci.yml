@@ -1,0 +1,44 @@
+name: Frontend CI
+
+# Runs only when the frontend (or this workflow) changes. Backend has its own workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'restoqr-frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    paths:
+      - 'restoqr-frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: restoqr-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: restoqr-frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Also generates the service worker (vite-plugin-pwa), so a broken PWA config fails CI.
+      - run: npm run build
+      # Production dependencies only; fails on high/critical advisories (docs/04_TRD.md §5.14).
+      - run: npm audit --omit=dev --audit-level=high

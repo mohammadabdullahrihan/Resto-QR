@@ -1,0 +1,50 @@
+name: Backend CI
+
+# Runs only when the backend (or this workflow) changes. Frontend has its own workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'restoqr-backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'restoqr-backend/**'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Pinned: mongodb-memory-server downloads a distro-specific mongod 7.0.14 build, and 22.04 is
+    # the Ubuntu version MongoDB 7.0 ships binaries for.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: restoqr-backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: restoqr-backend/package-lock.json
+
+      # Tests start an in-memory MongoDB replica set; cache the ~100 MB binary between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongod-7.0.14-${{ runner.os }}
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Production dependencies only; fails on high/critical advisories (docs/04_TRD.md §5.14).
+      - run: npm audit --omit=dev --audit-level=high
