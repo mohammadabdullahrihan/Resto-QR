@@ -120,3 +120,49 @@ export function toPublicMenuItem(i) {
 }
 
 export const toPublicTable = (t) => ({ id: idOf(t), label: t.label, section: t.section ?? null });
+
+const dateOrNull = (d) => d ?? null;
+
+/** An order as staff see it (waiter inbox, KDS, cashier). Never includes internal ids of other tenants. */
+export function toStaffOrder(o) {
+  return {
+    id: idOf(o),
+    orderNo: o.orderNo,
+    orderDate: o.orderDate,
+    tableId: idOf(o.tableId),
+    sessionId: idOf(o.sessionId),
+    source: o.source,
+    status: o.status,
+    items: o.items.map((i) => ({
+      id: idOf(i),
+      menuItemId: idOf(i.menuItemId),
+      name: i.nameSnapshot,
+      variant: i.variantSnapshot ? { name: i.variantSnapshot.name, priceDelta: i.variantSnapshot.priceDelta } : null,
+      unitPrice: i.unitPrice,
+      qty: i.qty,
+      note: i.note ?? null,
+      lineTotal: i.lineTotal,
+      status: i.status,
+    })),
+    subtotal: o.subtotal,
+    vat: o.vat,
+    serviceCharge: o.serviceCharge,
+    discount: o.discount,
+    total: o.total,
+    vatPercent: o.vatPercentSnapshot,
+    serviceChargePercent: o.serviceChargePercentSnapshot,
+    clientOrderId: o.clientOrderId ?? null,
+    tableNote: o.tableNote ?? null,
+    placedAt: o.placedAt,
+    confirmedAt: dateOrNull(o.confirmedAt),
+    rejectedAt: dateOrNull(o.rejectedAt),
+    rejectionReasonCode: o.rejectionReasonCode ?? null,
+    rejectionNote: o.rejectionNote ?? null,
+    cancelledAt: dateOrNull(o.cancelledAt),
+    cancelReasonCode: o.cancelReasonCode ?? null,
+    preparingAt: dateOrNull(o.preparingAt),
+    readyAt: dateOrNull(o.readyAt),
+    servedAt: dateOrNull(o.servedAt),
+    paidAt: dateOrNull(o.paidAt),
+  };
+}

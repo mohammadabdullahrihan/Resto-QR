@@ -111,7 +111,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `DUPLICATE` | 409 | Field message (e.g. "এই লেবেল ইতিমধ্যে আছে") |
 | `ORDER_STATE_INVALID` | 409 | Toast "অর্ডারের অবস্থা বদলে গেছে"; refetch the order |
 | `ORDERS_DISABLED` | 409 | Customer: disabled order button + message |
-| `ITEM_UNAVAILABLE` | 409 | Customer: highlight the sold-out lines, ask to remove |
+| `ITEM_UNAVAILABLE` | 409 | Customer: highlight the sold-out lines, ask to remove. `error.details.itemIds` lists the menu item ids (sold out or hidden) |
 | `RATE_LIMITED` | 429 | "কিছুক্ষণ পরে আবার চেষ্টা করুন" |
 | `PIN_LOCKED` | 429 | Approval dialog shows lock message |
 | `NETWORK` (client-only) | — | Offline badge; queue if allowed else inline error |
