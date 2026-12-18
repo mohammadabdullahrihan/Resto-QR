@@ -120,7 +120,7 @@ export async function setAvailability(req, id, isAvailable) {
 /** Hard delete when nothing references the item; otherwise hide it (`isActive:false`). */
 export async function deleteItem(req, id) {
   const item = await getItem(id);
-  const soft = await referencedByOrders(item._id);
+  const soft = !!(await referencedByOrders(item._id));
   if (soft) {
     item.isActive = false;
     await item.save();

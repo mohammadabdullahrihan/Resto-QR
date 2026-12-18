@@ -154,14 +154,13 @@ describe('delete', () => {
   test('a table that has had sessions is deactivated instead (history stays intact)', async () => {
     const w = await makeWorld(request, app);
     const t = (await create(w.owner.token, { label: '5' })).body.table;
-    // Stand-in for the TableSession model (P2-06).
-    const S = mongoose.models.TableSession ?? mongoose.model('TableSession', new mongoose.Schema({ tableId: mongoose.Schema.Types.ObjectId }));
-    await S.collection.insertOne({ tableId: new mongoose.Types.ObjectId(t.id) });
+    // The table has had a session (a visit with orders).
+    await mongoose.connection.collection('tablesessions').insertOne({ restaurantId: w.restaurant._id, tableId: new mongoose.Types.ObjectId(t.id) });
     const res = await request(app).delete(`${url}/${t.id}`).set(bearer(w.owner.token));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ deactivated: true });
     expect((await request(app).get(`${url}/${t.id}`).set(bearer(w.owner.token))).body.table.isActive).toBe(false);
-    await S.collection.deleteMany({});
+    await mongoose.connection.collection('tablesessions').deleteMany({});
   });
 });
 

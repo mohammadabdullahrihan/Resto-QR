@@ -225,15 +225,13 @@ describe('delete', () => {
   test('an item referenced by an order is only hidden, and keeps its image', async () => {
     const { w, make } = await setup();
     const item = (await make({ image: img(w.restaurant._id, 'kept') })).body.item;
-    // Stand-in for the Order model (P2-07): any registered model named Order with items.menuItemId.
-    const Order = mongoose.models.Order ?? mongoose.model('Order', new mongoose.Schema({ items: [{ menuItemId: mongoose.Schema.Types.ObjectId }] }));
-    await Order.collection.insertOne({ items: [{ menuItemId: new mongoose.Types.ObjectId(item.id) }] });
+    // A raw order line referencing the item (as an order created by the ordering API would).
+    await mongoose.connection.collection('orders').insertOne({ restaurantId: w.restaurant._id, items: [{ menuItemId: new mongoose.Types.ObjectId(item.id) }] });
     const res = await request(app).delete(`${items}/${item.id}`).set(bearer(w.owner.token));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ hidden: true });
     expect(destroy).not.toHaveBeenCalled();
     expect((await request(app).get(`${items}/${item.id}`).set(bearer(w.owner.token))).body.item.isActive).toBe(false);
-    await Order.collection.deleteMany({});
   });
 });
 
