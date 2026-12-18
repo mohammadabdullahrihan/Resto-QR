@@ -157,6 +157,8 @@ stateDiagram-v2
 - Edits are only allowed in `placed`. After confirmation, changes require cancel (manager) + new order.
 - **Server status wins** over any client-side belief (offline reconciliation rule).
 
+**Customer endpoints (table token, own table only):** `POST /public/orders {clientOrderId(uuid), items:[{menuItemId, variantId?, qty, note?}], tableNote?}` → `201` (new) or `200` (replay of the same `clientOrderId`); `GET /public/orders/:id`; `POST /public/orders/:id/cancel` (only while `placed`; repeating it is harmless). The customer view never contains internal ids, `source`, `clientOrderId` or staff identities. Another table's order id is `404`. Rate limit 10 / 10 min per (IP, table).
+
 ### 3.2 Table session
 
 ```mermaid

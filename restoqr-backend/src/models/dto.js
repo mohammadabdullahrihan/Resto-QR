@@ -166,3 +166,34 @@ export function toStaffOrder(o) {
     paidAt: dateOrNull(o.paidAt),
   };
 }
+
+/** An order as the customer who placed it sees it: money and progress, nothing internal. */
+export function toCustomerOrder(o) {
+  return {
+    id: idOf(o),
+    orderNo: o.orderNo,
+    status: o.status,
+    items: o.items.map((i) => ({
+      name: i.nameSnapshot,
+      variant: i.variantSnapshot?.name ?? null,
+      unitPrice: i.unitPrice,
+      qty: i.qty,
+      note: i.note ?? null,
+      lineTotal: i.lineTotal,
+      status: i.status,
+    })),
+    subtotal: o.subtotal,
+    vat: o.vat,
+    serviceCharge: o.serviceCharge,
+    total: o.total,
+    tableNote: o.tableNote ?? null,
+    placedAt: o.placedAt,
+    confirmedAt: dateOrNull(o.confirmedAt),
+    preparingAt: dateOrNull(o.preparingAt),
+    readyAt: dateOrNull(o.readyAt),
+    servedAt: dateOrNull(o.servedAt),
+    rejectionReasonCode: o.rejectionReasonCode ?? null,
+    rejectionNote: o.rejectionNote ?? null,
+    cancelledAt: dateOrNull(o.cancelledAt),
+  };
+}

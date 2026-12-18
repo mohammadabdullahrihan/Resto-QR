@@ -47,3 +47,14 @@ export const publicEntryLimiter = rateLimit({
   skip: disabledInTest,
   handler: limited,
 });
+
+// Customer order submission: 10 per 10 minutes per (client IP, table). Must run AFTER authenticateTable.
+export const publicOrderLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `${req.ip}|${req.table?.id ?? 'none'}`,
+  skip: disabledInTest,
+  handler: limited,
+});

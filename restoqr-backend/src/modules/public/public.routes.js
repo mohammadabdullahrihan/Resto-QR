@@ -5,6 +5,7 @@ import * as service from './public.service.js';
 import { publicEntryLimiter } from '../../middleware/rateLimit.js';
 import { validateParams } from '../../middleware/validate.js';
 import { wrap } from '../../utils/http.js';
+import publicOrdersRoutes from './publicOrders.routes.js';
 
 const router = Router();
 
@@ -34,5 +35,7 @@ router.get(
     return res.json({ ...body, sessionToken: service.issueSession(table) });
   }),
 );
+
+router.use('/orders', publicOrdersRoutes);
 
 export default router;
