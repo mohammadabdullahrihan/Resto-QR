@@ -141,7 +141,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 `restaurantId`, `nameBn` (String, required, ≤60), `nameEn` (String, ≤60), `sortOrder` (Number int, default 0), `isActive` (Boolean, default true).
 **Indexes:** `{restaurantId:1, sortOrder:1}` · `{restaurantId:1, nameBn:1}` unique.
 
-### 2.7 `menuItems` ✔B model (P2-01), CRUD in P2-03
+### 2.7 `menuItems` ✔B (P2-03)
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId` | ObjectId | required |
@@ -160,7 +160,8 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `addons` | — | **RESERVED** (not in MVP) |
 
 **Indexes:** `{restaurantId:1, categoryId:1, sortOrder:1}` · `{restaurantId:1, isActive:1, isAvailable:1}`.
-**Audit:** any change to `price` or a variant `priceDelta` ⇒ `menu.item.price_change` with before/after.
+**Audit:** any change to `price` or a variant `priceDelta` ⇒ `menu.item.price_change` with before/after (price + `[{name, priceDelta}]`). Other field changes ⇒ `menu.item.update`; availability toggles ⇒ `menu.item.update`.
+**API rules:** `sortOrder` is server-assigned (appended to the category); variant names are unique per item; `price + priceDelta` must stay in 1…10,000,000; `DELETE` hard-deletes unless an order references the item, then it returns `200 {hidden:true}` and sets `isActive=false` (image kept). Replacing/removing an image destroys the old Cloudinary asset (best effort).
 
 ### 2.8 `tableSessions` PLAN (P2)
 | Column | Type | Constraints |

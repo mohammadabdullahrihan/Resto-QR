@@ -1,5 +1,7 @@
 import mongoose from '../config/mongoose.js';
-import { MAX_PAISA } from '../utils/money.js';
+
+/** Upper bound for one menu price or price+variant: ৳1,00,000 in paisa (05 §2.7). */
+export const MAX_ITEM_PRICE = 10_000_000;
 
 const isInt = { validator: Number.isInteger, message: '{PATH} must be an integer (paisa)' };
 
@@ -7,7 +9,7 @@ const variantSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 1, maxlength: 40 },
     // Added to the base price; may be negative, but base + delta must stay ≥ 1 (checked in the service).
-    priceDelta: { type: Number, required: true, validate: isInt, min: -MAX_PAISA, max: MAX_PAISA },
+    priceDelta: { type: Number, required: true, validate: isInt, min: -MAX_ITEM_PRICE, max: MAX_ITEM_PRICE },
   },
   { _id: true },
 );
@@ -19,8 +21,8 @@ const menuItemSchema = new mongoose.Schema(
     nameBn: { type: String, required: true, trim: true, minlength: 1, maxlength: 80 },
     nameEn: { type: String, trim: true, maxlength: 80 },
     descriptionBn: { type: String, trim: true, maxlength: 500 },
-    // Integer paisa. 1 ≤ price ≤ MAX_PAISA (10,000,000 = ৳100,000).
-    price: { type: Number, required: true, validate: isInt, min: 1, max: MAX_PAISA },
+    // Integer paisa. 1 ≤ price ≤ MAX_ITEM_PRICE.
+    price: { type: Number, required: true, validate: isInt, min: 1, max: MAX_ITEM_PRICE },
     image: { publicId: String, url: String, width: Number, height: Number, version: Number },
     variants: {
       type: [variantSchema],

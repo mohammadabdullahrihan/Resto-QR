@@ -70,3 +70,22 @@ export function toStaffUser(u) {
 export function toCategory(c) {
   return { id: idOf(c), nameBn: c.nameBn, nameEn: c.nameEn ?? null, sortOrder: c.sortOrder ?? 0, isActive: c.isActive !== false };
 }
+
+export function toMenuItem(i) {
+  const img = i.image;
+  return {
+    id: idOf(i),
+    categoryId: idOf(i.categoryId),
+    nameBn: i.nameBn,
+    nameEn: i.nameEn ?? null,
+    descriptionBn: i.descriptionBn ?? null,
+    price: i.price,
+    image: img?.url ? { publicId: img.publicId ?? null, url: img.url, width: img.width ?? null, height: img.height ?? null, version: img.version ?? null } : null,
+    variants: (i.variants ?? []).map((v) => ({ id: idOf(v), name: v.name, priceDelta: v.priceDelta })),
+    isAvailable: i.isAvailable !== false,
+    isActive: i.isActive !== false,
+    prepTimeMin: i.prepTimeMin ?? null,
+    tags: i.tags ?? [],
+    sortOrder: i.sortOrder ?? 0,
+  };
+}
