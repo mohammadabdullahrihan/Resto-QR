@@ -45,4 +45,21 @@ export async function destroyAsset(publicId) {
   }
 }
 
+/**
+ * Every uploaded asset under a folder prefix (`{public_id, created_at}`), following Cloudinary's
+ * pagination. Capped so a runaway account cannot make the job run forever. Throws on API errors:
+ * the cleanup job must not guess what exists.
+ */
+export async function listAssets(prefix, { maxPages = 20 } = {}) {
+  const found = [];
+  let cursor;
+  for (let page = 0; page < maxPages; page++) {
+    const res = await cloudinary.api.resources({ type: 'upload', prefix, max_results: 500, next_cursor: cursor });
+    found.push(...res.resources.map((r) => ({ public_id: r.public_id, created_at: r.created_at })));
+    cursor = res.next_cursor;
+    if (!cursor) break;
+  }
+  return found;
+}
+
 export { cloudinary };

@@ -24,6 +24,8 @@ const schema = z.object({
   // check. Suspending a restaurant / deactivating a user clears the cache immediately.
   ACCOUNT_CACHE_TTL_MS: z.coerce.number().default(15000),
   BCRYPT_COST: z.coerce.number().default(12),
+  // Background jobs (idle-session closer, orphan-image cleanup). Safe to leave on with several instances.
+  JOBS_ENABLED: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),

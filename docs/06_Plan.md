@@ -54,6 +54,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P2-16 | Refund model (append-only), POST/GET /refunds, approve|deny with approver PIN, atomic over-refund cap, self-approval refused; refunds.service 100% lines/97% branches; backend 574/574 |
 | 2026-12-19 | P2-17 | GET /reports/sales (Dhaka day buckets, refunds by approval day, zero-filled) + /reports/top-items; fixture tests incl. midnight boundary; backend 594/594 |
 | 2026-12-19 | P2-18 | GET /audit with action/actor/day-range filters, cursor pagination, secret-key redaction; backend 594/594 |
+| 2026-12-19 | Hardening | Independent security audit of payments/refunds/sessions/sockets: 0 critical, 1 high (PIN lock bypass by parallel guesses) fixed, 4 low/medium fixed, 3 deferred to Open questions; 600+ backend tests green. |
+| 2026-12-19 | P2-19 | Idle-session closer + orphan-image cleanup, claimed via jobRuns (one instance per interval), started from server.js (JOBS_ENABLED); 15 job tests incl. fake timers; backend 614/614 |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -73,6 +75,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | D13 | 2026-12-19 | Payments (P2-15): the request never carries an amount (an `amount` field is rejected); the same `idempotencyKey` with a different session/orders/method is `409 DUPLICATE` (a client bug, not a replay); a payment is recorded whether the session is `open` or `billing`; the table closes when no order is left in `placed…served` (rejected and cancelled ones do not hold it). |
 | D14 | 2026-12-19 | Refunds (P2-16): the cap is per **payment** (as `05`), checked at request time and again atomically at approval (a conditional `$inc` guarded by `refundedAmount + amount ≤ amount`), so several pending requests can never over-refund. A requester naming themselves as approver is refused with `403 SELF_APPROVAL` before the PIN is checked (no strike). Orders stay `paid` after a refund; the money trail is `payment.refundedAmount` + the refund rows. New codes `OVER_REFUND`, `REFUND_STATE_INVALID`, `SELF_APPROVAL` in `02 §2.5`. |
 | D15 | 2026-12-19 | Reports (P2-17) and audit (P2-18): a sale counts on the Dhaka day its order was **paid** (`paidAt`), a refund on the day it was **approved** (`decidedAt`); net = gross − refunds, so a day can be negative. Revenue per item excludes VAT and service charge. Reports are owner/manager only (PRD roles matrix). The audit API redacts secret-looking keys defensively, on top of never writing them. |
+| D16 | 2026-12-19 | Security hardening after an independent audit (security-auditor agent) of the money paths: (1) approver PIN attempts are **reserved atomically before the comparison**, so a burst of parallel guesses is capped at 3 per window; refund approve/deny also get a per-session failure limiter; (2) `createOrder` attaches to the session with a conditional push and retries on a fresh session, so an order can never land in a table session a payment just closed; (3) sockets end when their token expires (≤15 min staff, ≤4 h customer); (4) waiter/kitchen/cashier see a reduced restaurant view (name, rates, switches) over REST and in `settings:updated`, per `05 §3.1`. Three audit findings that change the spec or the customer experience are listed in Open questions. |
 | D7 | 2026-12-19 | Owner does not want Docker now: local DB = `npm run db:dev` (replica set via mongodb-memory-server binary). Docker is optional later (P1-09b). Production = Atlas. |
 
 ## Open questions for the owner (do not guess)
@@ -82,6 +85,9 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [ ] Who approves refunds at the pilot restaurant (at least one manager/owner with PIN)? ______
 - [ ] Pilot restaurant VAT % and service-charge % defaults: ______
 - [ ] **Sold-out toggle by kitchen?** The role matrix limits menu CRUD (incl. the "শেষ/আছে" switch) to manager/owner, so kitchen/waiter get 403 on `PATCH /menu/items/:id/availability`. In a real kitchen the cook is first to know an item ran out. Allow `kitchen` (availability only)? Default until you decide: **no**. ______
+- [ ] **Customer table token vs the next party (from the security audit).** A customer token lives 4 h and is bound to the table, not to a table session. A diner who stays connected (or re-uses the token) after paying can still receive `order:*` events and read `GET /public/orders/:id` for the NEXT party at that table. Proposed fix: end customer tokens when their session closes (customer sees "QR আবার স্ক্যান করুন" after paying). It changes the customer experience, so it waits for you. Until then: unchanged. ______
+- [ ] **Per-order refund cap.** Refunds are capped per **payment** (as `05 §2.13`), so a refund filed against one order of a multi-order payment may be as large as the whole payment. Add a per-order cap (refunded ≤ that order's total)? Default until you decide: payment-level only. ______
+- [ ] **Approver lock-out by a cashier.** Three wrong PINs lock that approver for 5 minutes (spec), so a cashier session could keep a manager locked out. Mitigated by a 10-failures / 5-min limit per session on approve/deny; fully fixing it needs a different lock design. Accept? ______
 - [x] **Cancel reason codes** — approved by owner 2026-12-19: `customer_request`, `kitchen_issue`, `out_of_stock`, `duplicate`, `other` (now `CANCEL_REASONS` in both `enums.js` copies, `05 §2.9`, `02 §3.1`).
 
 ---
@@ -156,7 +162,7 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 - [x] **P2-18 Audit read API** — `GET /audit?action&actorId&from&to&cursor` (manager/owner). *Deps: audit rows exist* · *Done when:* filter + pagination tests; no hashes in `before/after`.
 
 ### 2D — Operations
-- [ ] **P2-19 Background jobs** — idle-session closer (open > 12 h, no active orders), orphan-image cleanup (weekly, Cloudinary list vs DB; mocked), run via `setInterval` guarded by a Mongo lock doc; disabled in tests. *Deps: P2-03, P2-06* · *Done when:* job unit tests with fake timers.
+- [x] **P2-19 Background jobs** — idle-session closer (open > 12 h, no active orders), orphan-image cleanup (weekly, Cloudinary list vs DB; mocked), run via `setInterval` guarded by a Mongo lock doc; disabled in tests. *Deps: P2-03, P2-06* · *Done when:* job unit tests with fake timers.
 - [ ] **P2-20 Seed upgrade** — complete **P1-23** (demo categories/items/tables, approver PINs) and tick it. *Deps: P2-01…P2-04.*
 - [ ] **P2-21 API documentation** — `docs/api.md` generated from route table (method, path, role, body, response, errors); keep in sync with `02 §5`. *Deps: all P2.*
 - [ ] **P2-22 Golden-path integration test** — single Supertest scenario: superadmin onboards → owner creates menu/tables → customer scans, orders → waiter edits+confirms → kitchen prepares → waiter serves → cashier pays → manager approves a refund → report matches. *Deps: P2-17.*

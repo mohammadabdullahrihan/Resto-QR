@@ -245,6 +245,14 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · `{restaurantId:1, paymentId:1}`.
 **Approval ("manager PIN at the counter"):** `PATCH /refunds/:id/approve {approverId, pin}`, callable by an authenticated `cashier|manager|owner` session. The server loads `approverId` (same tenant, active, role `manager|owner`), requires `approverId ≠ requestedBy`, applies the approver's 3-strike lock (`approvalFailedAttempts/approvalLockedUntil`), bcrypt-compares `pin` with the approver's `pinHash`, then in one transaction: conditional update `status requested→approved` (+`decidedBy`, `decidedVia`, `decidedAt`), `payment.refundedAmount += amount` (guarded `≤ amount`), audit `refund.approve` recording **both** `decidedBy` and `decidedVia`. `deny` uses the same approver-PIN check.
 
+### 2.13b `jobRuns` ✔B (P2-19) — not tenant data
+| Column | Type | Notes |
+|---|---|---|
+| `name` | String | **unique**; `close-idle-sessions` (every 15 min), `clean-orphan-images` (weekly) |
+| `nextRunAt` | Date | the next run may start at or after this; claimed atomically (`findOneAndUpdate` filtered on `nextRunAt ≤ now`), so exactly one server instance runs each job per interval |
+| `lastRunAt`, `lastFinishedAt`, `lastResult` | Date, Date, Mixed | what the last run reported |
+**Jobs:** *close-idle-sessions* closes `open|billing` sessions opened > 12 h ago with no order in `placed…served` (a new order attaching meanwhile cancels the close). *clean-orphan-images* deletes Cloudinary assets under `restoqr/` that are older than 24 h and referenced by no menu item or restaurant logo (skipped when Cloudinary is not configured).
+
 ### 2.14 `plans`, `invoices` RESERVED
 Specified in the plan (limits, billing periods, payment status) — **not built in MVP** (NG-03). Do not create models, routes or UI.
 
