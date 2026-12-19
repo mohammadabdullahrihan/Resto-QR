@@ -212,7 +212,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 `restaurantId`, `tableId`, `type` (`waiter|bill`), `status` (`open|handled`), `handledBy` (ObjectId), `handledAt` (Date), `createdAt`.
 **Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · **TTL** on `createdAt` 30 days · cooldown check uses `{restaurantId:1, tableId:1, type:1, createdAt:-1}`.
 
-### 2.12 `payments` ✔B model (P2-14); write path = P2-15
+### 2.12 `payments` ✔B (P2-14 model, P2-15 write path)
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId`, `sessionId` | ObjectId | required |

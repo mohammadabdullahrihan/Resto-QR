@@ -267,3 +267,20 @@ export function toSessionBill({ session, tableLabel, bill }) {
     },
   };
 }
+
+/** A payment as the cashier sees it (and prints it). `receivedBy` is the staff member's id. */
+export function toPayment(p) {
+  return {
+    id: idOf(p),
+    sessionId: idOf(p.sessionId),
+    orderIds: p.orderIds.map(String),
+    method: p.method,
+    amount: p.amount,
+    tendered: p.tendered ?? null,
+    change: p.change ?? null,
+    trxId: p.trxId ?? null,
+    refundedAmount: p.refundedAmount,
+    receivedBy: idOf(p.receivedBy),
+    paidAt: p.paidAt,
+  };
+}

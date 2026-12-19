@@ -21,6 +21,7 @@ import ordersRoutes from './modules/orders/orders.routes.js';
 import kitchenRoutes from './modules/kitchen/kitchen.routes.js';
 import callsRoutes from './modules/calls/calls.routes.js';
 import sessionsRoutes from './modules/sessions/sessions.routes.js';
+import paymentsRoutes from './modules/payments/payments.routes.js';
 
 export function createApp() {
   const app = express();
@@ -58,6 +59,7 @@ export function createApp() {
   app.use('/api/v1/kitchen', kitchenRoutes);
   app.use('/api/v1/calls', callsRoutes);
   app.use('/api/v1/sessions', sessionsRoutes);
+  app.use('/api/v1/payments', paymentsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
