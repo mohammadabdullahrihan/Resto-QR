@@ -4,6 +4,7 @@ import { z } from 'zod';
 import * as service from './public.service.js';
 import { publicEntryLimiter } from '../../middleware/rateLimit.js';
 import { validateParams } from '../../middleware/validate.js';
+import { mount } from '../../utils/routeTable.js';
 import { wrap } from '../../utils/http.js';
 import publicOrdersRoutes from './publicOrders.routes.js';
 import publicCallsRoutes from './publicCalls.routes.js';
@@ -37,7 +38,7 @@ router.get(
   }),
 );
 
-router.use('/orders', publicOrdersRoutes);
-router.use('/calls', publicCallsRoutes);
+mount(router, '/orders', publicOrdersRoutes);
+mount(router, '/calls', publicCallsRoutes);
 
 export default router;

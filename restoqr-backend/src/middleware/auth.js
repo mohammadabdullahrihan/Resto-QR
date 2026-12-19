@@ -14,7 +14,7 @@ function build({ allowLimited }) {
    * req.user, and runs the rest of the request inside the tenant context. restaurantId comes ONLY
    * from the signed token; superadmin runs unscoped.
    */
-  return async function authenticate(req, _res, next) {
+  const authenticate = async function authenticate(req, _res, next) {
     try {
       const header = req.headers.authorization;
       if (!header?.startsWith('Bearer ')) return next(unauthorized());
@@ -44,6 +44,8 @@ function build({ allowLimited }) {
       return next(err);
     }
   };
+  authenticate.meta = { auth: allowLimited ? 'staff-limited' : 'staff' }; // read by utils/routeTable.js (docs/api.md)
+  return authenticate;
 }
 
 /** Normal staff authentication. Rejects limited sessions (temporary password / 2FA not set up). */
@@ -51,11 +53,13 @@ export const authenticate = build({ allowLimited: false });
 /** Only for the few endpoints that let a limited session resolve its restriction (and /me). */
 export const authenticateAllowLimited = build({ allowLimited: true });
 
-export const requireRole =
-  (...roles) =>
-  (req, _res, next) => {
+export const requireRole = (...roles) => {
+  const check = (req, _res, next) => {
     if (!req.user) return next(unauthorized());
     // Exact match only: list every role a route allows, e.g. requireRole('owner', 'manager').
     if (!roles.includes(req.user.role)) return next(forbidden('Insufficient role', 'ROLE_FORBIDDEN'));
     return next();
   };
+  check.meta = { roles }; // read by utils/routeTable.js (docs/api.md)
+  return check;
+};

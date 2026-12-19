@@ -56,6 +56,10 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P2-18 | GET /audit with action/actor/day-range filters, cursor pagination, secret-key redaction; backend 594/594 |
 | 2026-12-19 | Hardening | Independent security audit of payments/refunds/sessions/sockets: 0 critical, 1 high (PIN lock bypass by parallel guesses) fixed, 4 low/medium fixed, 3 deferred to Open questions; 600+ backend tests green. |
 | 2026-12-19 | P2-19 | Idle-session closer + orphan-image cleanup, claimed via jobRuns (one instance per interval), started from server.js (JOBS_ENABLED); 15 job tests incl. fake timers; backend 614/614 |
+| 2026-12-19 | P1-23 | Seed upgrade done under P2-20 (demo menu, tables, approver PINs) |
+| 2026-12-19 | P2-20 | seedData.js: demo menu (3 categories, 9 items, variants), 6 tables, staff + login/approval PINs; idempotent, never overwrites edits; tests/seed.test.js 7 tests; real seed run twice |
+| 2026-12-19 | P2-21 | docs/api.md generated from the route table (66 routes, roles, body schemas, limiters); npm run docs:api; tests/apiDocs.test.js 8 tests fail on drift or an unprotected route; CI path filter |
+| 2026-12-19 | P2-22 | tests/goldenPath.test.js: onboard → menu/tables → customer order → waiter edit+confirm → kitchen → serve → bill+cash → manager-approved refund → reports and audit agree (40 250 paisa total, net 35 250) |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -123,7 +127,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [x] **P1-20 Approver PIN primitive** — `utils/approval.js::verifyApproverPin(approverId, pin)` with 3-strike/5-min lock (`PIN_LOCKED` 429). *Deps: P1-13, P1-19* · *Done when:* tests: lock after 3, resets on success, inactive/non-manager approver rejected. *Spec: 05 §2.13*
 - [x] **P1-21 Restaurant settings API** — `GET /restaurant`, `PATCH /restaurant` (owner: name, logo meta, phone, address, VAT, service, `requireWaiterConfirm`, `ordersEnabled`), audited `settings.update`, emits `menu:updated`-style `settings:updated` to all room. *Deps: P1-13* · *Done when:* tests incl. role gating and audit rows. *Spec: 02 A9*
 - [~] **P1-22 Superadmin 2FA (TOTP)** — enrol + verify endpoints, `totpSecret` encrypted (AES-256-GCM, key from env), required at login for `superadmin` once enrolled; **must be enforced before first paying customer**. *Deps: P1-17* · *Done when:* tests with fixed clock; recovery codes (10, hashed). *Spec: 04 §5.15* — *(may be deferred to Phase 4 launch gate; mark `[~]` if so)* — **Deferred to P4-23 (2026-12-19):** the spec allows it, NG-13 makes the 2FA UI a non-goal for the pilot, and the only superadmin is the platform owner. The `lim:'2fa'` limited-session mechanism and `TWO_FACTOR_SETUP_REQUIRED` error already exist (P1-18), so P4-23 only adds enrol/verify, encrypted `totpSecret` and recovery codes. **Launch blocker before the first paying customer.**
-- [ ] **P1-23 Seed upgrade** — extend `seed.js`: demo categories/items/tables/approver PINs (manager & owner `pinHash`), idempotent. *Deps: P2-03…P2-08 exist* (so schedule after them; leave unchecked until then).
+- [x] **P1-23 Seed upgrade** — extend `seed.js`: demo categories/items/tables/approver PINs (manager & owner `pinHash`), idempotent. *Deps: P2-03…P2-08 exist* (so schedule after them; leave unchecked until then).
 
 **GATE 1 checklist**
 - [ ] Backend `npm test` green on replica-set DB; `npm run lint` clean; coverage ≥ gates for `plugins/tenant`, `utils/pricing`.
@@ -163,9 +167,9 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 
 ### 2D — Operations
 - [x] **P2-19 Background jobs** — idle-session closer (open > 12 h, no active orders), orphan-image cleanup (weekly, Cloudinary list vs DB; mocked), run via `setInterval` guarded by a Mongo lock doc; disabled in tests. *Deps: P2-03, P2-06* · *Done when:* job unit tests with fake timers.
-- [ ] **P2-20 Seed upgrade** — complete **P1-23** (demo categories/items/tables, approver PINs) and tick it. *Deps: P2-01…P2-04.*
-- [ ] **P2-21 API documentation** — `docs/api.md` generated from route table (method, path, role, body, response, errors); keep in sync with `02 §5`. *Deps: all P2.*
-- [ ] **P2-22 Golden-path integration test** — single Supertest scenario: superadmin onboards → owner creates menu/tables → customer scans, orders → waiter edits+confirms → kitchen prepares → waiter serves → cashier pays → manager approves a refund → report matches. *Deps: P2-17.*
+- [x] **P2-20 Seed upgrade** — complete **P1-23** (demo categories/items/tables, approver PINs) and tick it. *Deps: P2-01…P2-04.*
+- [x] **P2-21 API documentation** — `docs/api.md` generated from route table (method, path, role, body, response, errors); keep in sync with `02 §5`. *Deps: all P2.*
+- [x] **P2-22 Golden-path integration test** — single Supertest scenario: superadmin onboards → owner creates menu/tables → customer scans, orders → waiter edits+confirms → kitchen prepares → waiter serves → cashier pays → manager approves a refund → report matches. *Deps: P2-17.*
 
 **GATE 2 checklist**
 - [ ] All Phase 2 tasks `[x]`; coverage gates met; `npm audit --omit=dev` clean (no high/critical).

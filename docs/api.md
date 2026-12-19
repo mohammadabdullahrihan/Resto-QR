@@ -1,0 +1,157 @@
+# RestoQR API reference
+
+> **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
+> Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
+
+66 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+
+## audit
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(28 values), actorId?: string, from?: string, to?: string | — |
+
+## auth
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| POST | `/api/v1/auth/change-password` | staff token (also limited sessions) | body: currentPassword: string, newPassword: string | login: 10 failures / 15 min / IP |
+| POST | `/api/v1/auth/login` | public | body: email: string, password: string | login: 10 failures / 15 min / IP |
+| POST | `/api/v1/auth/logout` | public | — | — |
+| GET | `/api/v1/auth/me` | staff token (also limited sessions) | — | — |
+| POST | `/api/v1/auth/pin-login` | public | body: restaurantSlug: string, pin: string | PIN login: 5 failures / 5 min / restaurant+IP |
+| POST | `/api/v1/auth/refresh` | public | — | — |
+
+## calls
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/calls` | owner, manager, waiter, cashier (staff token) | query: status?: open\|handled, limit?: integer | — |
+| PATCH | `/api/v1/calls/:id/handle` | owner, manager, waiter, cashier (staff token) | params: id: string | — |
+
+## health
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/health` | public | — | — |
+
+## kitchen
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/kitchen/orders` | kitchen, manager, owner (staff token) | query: status?: string, cursor?: string, limit?: integer | — |
+| PATCH | `/api/v1/kitchen/orders/:id/items/:itemId` | kitchen, manager, owner (staff token) | params: id: string, itemId: string<br>body: status: preparing\|ready | — |
+
+## menu
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/menu/categories` | owner, manager, cashier, waiter, kitchen (staff token) | — | — |
+| POST | `/api/v1/menu/categories` | owner, manager (staff token) | body: nameBn: string, nameEn?: string, isActive?: boolean | — |
+| DELETE | `/api/v1/menu/categories/:id` | owner, manager (staff token) | params: id: string | — |
+| PATCH | `/api/v1/menu/categories/:id` | owner, manager (staff token) | params: id: string<br>body: nameBn?: string, nameEn?: string, isActive?: boolean | — |
+| PUT | `/api/v1/menu/categories/order` | owner, manager (staff token) | body: ids: string[] | — |
+| GET | `/api/v1/menu/items` | owner, manager, cashier, waiter, kitchen (staff token) | query: categoryId?: string, active?: true\|false, available?: true\|false | — |
+| POST | `/api/v1/menu/items` | owner, manager (staff token) | body: categoryId: string, nameBn: string, nameEn?: string, descriptionBn?: string, price: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, tags?: string[] | — |
+| DELETE | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string | — |
+| GET | `/api/v1/menu/items/:id` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string | — |
+| PATCH | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string<br>body: categoryId?: string, nameBn?: string, nameEn?: string, descriptionBn?: string, price?: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, tags?: string[], sortOrder?: integer | — |
+| PATCH | `/api/v1/menu/items/:id/availability` | owner, manager (staff token) | params: id: string<br>body: isAvailable: boolean | — |
+
+## orders
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/orders` | owner, manager, cashier, waiter, kitchen (staff token) | query: status?: string, tableId?: string, since?: string, cursor?: string, limit?: integer | — |
+| POST | `/api/v1/orders` | owner, manager, waiter (staff token) | body: clientOrderId: uuid, tableId: string, items: object[], tableNote?: string | — |
+| GET | `/api/v1/orders/:id` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string | — |
+| PATCH | `/api/v1/orders/:id/cancel` | owner, manager, waiter (staff token) | params: id: string<br>body: reasonCode?: customer_request\|kitchen_issue\|out_of_stock\|duplicate\|other, note?: string | — |
+| PATCH | `/api/v1/orders/:id/confirm` | owner, manager, waiter (staff token) | params: id: string<br>body: items?: object[] | — |
+| PATCH | `/api/v1/orders/:id/reject` | owner, manager, waiter (staff token) | params: id: string<br>body: reasonCode: out_of_stock\|wrong_table\|duplicate\|kitchen_closed\|other, note?: string | — |
+| PATCH | `/api/v1/orders/:id/status` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string<br>body: status: preparing\|ready\|served | — |
+
+## payments
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| POST | `/api/v1/payments` | owner, manager, cashier (staff token) | body: sessionId: string, orderIds: string[], method: cash\|bkash\|nagad\|card, tendered?: integer, trxId?: string, idempotencyKey: uuid | — |
+
+## public
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| POST | `/api/v1/public/calls` | table token | body: type: waiter\|bill | — |
+| POST | `/api/v1/public/orders` | table token | body: clientOrderId: uuid, items: object[], tableNote?: string | — |
+| GET | `/api/v1/public/orders/:id` | table token | params: id: string | — |
+| POST | `/api/v1/public/orders/:id/cancel` | table token | params: id: string | — |
+| GET | `/api/v1/public/r/:slug/t/:qrToken` | public | params: slug: string, qrToken: string | QR entry: 120 / 10 min / IP |
+
+## refunds
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/refunds` | owner, manager, cashier (staff token) | query: limit?: integer, cursor?: string, status?: requested\|approved\|denied, paymentId?: string | — |
+| POST | `/api/v1/refunds` | owner, manager, cashier (staff token) | body: paymentId: string, orderId: string, amount: integer, reasonCode: wrong_item\|quality_issue\|long_wait\|duplicate_charge\|customer_cancelled\|other, note?: string | — |
+| PATCH | `/api/v1/refunds/:id/approve` | owner, manager, cashier (staff token) | params: id: string<br>body: approverId: string, pin: string, note?: string | approve/deny: 10 failures / 5 min / user |
+| PATCH | `/api/v1/refunds/:id/deny` | owner, manager, cashier (staff token) | params: id: string<br>body: approverId: string, pin: string, note?: string | approve/deny: 10 failures / 5 min / user |
+
+## reports
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/reports/sales` | owner, manager (staff token) | query: from?: string, to?: string | — |
+| GET | `/api/v1/reports/top-items` | owner, manager (staff token) | query: from?: string, to?: string, limit?: integer | — |
+
+## restaurant
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/restaurant` | owner, manager, cashier, waiter, kitchen (staff token) | — | — |
+| PATCH | `/api/v1/restaurant` | owner (staff token) | body: name?: string, phone?: string, address?: string, vatPercent?: number, serviceChargePercent?: number, requireWaiterConfirm?: boolean, ordersEnabled?: boolean, logo? | — |
+
+## sessions
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/sessions` | owner, manager, cashier, waiter (staff token) | query: status?: open\|billing, limit?: integer | — |
+| GET | `/api/v1/sessions/:id` | owner, manager, cashier, waiter (staff token) | params: id: string | — |
+| POST | `/api/v1/sessions/:id/bill` | owner, manager, cashier (staff token) | params: id: string | — |
+
+## super
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/super/restaurants` | superadmin (staff token) | query: limit?: integer, cursor?: string | — |
+| POST | `/api/v1/super/restaurants` | superadmin (staff token) | body: name: string, slug: string, vatPercent?: number, serviceChargePercent?: number, plan?: free\|qr_basic\|qr_kitchen, phone?: string, address?: string, owner: object | — |
+| GET | `/api/v1/super/restaurants/:id` | superadmin (staff token) | params: id: string | — |
+| PATCH | `/api/v1/super/restaurants/:id/suspend` | superadmin (staff token) | params: id: string | — |
+| PATCH | `/api/v1/super/restaurants/:id/unsuspend` | superadmin (staff token) | params: id: string | — |
+
+## tables
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/tables` | owner, manager, cashier, waiter, kitchen (staff token) | query: active?: true\|false | — |
+| POST | `/api/v1/tables` | owner, manager (staff token) | body: label: string, section?: string, capacity?: integer | — |
+| DELETE | `/api/v1/tables/:id` | owner, manager (staff token) | params: id: string | — |
+| GET | `/api/v1/tables/:id` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string | — |
+| PATCH | `/api/v1/tables/:id` | owner, manager (staff token) | params: id: string<br>body: label?: string, section?: string, capacity?: integer, isActive?: boolean | — |
+| POST | `/api/v1/tables/:id/rotate-qr` | owner, manager (staff token) | params: id: string | — |
+
+## uploads
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| POST | `/api/v1/uploads/sign` | owner, manager (staff token) | body: kind: menu\|logo | — |
+
+## users
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/users` | owner, manager (staff token) | query: limit?: integer, cursor?: string, role?: owner\|manager\|cashier\|waiter\|kitchen, active?: true\|false | — |
+| POST | `/api/v1/users` | owner (staff token) | body: name: string, role: owner\|manager\|cashier\|waiter\|kitchen, email?: string, pin?: string | — |
+| GET | `/api/v1/users/:id` | owner, manager (staff token) | params: id: string | — |
+| PATCH | `/api/v1/users/:id` | owner (staff token) | params: id: string<br>body: name?: string, email?: string, role?: owner\|manager\|cashier\|waiter\|kitchen | — |
+| POST | `/api/v1/users/:id/deactivate` | owner (staff token) | params: id: string | — |
+| POST | `/api/v1/users/:id/reactivate` | owner (staff token) | params: id: string | — |
+| POST | `/api/v1/users/:id/reset-pin` | owner (staff token) | params: id: string<br>body: pin: string | — |

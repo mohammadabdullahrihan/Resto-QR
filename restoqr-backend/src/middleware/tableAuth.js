@@ -56,3 +56,5 @@ export async function authenticateTable(req, _res, next) {
     return next(err);
   }
 }
+
+authenticateTable.meta = { auth: 'table' }; // read by utils/routeTable.js (docs/api.md)

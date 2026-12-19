@@ -6,10 +6,12 @@ on:
     branches: [main]
     paths:
       - 'restoqr-backend/**'
+      - 'docs/api.md'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     paths:
       - 'restoqr-backend/**'
+      - 'docs/api.md'
       - '.github/workflows/backend-ci.yml'
 
 permissions:

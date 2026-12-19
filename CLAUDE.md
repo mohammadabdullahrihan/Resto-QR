@@ -33,7 +33,8 @@ cp .env.example .env        # set both JWT secrets (>= 32 chars). .env is gitign
 npm run db:dev              # local MongoDB replica set, no Docker needed (own terminal; data in .data/)
 npm run db:check            # verifies connection + transactions
 npm run dev                 # nodemon on :5000 — needs the DB above (or Atlas)
-npm run seed                # idempotent: superadmin from SEED_SUPERADMIN_*, demo restaurant "demo"
+npm run seed                # idempotent: superadmin from SEED_SUPERADMIN_*, demo restaurant "demo" (menu, 6 tables, staff, PINs)
+npm run docs:api            # regenerate ../docs/api.md from the route table (tests/apiDocs.test.js fails on drift)
 npm test                    # all;  one file: npm test -- tests/auth.test.js -t "locks the account"
 npm run test:coverage       # same + enforced coverage gates (CI runs this)
 npm run lint
@@ -45,7 +46,7 @@ npm run lint
 npm run build               # also generates the service worker
 ```
 Before declaring a task done: backend `npm test && npm run lint`; frontend `npm test && npm run lint && npm run build`.
-Demo logins after seeding: `owner|manager|cashier@demo.test` / `demo-password-123`; PIN login restaurant code `demo` → waiter `1111`, kitchen `2222`.
+Demo logins after seeding: `owner|manager|cashier@demo.test` / `demo-password-123`; PIN login restaurant code `demo` → waiter `1111`, kitchen `2222`. Refund-approval PINs (not login PINs): manager `3333`, owner `4444`.
 
 ## Non-negotiable invariants (details in the docs)
 
