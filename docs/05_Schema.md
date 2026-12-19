@@ -230,7 +230,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Model guards (P2-14):** method rules are validated in the model (cash needs `tendered ≥ amount` and `change = tendered − amount`; bKash/Nagad need `trxId`, stored uppercase; cash/card carry none); only `refundedAmount` may ever change (`updatedAt` aside); nothing can be deleted.
 **Write path (one transaction):** verify orders `served`, unpaid → insert payment → set orders `paid`+`paymentId`+`paidAt` → if all session orders terminal, close session → audit `payment.create`.
 
-### 2.13 `refunds` PLAN (P2) — append-only (hooks as `auditLogs`, except the single `requested→approved|denied` transition performed via one conditional update)
+### 2.13 `refunds` ✔B (P2-16) — append-only (hooks as `auditLogs`, except the single `requested→approved|denied` transition performed via one conditional update)
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId`, `paymentId`, `orderId` | ObjectId | required |

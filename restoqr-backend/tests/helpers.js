@@ -25,6 +25,7 @@ export const clearDb = async () => {
   await mongoose.connection.collection('auditlogs').deleteMany({});
   await mongoose.connection.collection('orders').deleteMany({}); // orders are guarded against bulk edits, so wipe them raw
   await mongoose.connection.collection('payments').deleteMany({}); // payments can never be deleted through the model
+  await mongoose.connection.collection('refunds').deleteMany({});
 };
 
 /** Creates a restaurant with an owner (email) and a waiter (PIN). */

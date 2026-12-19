@@ -284,3 +284,21 @@ export function toPayment(p) {
     paidAt: p.paidAt,
   };
 }
+
+export function toRefund(r) {
+  return {
+    id: idOf(r),
+    paymentId: idOf(r.paymentId),
+    orderId: idOf(r.orderId),
+    amount: r.amount,
+    reasonCode: r.reasonCode,
+    note: r.note ?? null,
+    status: r.status,
+    requestedBy: idOf(r.requestedBy),
+    requestedAt: r.createdAt,
+    decidedBy: r.decidedBy ? idOf(r.decidedBy) : null,
+    decidedVia: r.decidedVia ? idOf(r.decidedVia) : null,
+    decidedAt: dateOrNull(r.decidedAt),
+    decisionNote: r.decisionNote ?? null,
+  };
+}
