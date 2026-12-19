@@ -16,7 +16,8 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "db:dev": "node src/scripts/dev-db.js",
     "db:check": "node src/scripts/db-check.js",
-    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage"
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "db:indexes": "node src/scripts/sync-indexes.js"
   },
   "dependencies": {
     "@sentry/node": "11.28.0",

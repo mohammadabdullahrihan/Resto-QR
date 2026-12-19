@@ -87,6 +87,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P3-21 | S1-S3, change-password, 2FA login/enrolment screens; tests |
 | 2026-12-19 | P3-23 | Sentry front (lazy, PII scrubbed) + back (@sentry/node 11.28.0, 9 scrub tests) |
 | 2026-12-20 | P3-24 | Review round: ui-ux-designer, code-reviewer and security-auditor agents; fixes for open redirect, offline logout, forced-sign-out data wipe, socket reconnect, outbox FIFO, double order after leaving the cart, per-order refund cap, a11y kit. Build + contrast OK; customer first-load JS 151.2 kB (budget 150 kB, see Open questions). **lint/tests not run (owner: skip).** |
+| 2026-12-20 | P4-05, P4-21, P4-22, P4-24 | Non-test parts of Phase 4: headers generator + checker, index sync script (autoIndex off in prod), restore drill doc, production checklist, Bangla pilot kit. **No tests/lint run (owner: skip).** The test-writing tasks P4-01..04, 06..20 are NOT started: they exist to be run, and running tests is currently switched off. |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -130,6 +131,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [ ] **Customer first-load JS is 151.2 kB gz vs the 150 kB budget** (was 149.9 before the accessibility fixes grew the kit). Options: accept ~152 kB, or I trim further (move login/offline strings out of the shared locale file, lazy parts of the toast kit). Default: keep trimming only if you want; CSS (8.5 kB) is not counted.
 - [ ] **CSP / clickjacking headers (P4-05):** the SPA ships no `_headers` file yet because the API origin (production domain) is unknown; `frame-ancestors 'none'` is a launch blocker for the refund-approval screens.
 - [ ] **Kitchen sound toggle and persistent call toasts** were not built (optional).
+- [ ] **Phase 4 test tasks (P4-01..04, 06..20) are blocked on a decision:** you told me to skip lint and tests, but those tasks are test suites (authz matrix, abuse cases, races, state machine, outbox, E2E, performance). Options: (a) switch tests back on and I write and run them (recommended before a real pilot: the money paths changed a lot since the last full run), (b) I write them without running (they may fail when you do run them), (c) drop them for the pilot. Default: (a) when you say so.
 - [x] **Cancel reason codes** — approved by owner 2026-12-19: `customer_request`, `kitchen_issue`, `out_of_stock`, `duplicate`, `other` (now `CANCEL_REASONS` in both `enums.js` copies, `05 §2.9`, `02 §3.1`).
 
 ---
@@ -268,7 +270,7 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 - [ ] **P4-02 Authz matrix** — generated from `01 §4` + `05 §3.1`: every route × every role ⇒ expected 2xx/403/401; test fails if a route is missing from the matrix. *Deps: P2-21*
 - [ ] **P4-03 Auth abuse cases** — lockout timing, PIN spray across restaurants, refresh theft/reuse (outside grace), concurrent refresh, token confusion (access vs table vs refresh), expired tokens, suspended mid-session, deactivated mid-session, NoSQL-operator bodies on every public/staff endpoint, oversized bodies (413), malformed JSON.
 - [ ] **P4-04 Input fuzz on money** — negative/zero/huge qty & prices, float strings, NaN, 31 lines, unicode notes, 10 000-char notes, duplicate `menuItemId` lines; totals never off by a paisa vs reference implementation (property-based test with `fast-check` **only if approved** as a dev dependency; otherwise table-driven).
-- [ ] **P4-05 Header/CSP verification** — test responses for helmet headers; staging check script for CSP/`_headers` on the SPA host.
+- [~] **P4-05 Header/CSP verification** — `npm run build:headers` writes `dist/_headers` (CSP with `frame-ancestors 'none'`, nosniff, no-referrer, HSTS) from `API_ORIGIN`; `npm run check:headers -- <app> <api>` verifies the live SPA and API headers. **Left:** the Jest test of helmet headers (tests not written: owner said skip tests) and running the check against a real host (needs the production domain).
 
 ### 4B — Ordering & money edge cases
 - [ ] **P4-06 Idempotency & races** — 20 parallel identical `POST /public/orders` ⇒ 1 order; confirm vs reject vs cancel races; two cashiers paying the same session; duplicate `trxId` across sessions; refund approvals racing to exceed `amount`.
@@ -292,10 +294,10 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 
 ### 4E — Non-functional & launch
 - [ ] **P4-20 Performance check** — k6 or autocannon script (approved as dev-only tool) for 30 concurrent tables placing orders: p95 targets in `04 §8.2`; Lighthouse CI budgets.
-- [ ] **P4-21 Backup/restore drill** — documented Atlas snapshot restore into a scratch cluster; `docs/ops/restore.md`.
-- [ ] **P4-22 Production hardening** — `autoIndex:false` + migration script creating all indexes from `05`; DB user least-privilege (no update/delete on `auditLogs`); log redaction test; `NODE_ENV=production` smoke (secure cookie, trust proxy).
+- [x] **P4-21 Backup/restore drill** — `docs/ops/restore.md` (scratch-cluster drill, integrity spot-checks, disaster steps, RPO/RTO). **The drill itself still has to be run once on the real Atlas cluster** (owner action; log table in the doc).
+- [~] **P4-22 Production hardening** — `autoIndex:false` in production (`config/db.js`) + `npm run db:indexes` (syncs every model index, `-- --dry` to preview); least-privilege DB role and deploy/smoke checklist in `docs/ops/production.md`. **Left:** the log-redaction test and the `NODE_ENV=production` smoke test (tests not written: owner said skip tests); the Atlas role must be created by the owner.
 - [x] **P4-23 2FA for superadmin enforced** — done in P1-22 (not deferred after all): on by default in production, the server refuses to start in production without `TOTP_ENCRYPTION_KEY`. The UI half is P3-21.
-- [ ] **P4-24 Pilot kit** — Bangla user guide (PDF/MD), onboarding checklist (hotspot fallback step), baseline-measurement sheet (3-day manual count), feedback form; uptime monitor + Sentry alerts live.
+- [~] **P4-24 Pilot kit** — Bangla user guide, onboarding checklist (hotspot fallback), 3-day baseline sheet and weekly feedback form in `docs/pilot/`. **Left (owner):** uptime monitor and Sentry alert rules (need the live deployment), support phone number in the guide.
 - [ ] **P4-25 Release review** — run `/code-review` + `security-auditor` agent over the whole repo; fix findings; tag `v0.1.0`.
 
 **GATE 4 / MVP DONE:** every box above `[x]`, CI green, owner sign-off recorded here:

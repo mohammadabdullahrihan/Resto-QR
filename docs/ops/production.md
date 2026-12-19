@@ -1,0 +1,30 @@
+# Production hardening and deploy checklist (P4-22, P4-05)
+
+## One-time setup
+1. **Atlas:** cluster in the region chosen by the owner (Singapore or Mumbai), IP access list = the API host only, backups on (see `restore.md`).
+2. **Database user, least privilege.** Create a custom role in Atlas (Database Access → Custom Roles) and give the app user only that role:
+   - on database `restoqr`, all collections **except** `auditlogs`: actions `find`, `insert`, `update`, `remove`, `createIndex`, `collStats`, `listIndexes`;
+   - on `auditlogs`: `find`, `insert`, `createIndex`, `listIndexes` only. The application treats the audit trail as append-only (the model refuses updates and deletes); this makes the database refuse them too.
+   - use a **separate admin user** (with `dropIndex`) for `npm run db:indexes` if the sync needs to drop an obsolete index, then remove that access.
+3. **Secrets** in the host's environment (never in git): `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (each at least 32 random characters), `TOTP_ENCRYPTION_KEY` (`openssl rand -hex 32`; **required in production**, the server refuses to start without it), `MONGODB_URI`, `CLIENT_ORIGINS` (exact SPA origin(s), comma separated), Cloudinary keys, optional `SENTRY_DSN`/`SENTRY_RELEASE`.
+4. **Reverse proxy (Nginx/Caddy):** HTTPS only, HTTP to HTTPS redirect, WebSocket upgrade for `/socket.io`, forward `X-Forwarded-*`. The API sets `trust proxy = 1`, so exactly one proxy hop must sit in front.
+
+## Every deploy
+1. `cd restoqr-backend && npm ci --omit=dev`
+2. `npm run db:indexes` (production runs with `autoIndex` off: **indexes are only created by this command**). The unique indexes (idempotency keys, `trxId`, order numbers) are what make retries safe, so a failure here blocks the deploy.
+3. Restart the API with `NODE_ENV=production`.
+4. Frontend: `cd restoqr-frontend && npm ci && npm run build && API_ORIGIN=https://api.<domain> npm run build:headers`, then upload `dist/` to the SPA host (the `_headers` file carries the CSP, `frame-ancestors 'none'`, nosniff, no-referrer). Set `VITE_API_BASE`, `VITE_PUBLIC_APP_URL` (the origin QR codes point to), `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_SENTRY_DSN` at build time.
+5. Verify the live headers: `cd restoqr-frontend && npm run check:headers -- https://app.<domain> https://api.<domain>` (exit code 1 on any missing header or a CORS wildcard).
+
+## Production smoke (after each deploy)
+- `GET /health` is 200 and 503 when the database is down.
+- Log in as the owner; the refresh cookie is `HttpOnly; Secure; SameSite` (browser devtools → Application → Cookies).
+- A superadmin without 2FA can only reach the enrolment screen.
+- Scan a table QR on a phone over mobile data: menu loads, an order reaches the waiter inbox, the waiter's confirm shows it on the kitchen board.
+- Kill the Wi-Fi on the waiter tablet, place a manual order, restore Wi-Fi: it appears once.
+
+## Logs
+Pino JSON to stdout; the redaction list (passwords, PINs, tokens, cookies, authorization header) is in `src/utils/logger.js`. Never raise the level above `info` in production without checking a sample of lines for secrets.
+
+## Rollback
+Backend: redeploy the previous tag; indexes are additive, so no database rollback is needed unless a schema change dropped data (then use `restore.md`). Frontend: redeploy the previous `dist/` (the service worker updates on the next visit through the "new version" prompt).
