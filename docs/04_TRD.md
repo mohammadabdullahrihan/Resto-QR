@@ -59,7 +59,7 @@
 ### 1.4 Database note — transactions
 MVP needs a few multi-document atomic writes (settle payment + mark orders paid + close session; create order + bump counter + attach to session). These use **MongoDB transactions**, which require a replica set. Therefore:
 - **Dev (default, Docker-free):** `npm run db:dev` runs a persistent single-node replica set `rs0` on :27017 (binary from `mongodb-memory-server`, data in `restoqr-backend/.data/db`); `MONGODB_URI=mongodb://127.0.0.1:27017/restoqr?replicaSet=rs0`; verify with `npm run db:check`. (P1-09 ✔)
-- Docker (optional, deferred — P1-09b): `mongod --replSet rs0` + `rs.initiate()`. The current `docker-compose.yml` is a **standalone** server and does **not** support transactions yet.
+- Docker (optional — P1-09b): `restoqr-backend/docker-compose.yml` runs `mongo:7.0` as the replica set `rs0` (initiated by its own healthcheck): `docker compose up -d --wait`, same `MONGODB_URI` as above, then `npm run db:check`. CI job `docker-db` proves it; the dev machine has no Docker, so it has not been run locally.
 - Tests use `MongoMemoryReplSet` (P1-10 ✔).
 - Atlas is a replica set by default.
 Where a single document suffices, prefer **conditional atomic updates** (`findOneAndUpdate({_id, status:from}, …)`) over transactions.

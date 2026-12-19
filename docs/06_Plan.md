@@ -62,6 +62,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P2-22 | tests/goldenPath.test.js: onboard → menu/tables → customer order → waiter edit+confirm → kitchen → serve → bill+cash → manager-approved refund → reports and audit agree (40 250 paisa total, net 35 250) |
 | 2026-12-19 | P1-22 / P4-23 | Superadmin 2FA: TOTP on node:crypto (RFC 6238 vectors), sealed seed, recovery codes, replay protection, enforced by default in production, reset script; tests/twoFactor.test.js 25 tests |
 | 2026-12-19 | Gate 2 | All three checklist items met; golden path green; tests/tenantMatrix.test.js (23 tests) proves isolation for every tenant collection |
+| 2026-12-19 | P1-09b | docker-compose.yml is now a replica set with a self-initiating healthcheck; CI job docker-db added. NOT run locally (no Docker) so the box stays [~] |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -113,7 +114,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 
 ### Remaining
 - [x] **P1-09 Dev DB as replica set — Docker-free** — `npm run db:dev` starts a persistent single-node MongoDB 7.0.14 replica set `rs0` on `127.0.0.1:27017` (data in `restoqr-backend/.data/db`, gitignored) using the mongod binary cached by `mongodb-memory-server`; `npm run db:check` proves a transaction commits. `.env`/`.env.example` use `…/restoqr?replicaSet=rs0`. *Done:* verified start → check → seed → stop → restart keeps data. *Spec: 04 §1.4*
-- [ ] **P1-09b Docker option (deferred by owner)** — update `docker-compose.yml` to `mongod --replSet rs0` + init/healthcheck so `docker compose up -d` is an equivalent alternative to `npm run db:dev`. *Deps: owner decides to adopt Docker* · *Done when:* `npm run db:check` passes against the container.
+- [~] **P1-09b Docker option (deferred by owner)** — update `docker-compose.yml` to `mongod --replSet rs0` + init/healthcheck so `docker compose up -d` is an equivalent alternative to `npm run db:dev`. *Deps: owner decides to adopt Docker* · *Done when:* `npm run db:check` passes against the container. — **Written 2026-12-19, not yet run:** single-node replica set, self-initiating healthcheck, CI job `docker-db` runs `docker compose up -d --wait` + `npm run db:check`. Tick when that job is green (or the owner runs it).
 - [x] **P1-10 Tests on replica set** — `tests/helpers.js` uses `MongoMemoryReplSet` (single node, MongoDB 7.0.14); new `tests/transactions.test.js` proves commit and rollback. *Done:* backend 21/21 tests, lint clean. *Spec: 04 §8.1*
 - [x] **P1-11a Root git repo** — single monorepo at the repo root (owner decision D8). Root `.gitignore` (secrets, `node_modules`, `dist`, `.data`, `.claude/settings.local.json`); branch `main`; initial commit `2bf84f4`. The earlier frontend-only repo (`restoqr-frontend` on GitHub) is superseded.
 - [x] **P1-11b GitHub remote + push** — remote `origin` = `https://github.com/mohammadabdullahrihan/Resto-QR.git`, branch `main` tracking. Needed `git config http.postBuffer 524288000` (local) because the machine's git is 2.15.0 (very old) and GitHub answered `HTTP 400` to the default chunked push. *Recommend upgrading git (e.g. `brew install git`) when convenient.*

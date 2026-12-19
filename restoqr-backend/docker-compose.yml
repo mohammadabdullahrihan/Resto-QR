@@ -1,11 +1,28 @@
-# Dev database. Usage: docker compose up -d
+# Optional alternative to `npm run db:dev` (P1-09b): a single-node MongoDB replica set, which the
+# multi-document transactions (orders, payments) need. Usage: docker compose up -d --wait
+# then, with MONGODB_URI=mongodb://127.0.0.1:27017/restoqr?replicaSet=rs0, run `npm run db:check`.
 services:
   mongo:
-    image: mongo:7
+    image: mongo:7.0
     restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     ports:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+    healthcheck:
+      # First run: the set is not initiated yet, so initiate it and report "not healthy yet"; the next
+      # check finds a primary and passes. `--wait` blocks until then. The member is advertised as
+      # 127.0.0.1:27017, which is what the published port is on the host.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { if (rs.status().ok !== 1) quit(1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }); quit(1) }"
+      interval: 3s
+      timeout: 10s
+      retries: 20
+      start_period: 5s
 volumes:
   mongo-data:

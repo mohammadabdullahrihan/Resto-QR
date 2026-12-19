@@ -51,3 +51,29 @@ jobs:
       - run: npm run test:coverage
       # Production dependencies only; fails on high/critical advisories (docs/04_TRD.md §5.14).
       - run: npm audit --omit=dev --audit-level=high
+
+  # Proves the optional Docker database (restoqr-backend/docker-compose.yml) really is a replica set
+  # that supports transactions: the only place this is checked, since the dev machine has no Docker.
+  docker-db:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: restoqr-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: restoqr-backend/package-lock.json
+      - run: npm ci
+      - run: docker compose up -d --wait
+      - run: npm run db:check
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/restoqr?replicaSet=rs0
+          JWT_ACCESS_SECRET: ci-only-access-secret-0123456789abcdef
+          JWT_REFRESH_SECRET: ci-only-refresh-secret-0123456789abcdef
+          JWT_TABLE_SECRET: ci-only-table-secret-0123456789abcdef
+      - if: failure()
+        run: docker compose logs mongo
