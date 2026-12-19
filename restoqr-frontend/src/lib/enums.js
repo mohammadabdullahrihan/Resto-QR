@@ -66,4 +66,7 @@ export const AUDIT_ACTIONS = list(
   'settings.update',
   'auth.pin_locked',
   'auth.password_change',
+  'auth.2fa_enable',
+  'auth.2fa_recovery_used',
+  'auth.2fa_reset',
 );

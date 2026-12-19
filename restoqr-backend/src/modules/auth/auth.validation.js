@@ -15,3 +15,9 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword,
 });
+
+// Six digits from the authenticator app, or a recovery code (16 hex characters, dashes optional).
+const twoFactorCode = z.string().trim().regex(/^(\d{6}|[0-9a-fA-F]{4}(-?[0-9a-fA-F]{4}){3})$/, 'Enter the 6-digit code or a recovery code');
+
+export const twoFactorVerifySchema = z.object({ challengeToken: z.string().min(20).max(2000), code: twoFactorCode });
+export const twoFactorActivateSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code') });

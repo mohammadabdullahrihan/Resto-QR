@@ -14,6 +14,7 @@ import {
   verifyRefreshToken,
   revokeFamily,
   revokeAllForUser,
+  signChallengeToken,
 } from './tokens.js';
 
 const MAX_FAILED = 5;
@@ -35,7 +36,7 @@ async function assertRestaurantActive(user) {
   }
 }
 
-async function startSession(user) {
+export async function startSession(user) {
   await assertRestaurantActive(user);
   const refresh = await issueRefreshToken(user);
   return {
@@ -47,7 +48,7 @@ async function startSession(user) {
 
 export const publicUser = toPublicUser;
 
-async function registerFailure(user) {
+export async function registerFailure(user) {
   const attempts = user.failedLoginAttempts + 1;
   const update =
     attempts >= MAX_FAILED
@@ -70,6 +71,11 @@ export function loginWithPassword(email, password) {
     if (!ok || !user.isActive) {
       if (ok === false) await registerFailure(user);
       throw INVALID();
+    }
+    // Superadmin with two-factor: the password alone opens nothing. Failed attempts stay counted until
+    // the second factor passes, so password + code guessing shares one lockout.
+    if (user.role === 'superadmin' && user.totpEnabled) {
+      return { twoFactorRequired: true, challengeToken: signChallengeToken(user._id) };
     }
     await User.updateOne(
       { _id: user._id },

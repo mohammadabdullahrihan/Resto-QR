@@ -164,7 +164,7 @@ If a task needs anything below, **stop and ask the owner**. Do not "just add it"
 | NG-10 | Native iOS/Android apps | PWA only. |
 | NG-11 | Discounts / coupons UI | `discount` stays `0`; field exists for later. |
 | NG-12 | Multi-language beyond `bn` (default) + `en` (optional) | No third language. |
-| NG-13 | Super-admin 2FA UI | **Required before first paying customer** (plan security table) but not an MVP-pilot blocker; tracked in `06_Plan.md`. |
+| NG-13 | Super-admin 2FA **polish** (device management, trusted devices, SMS/email codes) | The API and the minimal login/enrolment screens are built (P1-22, P3-21) and enforced in production; anything beyond TOTP + recovery codes is out. |
 | NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. |
 | NG-15 | Email/SMS notifications | Not in MVP (password reset is manual via owner/superadmin). |
 | NG-16 | Storing card data or holding customer funds | Never. RestoQR does not hold money. |

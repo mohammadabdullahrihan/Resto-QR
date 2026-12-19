@@ -7,12 +7,26 @@ export const REFRESH_COOKIE = 'rq_refresh';
 
 // `lim` marks a LIMITED session: the holder may only reach the endpoints that resolve the
 // restriction (e.g. 'password' = must change a temporary password first).
-export function signAccessToken(user, { limited = user.mustChangePassword ? 'password' : null } = {}) {
+// A superadmin without two-factor is limited to enrolling it, once enforcement is on (production by default).
+export const limitFor = (user) =>
+  user.mustChangePassword ? 'password' : user.role === 'superadmin' && env.SUPERADMIN_2FA_REQUIRED && !user.totpEnabled ? '2fa' : null;
+
+export function signAccessToken(user, { limited = limitFor(user) } = {}) {
   return jwt.sign(
     { role: user.role, restaurantId: user.restaurantId ? String(user.restaurantId) : null, ...(limited && { lim: limited }) },
     env.JWT_ACCESS_SECRET,
     { subject: String(user._id), expiresIn: env.ACCESS_TOKEN_TTL },
   );
+}
+
+// Proof that the password step of a two-factor login passed. Useless on its own: no role, so it is
+// not an access token, and it is rejected by every authenticated route.
+export const signChallengeToken = (userId) => jwt.sign({ typ: 'mfa' }, env.JWT_ACCESS_SECRET, { subject: String(userId), expiresIn: '5m' });
+
+export function verifyChallengeToken(token) {
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET);
+  if (payload.typ !== 'mfa' || !payload.sub) throw new Error('not a challenge token');
+  return payload;
 }
 
 export function verifyAccessToken(token) {

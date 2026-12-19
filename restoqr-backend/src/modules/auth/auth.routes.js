@@ -1,17 +1,20 @@
 import { Router } from 'express';
 import * as service from './auth.service.js';
-import { loginSchema, pinLoginSchema, changePasswordSchema } from './auth.validation.js';
+import * as twoFactor from './twoFactor.service.js';
+import { loginSchema, pinLoginSchema, changePasswordSchema, twoFactorVerifySchema, twoFactorActivateSchema } from './auth.validation.js';
 import { validateBody } from '../../middleware/validate.js';
-import { authenticateAllowLimited } from '../../middleware/auth.js';
+import { authenticateAllowLimited, requireRole } from '../../middleware/auth.js';
 import { loginLimiter, pinLimiter } from '../../middleware/rateLimit.js';
 import { REFRESH_COOKIE, cookieOptions } from './tokens.js';
-import { unauthorized } from '../../utils/errors.js';
+import { unauthorized, AppError } from '../../utils/errors.js';
 
 const router = Router();
 
 function respond(res, session) {
+  // Password right, second factor still owed: no cookie, no access token, only the challenge.
+  if (session.twoFactorRequired) return res.json({ twoFactorRequired: true, challengeToken: session.challengeToken });
   res.cookie(REFRESH_COOKIE, session.refresh.token, cookieOptions(session.refresh.expiresAt));
-  res.json({ accessToken: session.accessToken, user: session.user });
+  res.json({ accessToken: session.accessToken, user: session.user, ...(session.recoveryCodes && { recoveryCodes: session.recoveryCodes }) });
 }
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -56,6 +59,36 @@ router.post(
   wrap(async (req, res) => {
     respond(res, await service.changePassword(req.user.id, req.body.currentPassword, req.body.newPassword, req.ip));
   }),
+);
+
+router.post(
+  '/2fa/verify',
+  loginLimiter,
+  validateBody(twoFactorVerifySchema),
+  wrap(async (req, res) => respond(res, await twoFactor.verifyLogin(req.body.challengeToken, req.body.code, req.ip))),
+);
+
+// Enrolment is reachable with the limited session that production gives a superadmin who has no 2FA yet.
+const enrolOnly = (req, _res, next) =>
+  req.user.limited === 'password' ? next(new AppError(403, 'PASSWORD_CHANGE_REQUIRED', 'You must change your temporary password first')) : next();
+
+router.post(
+  '/2fa/enroll',
+  loginLimiter,
+  authenticateAllowLimited,
+  requireRole('superadmin'),
+  enrolOnly,
+  wrap(async (req, res) => res.json(await twoFactor.enroll(req.user.id))),
+);
+
+router.post(
+  '/2fa/activate',
+  loginLimiter,
+  authenticateAllowLimited,
+  requireRole('superadmin'),
+  enrolOnly,
+  validateBody(twoFactorActivateSchema),
+  wrap(async (req, res) => respond(res, await twoFactor.activate(req.user.id, req.body.code, req.ip))),
 );
 
 router.get(

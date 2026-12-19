@@ -12,3 +12,6 @@ process.env.CLOUDINARY_CLOUD_NAME = 'demo-cloud';
 process.env.CLOUDINARY_API_KEY = '123456789012345';
 process.env.CLOUDINARY_API_SECRET = 'test-api-secret-never-leaves-the-server';
 process.env.CLOUDINARY_UPLOAD_PRESET = 'restoqr_signed';
+
+// A fixed 32-byte key so 2FA can be exercised; enforcement itself is switched on per test.
+process.env.TOTP_ENCRYPTION_KEY = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';

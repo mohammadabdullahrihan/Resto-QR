@@ -3,18 +3,21 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-66 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+69 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## audit
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
-| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(28 values), actorId?: string, from?: string, to?: string | — |
+| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(31 values), actorId?: string, from?: string, to?: string | — |
 
 ## auth
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
+| POST | `/api/v1/auth/2fa/activate` | superadmin (staff token (also limited sessions)) | body: code: string | login: 10 failures / 15 min / IP |
+| POST | `/api/v1/auth/2fa/enroll` | superadmin (staff token (also limited sessions)) | — | login: 10 failures / 15 min / IP |
+| POST | `/api/v1/auth/2fa/verify` | public | body: challengeToken: string, code: string | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/change-password` | staff token (also limited sessions) | body: currentPassword: string, newPassword: string | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/login` | public | body: email: string, password: string | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/logout` | public | — | — |

@@ -22,7 +22,7 @@ The Bangla file "RestoQR — পূর্ণাঙ্গ প্রজেক্�
 ## STACK (locked — see docs/04_TRD.md for exact versions)
 - Backend (restoqr-backend/): Node 24, Express 5, Mongoose 9, Zod 4, JWT, bcryptjs, Socket.IO 4, Jest+Supertest. JavaScript ESM. No TypeScript.
 - Frontend (restoqr-frontend/): React 19, Vite 8, Tailwind 4 (CSS-first tokens), React Router 7, TanStack Query 5, Zustand 5, i18next, Dexie, vite-plugin-pwa, Vitest. JavaScript (JSX). No TypeScript.
-- DB: MongoDB 7.0 as a replica set (transactions). Local dev without Docker: `npm run db:dev` (own terminal) + `npm run db:check`. Docker is optional/deferred. After changing a route, run `npm run docs:api` (docs/api.md is generated; a test fails on drift). Demo approval PINs: manager 3333, owner 4444. Images: Cloudinary signed direct upload.
+- DB: MongoDB 7.0 as a replica set (transactions). Local dev without Docker: `npm run db:dev` (own terminal) + `npm run db:check`. Docker is optional/deferred. After changing a route, run `npm run docs:api` (docs/api.md is generated; a test fails on drift). Demo approval PINs: manager 3333, owner 4444. Superadmin 2FA is on by default in production (`TOTP_ENCRYPTION_KEY` required; `npm run super:reset-2fa -- <email>` is the break-glass). Images: Cloudinary signed direct upload.
 - Forbidden: redux, axios, moment/dayjs, UI kits (MUI/Chakra/AntD), CSS-in-JS, express-mongo-sanitize, server PDF libs, any ORM other than Mongoose.
 
 ## INVARIANTS

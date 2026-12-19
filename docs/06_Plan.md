@@ -60,6 +60,8 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P2-20 | seedData.js: demo menu (3 categories, 9 items, variants), 6 tables, staff + login/approval PINs; idempotent, never overwrites edits; tests/seed.test.js 7 tests; real seed run twice |
 | 2026-12-19 | P2-21 | docs/api.md generated from the route table (66 routes, roles, body schemas, limiters); npm run docs:api; tests/apiDocs.test.js 8 tests fail on drift or an unprotected route; CI path filter |
 | 2026-12-19 | P2-22 | tests/goldenPath.test.js: onboard → menu/tables → customer order → waiter edit+confirm → kitchen → serve → bill+cash → manager-approved refund → reports and audit agree (40 250 paisa total, net 35 250) |
+| 2026-12-19 | P1-22 / P4-23 | Superadmin 2FA: TOTP on node:crypto (RFC 6238 vectors), sealed seed, recovery codes, replay protection, enforced by default in production, reset script; tests/twoFactor.test.js 25 tests |
+| 2026-12-19 | Gate 2 | All three checklist items met; golden path green; tests/tenantMatrix.test.js (23 tests) proves isolation for every tenant collection |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -97,7 +99,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 ---
 
 # PHASE 1 — Database & Auth
-**Gate 1:** all P1 tasks `[x]` (or deliberately deferred: P1-09b by the owner, P1-22 → P4-23, P1-23 → P2-20); backend suite green on a **replica-set** test DB (done); every tenant-scoped model has a cross-tenant test; CI green.
+**Gate 1:** all P1 tasks `[x]` (or deliberately deferred: P1-09b by the owner, P1-22 done (was deferred to P4-23), P1-23 done in P2-20); backend suite green on a **replica-set** test DB (done); every tenant-scoped model has a cross-tenant test; CI green.
 
 ### Already built (week 1)
 - [x] **P1-01 Project scaffold** — `restoqr-backend/` (Express 5, ESM) and `restoqr-frontend/` (Vite, React 19, Tailwind 4, PWA). *Spec: 04 §2*
@@ -126,7 +128,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [x] **P1-19 Staff management API (owner)** — `GET/POST /users`, `PATCH /users/:id`, `POST /users/:id/reset-pin`, `…/deactivate`; PIN uniqueness per restaurant; last-owner protection; all audited (`user.*`). *Deps: P1-13* · *Done when:* tests: duplicate PIN rejected, cross-tenant 404, manager cannot create owner, last-owner guard, deactivated user cannot refresh. *Spec: 05 §2.2*
 - [x] **P1-20 Approver PIN primitive** — `utils/approval.js::verifyApproverPin(approverId, pin)` with 3-strike/5-min lock (`PIN_LOCKED` 429). *Deps: P1-13, P1-19* · *Done when:* tests: lock after 3, resets on success, inactive/non-manager approver rejected. *Spec: 05 §2.13*
 - [x] **P1-21 Restaurant settings API** — `GET /restaurant`, `PATCH /restaurant` (owner: name, logo meta, phone, address, VAT, service, `requireWaiterConfirm`, `ordersEnabled`), audited `settings.update`, emits `menu:updated`-style `settings:updated` to all room. *Deps: P1-13* · *Done when:* tests incl. role gating and audit rows. *Spec: 02 A9*
-- [~] **P1-22 Superadmin 2FA (TOTP)** — enrol + verify endpoints, `totpSecret` encrypted (AES-256-GCM, key from env), required at login for `superadmin` once enrolled; **must be enforced before first paying customer**. *Deps: P1-17* · *Done when:* tests with fixed clock; recovery codes (10, hashed). *Spec: 04 §5.15* — *(may be deferred to Phase 4 launch gate; mark `[~]` if so)* — **Deferred to P4-23 (2026-12-19):** the spec allows it, NG-13 makes the 2FA UI a non-goal for the pilot, and the only superadmin is the platform owner. The `lim:'2fa'` limited-session mechanism and `TWO_FACTOR_SETUP_REQUIRED` error already exist (P1-18), so P4-23 only adds enrol/verify, encrypted `totpSecret` and recovery codes. **Launch blocker before the first paying customer.**
+- [x] **P1-22 Superadmin 2FA (TOTP)** — enrol + activate + verify endpoints, `totpSecret` sealed with AES-256-GCM (`TOTP_ENCRYPTION_KEY`), required at login once enrolled, **enforced by default in production** (`SUPERADMIN_2FA_REQUIRED`); 10 hashed one-time recovery codes; replay-proof (`totpLastStep`, conditional write); shared 5-strike lock; audited; `npm run super:reset-2fa` break-glass. *Deps: P1-17* · *Done when:* tests with a controlled clock incl. RFC 6238 vectors — `tests/twoFactor.test.js` (25). *Spec: 04 §5.15.* The login-screen part (code step, enrolment screen) is built in **P3-21**.
 - [x] **P1-23 Seed upgrade** — extend `seed.js`: demo categories/items/tables/approver PINs (manager & owner `pinHash`), idempotent. *Deps: P2-03…P2-08 exist* (so schedule after them; leave unchecked until then).
 
 **GATE 1 checklist**
@@ -172,9 +174,9 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 - [x] **P2-22 Golden-path integration test** — single Supertest scenario: superadmin onboards → owner creates menu/tables → customer scans, orders → waiter edits+confirms → kitchen prepares → waiter serves → cashier pays → manager approves a refund → report matches. *Deps: P2-17.*
 
 **GATE 2 checklist**
-- [ ] All Phase 2 tasks `[x]`; coverage gates met; `npm audit --omit=dev` clean (no high/critical).
-- [ ] Cross-tenant suite: for **every** tenant collection there is a test proving 404/0-matched.
-- [ ] `docs/api.md` matches the router (a test walks `app._router` and fails on undocumented routes).
+- [x] All Phase 2 tasks `[x]`; coverage gates met; `npm audit --omit=dev` clean (no high/critical). *(2026-12-19: 0 vulnerabilities; all gates met.)*
+- [x] Cross-tenant suite: for **every** tenant collection there is a test proving 404/0-matched. *(`tests/tenantMatrix.test.js` discovers every model with a `restaurantId` from the schemas: 11 collections × 14 operations, plus fail-closed; a new model is covered automatically.)*
+- [x] `docs/api.md` matches the router (a test walks `app._router` and fails on undocumented routes). *(`tests/apiDocs.test.js`.)*
 
 ---
 
@@ -210,7 +212,7 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 - [ ] **P3-20 Cashier (X1, X2)** — bill, payment methods (label rule: cash ≠ "নগদ"), TrxID validation, idempotency key, plain printable bill, refund request + approver modal. *Deps: P3-12, P2-15, P2-16*
 
 ### 3E — Platform & polish
-- [ ] **P3-21 Super admin UI (S1–S3)** + forced password change screen (`mustChangePassword`). *Deps: P1-17, P1-18, P3-04*
+- [ ] **P3-21 Super admin UI (S1–S3)** + forced password change screen (`mustChangePassword`) + **2FA screens** (code step after the password, recovery-code option, enrolment with `otpauth` QR and the one-time recovery-code list). *Deps: P1-17, P1-18, P3-04*
 - [ ] **P3-22 PWA runtime caching + install UX** — menu-json SWR rule, offline fallback page, update prompt, icon audit. *Deps: P3-13, P3-17*
 - [ ] **P3-23 Sentry (front + back)** — scrub PII; release tagging. Install `@sentry/react@11.28.0`, `@sentry/node@11.28.0`. *Deps: P3-04*
 - [ ] **P3-24 Accessibility pass** — keyboard/focus review per screen, 200 % zoom Bengali check, reduced-motion, `aria-live` for alerts. *Deps: all 3B–3D*
@@ -256,7 +258,7 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 - [ ] **P4-20 Performance check** — k6 or autocannon script (approved as dev-only tool) for 30 concurrent tables placing orders: p95 targets in `04 §8.2`; Lighthouse CI budgets.
 - [ ] **P4-21 Backup/restore drill** — documented Atlas snapshot restore into a scratch cluster; `docs/ops/restore.md`.
 - [ ] **P4-22 Production hardening** — `autoIndex:false` + migration script creating all indexes from `05`; DB user least-privilege (no update/delete on `auditLogs`); log redaction test; `NODE_ENV=production` smoke (secure cookie, trust proxy).
-- [ ] **P4-23 2FA for superadmin enforced** (if deferred from P1-22) — **launch blocker**.
+- [x] **P4-23 2FA for superadmin enforced** — done in P1-22 (not deferred after all): on by default in production, the server refuses to start in production without `TOTP_ENCRYPTION_KEY`. The UI half is P3-21.
 - [ ] **P4-24 Pilot kit** — Bangla user guide (PDF/MD), onboarding checklist (hotspot fallback step), baseline-measurement sheet (3-day manual count), feedback form; uptime monitor + Sentry alerts live.
 - [ ] **P4-25 Release review** — run `/code-review` + `security-auditor` agent over the whole repo; fix findings; tag `v0.1.0`.
 

@@ -14,6 +14,7 @@ const PUBLIC = [
   'GET /api/v1/health',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/pin-login',
+  'POST /api/v1/auth/2fa/verify', // public by design: the 5-minute challenge token from the password step is its credential
   'POST /api/v1/auth/refresh',
   'POST /api/v1/auth/logout',
   'GET /api/v1/public/r/:slug/t/:qrToken',
@@ -58,7 +59,10 @@ describe('every route has an access rule', () => {
     const platform = routes.filter((r) => r.path.startsWith('/api/v1/super'));
     expect(platform.length).toBeGreaterThan(0);
     for (const r of platform) expect([key(r), r.roles]).toEqual([key(r), ['superadmin']]);
-    for (const r of routes.filter((x) => !x.path.startsWith('/api/v1/super'))) expect([key(r), r.roles ?? []]).not.toEqual([key(r), expect.arrayContaining(['superadmin'])]);
+    // The only superadmin-only routes outside /super are the 2FA enrolment pair (a limited session reaches them).
+    const ENROL = ['POST /api/v1/auth/2fa/enroll', 'POST /api/v1/auth/2fa/activate'];
+    expect(routes.filter((r) => ENROL.includes(key(r))).map((r) => r.roles)).toEqual([['superadmin'], ['superadmin']]);
+    for (const r of routes.filter((x) => !x.path.startsWith('/api/v1/super') && !ENROL.includes(key(x)))) expect([key(r), r.roles ?? []]).not.toEqual([key(r), expect.arrayContaining(['superadmin'])]);
   });
 
   test('money and audit routes are limited to the roles the matrix gives them', () => {

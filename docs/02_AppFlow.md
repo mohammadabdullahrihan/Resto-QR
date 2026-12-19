@@ -106,7 +106,12 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `PIN_IN_USE` | 409 | Inline error on the PIN field: "এই পিন অন্য একজন ব্যবহার করছেন" |
 | `LAST_OWNER` | 409 | Toast: a restaurant must keep at least one active owner |
 | `PASSWORD_CHANGE_REQUIRED` | 403 | Redirect to the forced "পাসওয়ার্ড পরিবর্তন" screen (limited session: only `/auth/me` and `/auth/change-password` work) |
-| `TWO_FACTOR_SETUP_REQUIRED` | 403 | Redirect to superadmin 2FA enrolment (P1-22) |
+| `TWO_FACTOR_SETUP_REQUIRED` | 403 | Redirect to superadmin 2FA enrolment (limited session: only `/auth/me`, `/auth/2fa/enroll`, `/auth/2fa/activate` work) |
+| `TWO_FACTOR_INVALID` | 401 | "কোডটি সঠিক নয়" — wrong, stale or already-used code (counts toward the 5-strike account lock) |
+| `CHALLENGE_INVALID` | 401 | Password step expired (5 min) or invalid: go back to the password form |
+| `TWO_FACTOR_ALREADY_ENABLED` | 409 | Enrol/activate when 2FA is already on |
+| `TWO_FACTOR_NOT_STARTED` | 400 | `activate` before `enroll` |
+| `TWO_FACTOR_UNAVAILABLE` | 503 | Server has no `TOTP_ENCRYPTION_KEY`; enrolment refused rather than storing a plain seed |
 | `NOT_FOUND` | 404 | Friendly not-found (customer) / redirect (staff) |
 | `DUPLICATE` | 409 | Field message (e.g. "এই লেবেল ইতিমধ্যে আছে") |
 | `ORDER_STATE_INVALID` | 409 | Toast "অর্ডারের অবস্থা বদলে গেছে"; refetch the order |

@@ -1,6 +1,10 @@
 import mongoose from '../config/mongoose.js';
 import { ROLES } from './enums.js';
 
+// Superadmin two-factor. The seed is sealed (AES-256-GCM) and never selected by default; recovery codes
+// are stored as SHA-256 of 64 random bits, which is enough because they are not guessable like passwords.
+const recoveryCodeSchema = new mongoose.Schema({ hash: { type: String, required: true }, usedAt: { type: Date, default: null } }, { _id: false });
+
 const userSchema = new mongoose.Schema(
   {
     // null only for superadmin. The tenant plugin stamps/filters it for everyone else.
@@ -19,6 +23,10 @@ const userSchema = new mongoose.Schema(
     // Set for onboarding/temporary passwords; the user must change it before doing anything else.
     mustChangePassword: { type: Boolean, default: false },
     lastLoginAt: Date,
+    totpSecret: { type: String, select: false },
+    totpEnabled: { type: Boolean, default: false },
+    totpLastStep: { type: Number, default: -1, select: false },
+    recoveryCodes: { type: [recoveryCodeSchema], select: false, default: undefined },
   },
   { timestamps: true },
 );

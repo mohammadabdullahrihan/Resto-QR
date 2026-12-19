@@ -34,6 +34,7 @@ npm run db:dev              # local MongoDB replica set, no Docker needed (own t
 npm run db:check            # verifies connection + transactions
 npm run dev                 # nodemon on :5000 — needs the DB above (or Atlas)
 npm run seed                # idempotent: superadmin from SEED_SUPERADMIN_*, demo restaurant "demo" (menu, 6 tables, staff, PINs)
+npm run super:reset-2fa -- <email>  # break-glass: turn a superadmin's 2FA off (lost phone + recovery codes)
 npm run docs:api            # regenerate ../docs/api.md from the route table (tests/apiDocs.test.js fails on drift)
 npm test                    # all;  one file: npm test -- tests/auth.test.js -t "locks the account"
 npm run test:coverage       # same + enforced coverage gates (CI runs this)
@@ -52,7 +53,7 @@ Demo logins after seeding: `owner|manager|cashier@demo.test` / `demo-password-12
 
 - **Tenant isolation is in the data layer** (`restoqr-backend/src/plugins/tenant.js` + `AsyncLocalStorage`): every model with `restaurantId` is auto-scoped and **fails closed** with no context. Models import mongoose from `src/config/mongoose.js`, never `'mongoose'`. `restaurantId` comes only from the verified token, never from body/URL. A record in another tenant is **404**, never 403. Cross-tenant work uses `runUnscoped()` / `runWithTenant()` (they execute returned Mongoose queries inside the context because queries are lazy). Every new tenant collection ships with a cross-tenant test.
 - **Never trust the client:** prices, totals, status, roles, `confirmedBy`/`receivedBy` are server-derived. Money is **integer paisa**. Orders/payments are idempotent (`clientOrderId`, `idempotencyKey`). Status changes use conditional updates; the server's status wins.
-- **Auth:** 15-min access JWT held in memory only; rotating httpOnly refresh cookie (10 s reuse grace); table JWT for customers. Never log or return hashes, tokens, PINs.
+- **Auth:** superadmin 2FA (TOTP) is enforced by default in production and needs `TOTP_ENCRYPTION_KEY` (`openssl rand -hex 32`); tests pin a fixed key. 15-min access JWT held in memory only; rotating httpOnly refresh cookie (10 s reuse grace); table JWT for customers. Never log or return hashes, tokens, PINs.
 - **Responses:** never send a Mongoose document to the client — map through `src/models/dto.js` (allowlists; `toPublicUser`, `toPublicRestaurant`, `toTenantRestaurant`). New response shapes get a new mapper + a no-secrets test.
 - **Mirrored files:** `models/enums.js`, `utils/money.js`, `utils/pricing.js` in the backend have byte-identical copies in `restoqr-frontend/src/lib/` (separate deploy roots; `tests/enums.test.js` fails on drift; frontend CI also triggers on them). Change both together; keep these files import-free. Money is integer paisa; totals only via `computeTotals` (half-up on basis points).
 - **Express 5:** `req.query` is read-only — use the in-repo `sanitize` middleware; do not add `express-mongo-sanitize`.

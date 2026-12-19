@@ -89,7 +89,10 @@ erDiagram
 | `approvalFailedAttempts` | Number | default 0 | ✔B — refund PIN (3 strikes) |
 | `approvalLockedUntil` | Date \| null | | ✔B — 5 min |
 | `mustChangePassword` | Boolean | default `false` | ✔B field (enforcement flow = P1-18) — set for onboarding/temp passwords |
-| `totpSecret` | String (encrypted) | `select:false`, superadmin only | PLAN (launch gate, NG-13) |
+| `totpSecret` | String (sealed) | `select:false`, superadmin only. AES-256-GCM `v1.<iv>.<tag>.<data>`, key `TOTP_ENCRYPTION_KEY` | ✔B (P1-22) |
+| `totpEnabled` | Boolean | default `false`; set by the first valid code | ✔B |
+| `totpLastStep` | Number | default -1, `select:false`; last accepted 30 s step, so a code is never accepted twice | ✔B |
+| `recoveryCodes` | [{hash, usedAt}] | `select:false`; 10 codes, SHA-256 of 64 random bits, each usable once | ✔B |
 
 **Indexes:** `{email:1}` unique+sparse ✔B · `{restaurantId:1, role:1}` ✔B · PLAN `{restaurantId:1, isActive:1}`.
 **Invariants:** PIN unique **within** a restaurant among active PIN users (service-level compare; not indexable because of salting) · an owner must always exist per restaurant (cannot deactivate/demote the last owner).

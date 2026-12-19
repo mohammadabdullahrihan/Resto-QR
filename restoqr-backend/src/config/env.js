@@ -31,6 +31,10 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
   // Unsigned-preset name configured in Cloudinary (jpg/png/webp, ≤ 5 MB, max 1600 px). Optional.
   CLOUDINARY_UPLOAD_PRESET: z.string().optional(),
+  // 64 hex chars (32 bytes). Encrypts the superadmin's TOTP seed at rest: `openssl rand -hex 32`.
+  TOTP_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'TOTP_ENCRYPTION_KEY must be 64 hex characters').optional(),
+  // Superadmin must have 2FA before doing anything. Defaults on in production, off elsewhere.
+  SUPERADMIN_2FA_REQUIRED: z.enum(['true', 'false']).optional(),
   SEED_SUPERADMIN_EMAIL: z.string().email().optional(),
   SEED_SUPERADMIN_PASSWORD: z.string().min(10).optional(),
 });
@@ -44,5 +48,12 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+export const env = {
+  ...parsed.data,
+  SUPERADMIN_2FA_REQUIRED: (parsed.data.SUPERADMIN_2FA_REQUIRED ?? (parsed.data.NODE_ENV === 'production' ? 'true' : 'false')) === 'true',
+};
+if (env.SUPERADMIN_2FA_REQUIRED && !env.TOTP_ENCRYPTION_KEY) {
+  console.error('Invalid environment configuration:\n  TOTP_ENCRYPTION_KEY: required when SUPERADMIN_2FA_REQUIRED is on (generate with `openssl rand -hex 32`)');
+  process.exit(1);
+}
 export const isProd = env.NODE_ENV === 'production';

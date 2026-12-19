@@ -168,7 +168,7 @@ RestoQR/
 12. **Secrets:** env vars only; `.env` never committed (`.gitignore` ✔); per-environment values; Cloudinary `api_secret`, JWT secrets, DB URI never logged or sent to the client; pino redaction list maintained (`logger.js`).
 13. **Logging:** no PII, tokens, PINs, passwords, full bodies. Log request id, route, status, latency, tenant id, user id.
 14. **Dependencies:** `npm audit --omit=dev` in CI must show 0 high/critical; lockfile committed; no postinstall scripts from unknown packages.
-15. **Super admin:** separate login screen route, IP logged, **2FA (TOTP) required before first paying customer** (task in Phase 4/launch).
+15. **Super admin:** separate login screen route, IP logged, **2FA (TOTP, RFC 6238 on `node:crypto`, no extra dependency) ✔B**. `SUPERADMIN_2FA_REQUIRED` defaults **on in production**: a superadmin without 2FA gets a limited session that can only enrol (`POST /auth/2fa/enroll` → seed + `otpauth://` URI, `POST /auth/2fa/activate` → first valid code switches it on and returns 10 recovery codes once). Once enrolled, `POST /auth/login` returns `{twoFactorRequired, challengeToken}` (5-min, no role, opens nothing) and `POST /auth/2fa/verify {challengeToken, code}` completes the sign-in with a 6-digit code (±1 step, never reused) or a recovery code. Wrong codes share the 5-strike account lock. Lost phone **and** codes: `npm run super:reset-2fa -- <email>` from the server (audited).
 16. **Customer privacy:** no name/phone collected in MVP (NG-09).
 17. **Payments (MVP):** record-keeping only; TrxID unique per restaurant (sparse unique index); never store card numbers (NG-16).
 18. **Backups:** daily automated; monthly restore drill documented in `docs/ops` (created at launch).
