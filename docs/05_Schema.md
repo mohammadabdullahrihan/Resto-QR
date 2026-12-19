@@ -195,7 +195,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `confirmedAt`, `confirmedBy` | Date, ObjectId→users | |
 | `rejectedAt`, `rejectedBy`, `rejectionReasonCode`, `rejectionNote` | | code ∈ `out_of_stock\|wrong_table\|duplicate\|kitchen_closed\|other` |
 | `cancelledAt`, `cancelledBy`, `cancelReasonCode` | | `cancelledBy` may be `null` for customer; code ∈ `customer_request\|kitchen_issue\|out_of_stock\|duplicate\|other` (required when a manager/owner cancels a confirmed/preparing order; optional for `placed` cancellations) |
-| `preparingAt`, `readyAt`, `servedAt`, `paidAt` | Date | |
+| `preparingAt`, `readyAt`, `servedAt`, `paidAt` | Date | Staff DTO also returns `paymentId` (string or null) so a refund can be raised from any device. |
 | `paymentId` | ObjectId→payments | set when paid |
 
 **`items[]` subdocument:** `_id`, `menuItemId` (ObjectId), `nameSnapshot` (String), `variantSnapshot` (`{name, priceDelta}` | null), `unitPrice` (int paisa = price + priceDelta at order time), `qty` (int 1–20), `note` (≤120), `lineTotal` (int = unitPrice×qty), `status` (`pending|preparing|ready`, KDS per-item).

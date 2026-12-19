@@ -302,3 +302,30 @@
   .animate-shimmer { animation: rq-shimmer 1s ease-in-out infinite alternate; }
   .animate-late { animation: rq-pulse-border 1.2s ease-in-out infinite; }
 }
+
+/* --- area utilities --- */
+
+/* admin catalog (A4 QR print sheet): a card is 90 mm tall so three rows fit one A4 page; the QR is 44 mm. */
+@utility qr-box { width: 44mm; height: 44mm; }
+@utility qr-card {
+  @media print { height: 90mm; }
+}
+/* When the QR sheet is on screen, printing drops the app chrome (staff header, admin nav) and forces black on white. */
+@media print {
+  body:has(.qr-sheet) header,
+  body:has(.qr-sheet) nav { display: none; }
+  .qr-sheet, .qr-sheet * { color: black !important; border-color: black !important; box-shadow: none !important; background: transparent !important; }
+}
+
+/* customer menu: scrolling to a category lands below the sticky header (48 px) and category chips (48 px). */
+@utility scroll-mt-chips { scroll-margin-top: 6rem; }
+
+/* cashier (X2 printable bill): receipt-width column; printing shows only the bill (staff header, nav, toasts and the rest of the screen drop out). */
+@utility w-receipt { max-width: 22rem; }
+@media print {
+  body:has([data-print-bill]) header,
+  body:has([data-print-bill]) nav,
+  body:has([data-print-bill]) .z-toast { display: none; }
+  section:has(> [data-print-bill]) > :not([data-print-bill]) { display: none; }
+  [data-print-bill] { color: black; background: white; }
+}

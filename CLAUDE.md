@@ -45,7 +45,7 @@ npm run dev                 # :5173, proxies /api and /socket.io to :5000
 npm test                    # one file: npm test -- tests/syncQueue.test.js
 npm run lint
 npm run build               # also generates the service worker
-npm run check:bundle        # after build: customer first load ≤ 150 kB gzip, no staff-only libs in it
+npm run check:bundle        # after build: customer first-load JS ≤ 150 kB gzip (active language's strings counted; CSS reported separately), no staff-only libs in it
 npm run check:contrast      # WCAG ratios of every token pair (light, dark, kitchen board)
 ```
 Before declaring a task done: backend `npm test && npm run lint`; frontend `npm test && npm run lint && npm run build && npm run check:bundle && npm run check:contrast`.

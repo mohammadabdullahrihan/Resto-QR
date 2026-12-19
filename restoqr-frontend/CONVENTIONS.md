@@ -17,6 +17,7 @@ Shared bits: `components/PageHeader`, `OfflineBadge`, `SocketStrip`, `LanguageTo
 
 ## i18n: every string through `t()`
 - One JSON file per area: `src/i18n/locales/bn/<area>.json` and `en/<area>.json` (`customer`, `waiter`, `kitchen`, `cashier`, `admin`, `super`, `auth`). **Own your file; never edit another area's.** Top-level key = area name (`customer.menu.title`). Shared words live in `common.json`/`errors.json`/`shell.json`: reuse, don't duplicate (a key defined in two files fails the test).
+- Strings are fetched lazily for the **active language only**: `main.jsx` waits for `i18nReady`, each area's routes are wrapped in `<Area name="...">` (`loadAreas`), and the language toggle calls `setLanguage()` (fetches the other language, then switches). Never call `i18n.changeLanguage` directly in app code; tests get both languages via `loadEverything()` in `tests/setup.js`.
 - bn is the source; en mirrors with identical keys, same `{{placeholders}}`, no empty values. Bangla tone: short polite imperative (`অর্ডার পাঠান`); cash is **ক্যাশ**, never "নগদ" (that is Nagad). Numbers/prices/times in Western digits (use `Money`, `lib/format.js`).
 - Plurals: `key_one` / `key_other` with `{{count}}`. No text literals in JSX or `aria-label/placeholder/title/alt/label` attributes.
 

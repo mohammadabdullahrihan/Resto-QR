@@ -1,3 +1,100 @@
 {
-  "super": {}
+  "super": {
+    "list": {
+      "title": "Restaurants",
+      "add": "New restaurant",
+      "tableLabel": "Restaurant list",
+      "emptyTitle": "No restaurants yet",
+      "emptyBody": "Add the first restaurant and its owner.",
+      "errorTitle": "Could not load the list",
+      "stale": "Could not fetch fresh data, showing the earlier list."
+    },
+    "col": {
+      "name": "Name",
+      "slug": "Code",
+      "plan": "Plan",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "plan": {
+      "free": "Free",
+      "qr_basic": "QR Basic",
+      "qr_kitchen": "QR Kitchen"
+    },
+    "status": {
+      "active": "Active",
+      "past_due": "Past due",
+      "suspended": "Suspended"
+    },
+    "action": {
+      "suspend": "Suspend",
+      "unsuspend": "Reactivate",
+      "open": "Details"
+    },
+    "suspend": {
+      "title": "Suspend this restaurant?",
+      "body": "All staff of {{name}} are signed out at once and customers cannot order.",
+      "confirm": "Suspend",
+      "done": "{{name}} suspended"
+    },
+    "unsuspend": {
+      "title": "Reactivate this restaurant?",
+      "body": "Staff of {{name}} can sign in again.",
+      "confirm": "Reactivate",
+      "done": "{{name}} is active again"
+    },
+    "create": {
+      "title": "New restaurant",
+      "restaurantSection": "Restaurant",
+      "ownerSection": "First owner",
+      "name": "Restaurant name",
+      "slug": "Restaurant code",
+      "slugHint": "Lowercase English letters, digits and hyphens, 3 to 60 characters. Staff use this code for PIN sign-in.",
+      "plan": "Plan",
+      "vat": "VAT (%)",
+      "service": "Service charge (%)",
+      "phone": "Phone",
+      "address": "Address",
+      "ownerName": "Owner name",
+      "ownerEmail": "Owner email",
+      "ownerHint": "The system creates a temporary password. The owner changes it at first sign-in.",
+      "submit": "Create restaurant",
+      "cancel": "Back to the list",
+      "slugInvalid": "Use 3 to 60 lowercase English letters, digits or hyphens",
+      "nameRequired": "Enter a name",
+      "emailInvalid": "Enter a valid email",
+      "percentInvalid": "Between 0 and 100, at most 2 decimal places",
+      "duplicate": "That code or email is already in use. Try another.",
+      "needsInternet": "Creating a restaurant needs an internet connection"
+    },
+    "created": {
+      "title": "Restaurant created",
+      "body": "{{name}} is live. The owner's sign-in details are below.",
+      "email": "Email",
+      "password": "Temporary password",
+      "warning": "This password is shown only now. Hand it to the owner securely; they change it at first sign-in.",
+      "copy": "Copy password",
+      "copied": "Copied",
+      "copyFailed": "Could not copy: write it down",
+      "another": "Add another",
+      "view": "View details"
+    },
+    "detail": {
+      "back": "Restaurant list",
+      "loadFailed": "Could not load the restaurant",
+      "notFoundTitle": "Restaurant not found",
+      "info": "Details",
+      "counts": "Counts",
+      "users": "Users",
+      "tables": "Tables",
+      "vat": "VAT",
+      "service": "Service charge",
+      "phone": "Phone",
+      "address": "Address",
+      "none": "Not provided",
+      "created": "Created",
+      "scope": "Orders and menu content are not visible here."
+    }
+  }
 }

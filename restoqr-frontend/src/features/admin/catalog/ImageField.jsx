@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ImagePlus, X } from 'lucide-react';
+import { Banner, Button } from '../../../components/ui/index.js';
+import { errorCode, errorMessage } from '../../../lib/errors.js';
+import { ACCEPT_ATTR, UploadError, uploadMenuImage } from './upload.js';
+import Thumb from './Thumb.jsx';
+
+/**
+ * Item photo: choose -> resize -> sign -> upload with progress (A2). `value` is the saved image object (or null);
+ * `onChange(image | null)` hands back the new one; `onBusyChange(true|false)` lets the form block Save mid-upload.
+ * When the server has no Cloudinary configured the picker is replaced by a note: the item can be saved without a photo.
+ */
+export default function ImageField({ value, onChange, onBusyChange, disabled = false }) {
+  const { t } = useTranslation();
+  const picker = useRef(null);
+  const controller = useRef(null);
+  const [phase, setPhase] = useState(null); // null | 'preparing' | 'uploading'
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [failedFile, setFailedFile] = useState(null); // kept so Retry does not ask for the file again
+
+  useEffect(() => () => controller.current?.abort(), []);
+
+  async function start(file) {
+    setFailedFile(null);
+    setError(null);
+    setProgress(0);
+    const ctl = new AbortController();
+    controller.current = ctl;
+    onBusyChange?.(true);
+    try {
+      onChange(await uploadMenuImage(file, { signal: ctl.signal, onPhase: setPhase, onProgress: setProgress }));
+    } catch (err) {
+      if (err instanceof UploadError) {
+        if (err.code !== 'ABORT') {
+          setError(t(`catalog.image.errors.${err.code}`));
+          if (err.code !== 'TYPE') setFailedFile(file);
+        }
+      } else if (errorCode(err) === 'UPLOADS_NOT_CONFIGURED') {
+        setUnavailable(true);
+      } else {
+        setError(errorMessage(t, err));
+        setFailedFile(file);
+      }
+    } finally {
+      controller.current = null;
+      setPhase(null);
+      onBusyChange?.(false);
+    }
+  }
+
+  function picked(e) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // choosing the same file again must fire change again
+    if (file) start(file);
+  }
+
+  const working = phase !== null;
+  const label = t('catalog.image.label');
+  return (
+    <div role="group" aria-label={label} className="space-y-3">
+      <p className="text-sm font-medium text-text">{label}</p>
+      {unavailable ? (
+        <Banner tone="warning">{t('errors.UPLOADS_NOT_CONFIGURED')}</Banner>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <Thumb image={value} size={480} alt={value ? t('catalog.image.previewAlt') : ''} className="aspect-4/3 w-full max-w-xs" />
+            <div className="flex flex-wrap gap-2">
+              <input ref={picker} type="file" accept={ACCEPT_ATTR} hidden data-testid="image-input" onChange={picked} />
+              <Button variant="secondary" disabled={disabled || working} onClick={() => picker.current?.click()}>
+                <ImagePlus aria-hidden="true" className="size-5" />
+                {value ? t('catalog.image.replace') : t('catalog.image.choose')}
+              </Button>
+              {value && !working && (
+                <Button variant="ghost" disabled={disabled} onClick={() => onChange(null)}>
+                  <X aria-hidden="true" className="size-5" />
+                  {t('catalog.image.remove')}
+                </Button>
+              )}
+              {working && (
+                <Button variant="ghost" onClick={() => controller.current?.abort()}>
+                  {t('common.cancel')}
+                </Button>
+              )}
+            </div>
+          </div>
+          <p className="text-sm text-text-2">{t('catalog.image.hint')}</p>
+        </>
+      )}
+
+      {working && (
+        <div role="status" className="space-y-1">
+          <p className="text-sm text-text">{phase === 'preparing' ? t('catalog.image.preparing') : t('catalog.image.uploading', { percent: progress })}</p>
+          <progress className="h-2 w-full accent-primary" max={100} value={phase === 'uploading' ? progress : undefined} aria-label={label} />
+        </div>
+      )}
+      {error && (
+        <Banner
+          tone="danger"
+          action={
+            failedFile && (
+              <Button variant="secondary" onClick={() => start(failedFile)}>
+                {t('common.retry')}
+              </Button>
+            )
+          }
+        >
+          {error}
+        </Banner>
+      )}
+    </div>
+  );
+}

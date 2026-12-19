@@ -1,3 +1,30 @@
 {
-  "kitchen": {}
+  "kitchen": {
+    "columns": {
+      "confirmed": "New",
+      "preparing": "Cooking",
+      "ready": "Ready"
+    },
+    "columnEmpty": "Nothing here",
+    "empty": "No orders",
+    "emptyBody": "Orders appear here once a waiter confirms them",
+    "ticket": "Order #{{orderNo}}",
+    "orderNo": "#{{orderNo}}",
+    "table": "Table {{label}}",
+    "tableNote": "Table note:",
+    "elapsed": "Waiting {{time}}",
+    "late": "Running late",
+    "start": "Start cooking",
+    "startAria": "Start cooking order #{{orderNo}}",
+    "ready": "Ready",
+    "readyAria": "Order #{{orderNo}} is ready",
+    "itemReady": "{{name}} is ready",
+    "itemDone": "{{name}} is done",
+    "startedToast": "Order #{{orderNo}} is cooking",
+    "readyToast": "Order #{{orderNo}} is ready",
+    "queued": "Waiting to sync",
+    "queuedToast": "Will be sent when the connection is back",
+    "wakeOn": "Screen stays awake",
+    "wakeOff": "Screen may turn off"
+  }
 }

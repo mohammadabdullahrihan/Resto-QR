@@ -6,9 +6,11 @@ import { logout } from '../lib/auth.js';
 import { appsFor } from '../lib/nav.js';
 import { useStaffSocket } from '../lib/staffSocket.js';
 import { useSyncTriggers } from '../lib/syncQueue.js';
+import { useEffect } from 'react';
 import { Button, cx, ThemeToggle } from './ui/index.js';
 import LanguageToggle from './LanguageToggle.jsx';
 import OfflineBadge from './OfflineBadge.jsx';
+import InstallAppButton from '../features/auth/InstallAppButton.jsx';
 import SocketStrip from './SocketStrip.jsx';
 
 export default function StaffLayout() {
@@ -17,6 +19,10 @@ export default function StaffLayout() {
   const navigate = useNavigate();
   useStaffSocket(); // live updates + backfill for every staff screen
   useSyncTriggers(); // outbox flush on online / foreground / timer (Dexie stays out of the customer bundle)
+  // Queued waiter orders/status changes must send even if the app reloads on another staff screen.
+  useEffect(() => {
+    import('../lib/waiterSenders.js').then((m) => m.registerWaiterSenders());
+  }, []);
 
   const apps = user ? appsFor(user.role) : [];
 
@@ -47,6 +53,7 @@ export default function StaffLayout() {
                 {user.name} · {t(`roles.${user.role}`)}
               </span>
             )}
+            <InstallAppButton />
             <ThemeToggle />
             <LanguageToggle />
             <Button

@@ -1,6 +1,6 @@
 import { User } from '../src/models/User.js';
 import { Restaurant } from '../src/models/Restaurant.js';
-import { toPublicUser, toPublicRestaurant, toTenantRestaurant } from '../src/models/dto.js';
+import { toPublicUser, toPublicRestaurant, toTenantRestaurant, toStaffOrder } from '../src/models/dto.js';
 
 // Anything matching this must never appear in an API response, at any depth.
 const FORBIDDEN_KEY = /hash|secret|token|totp|lock|failed|attempt|^password$|^pin$/i;
@@ -100,5 +100,14 @@ describe('restaurant DTOs', () => {
     const dto = toPublicRestaurant(r);
     expect(dto.ordersEnabled).toBe(false);
     expect(dto.logo).toBeNull();
+  });
+});
+
+describe('toStaffOrder paymentId', () => {
+  test('exposes the payment id as a plain string (and null when unpaid), never the whole payment', () => {
+    const base = { _id: '64b000000000000000000001', items: [], status: 'paid', total: 100 };
+    const paid = toStaffOrder({ ...base, paymentId: '64b000000000000000000002' });
+    expect(paid.paymentId).toBe('64b000000000000000000002');
+    expect(toStaffOrder(base).paymentId).toBeNull();
   });
 });

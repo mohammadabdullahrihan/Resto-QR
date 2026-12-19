@@ -1,3 +1,103 @@
 {
-  "cashier": {}
+  "cashier": {
+    "offlineBanner": "Billing needs an internet connection",
+    "list": {
+      "subtitle": "Tables with a bill to settle",
+      "search": "Find a table",
+      "empty": "No open tables",
+      "emptyBody": "Tables appear here once an order is confirmed",
+      "orders_one": "{{count}} order",
+      "orders_other": "{{count}} orders",
+      "age": "for {{minutes}} min",
+      "unknownTable": "Table"
+    },
+    "session": {
+      "open": "Open",
+      "billing": "Billing",
+      "closed": "Closed"
+    },
+    "bill": {
+      "title": "Bill — {{table}}",
+      "backToList": "Open tables",
+      "order": "Order #{{orderNo}}",
+      "select": "Take payment for order #{{orderNo}}",
+      "unserved": "Not served yet",
+      "notBilled": "Not in the bill",
+      "unservedWarning_one": "{{count}} order has not been served yet — payment can be taken once it is served",
+      "unservedWarning_other": "{{count}} orders have not been served yet — payment can be taken once they are served",
+      "nothingPayable": "There are no served orders to take payment for",
+      "closed": "This table session is closed",
+      "totals": "Bill totals",
+      "vat": "VAT ({{percent}}%)",
+      "service": "Service charge ({{percent}}%)",
+      "alreadyPaid": "Already paid",
+      "payable": "To collect now",
+      "print": "Print bill"
+    },
+    "methods": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "card": "Card"
+    },
+    "pay": {
+      "title": "Payment",
+      "method": "Payment method",
+      "tendered": "Cash received",
+      "tenderedLow": "Less than the bill",
+      "exact": "Exact amount",
+      "change": "Change to give",
+      "trx": "TrxID",
+      "trxHint": "8–12 letters or digits (capitals)",
+      "trxInvalid": "TrxID must be 8–12 letters or digits",
+      "trxUsed": "This TrxID has already been used",
+      "submit": "Take payment",
+      "success": "Payment taken",
+      "printReceipt": "Print bill",
+      "continue": "Continue",
+      "done": "Back to open tables"
+    },
+    "refund": {
+      "section": "Payments and refunds",
+      "paymentTitle": "Payment ({{method}})",
+      "refundedSoFar": "Refunded {{amount}}",
+      "ask": "Request refund",
+      "askFor": "Request a refund for order #{{orderNo}}",
+      "list": "Refund requests",
+      "title": "Refund request",
+      "amount": "Refund amount (taka)",
+      "max": "At most {{max}}",
+      "amountInvalid": "Enter 1 taka up to {{max}}",
+      "reason": "Reason",
+      "note": "Note (optional)",
+      "noteOther": "Note (required)",
+      "noteRequired": "Add a note when the reason is “Other”",
+      "submit": "Send request",
+      "requestedToast": "Refund request sent",
+      "approve": "Manager PIN",
+      "deny": "Deny",
+      "approveTitle": "Approve refund",
+      "denyTitle": "Deny refund",
+      "approvedToast": "Refund approved",
+      "deniedToast": "Refund denied",
+      "status": {
+        "requested": "Waiting for manager approval",
+        "approved": "Approved",
+        "denied": "Denied"
+      },
+      "reasons": {
+        "wrong_item": "Wrong item",
+        "quality_issue": "Food quality",
+        "long_wait": "Long wait",
+        "duplicate_charge": "Charged twice",
+        "customer_cancelled": "Customer cancelled",
+        "other": "Other"
+      }
+    },
+    "print": {
+      "table": "Table {{label}}",
+      "paidWith": "Payment",
+      "thanks": "Thank you, see you again"
+    }
+  }
 }

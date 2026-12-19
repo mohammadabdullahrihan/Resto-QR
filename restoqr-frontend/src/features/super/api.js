@@ -1,0 +1,43 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from '../../lib/api.js';
+
+// Platform (superadmin) endpoints. Query keys start with the area name: ['super', ...].
+const LIMIT = 50;
+
+export const superKeys = {
+  list: ['super', 'restaurants'],
+  one: (id) => ['super', 'restaurant', id],
+};
+
+/** Restaurants, newest first, cursor-paged: { items, nextCursor } per page. */
+export const useRestaurants = () =>
+  useInfiniteQuery({
+    queryKey: superKeys.list,
+    queryFn: ({ pageParam }) => api(`/super/restaurants?limit=${LIMIT}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
+    initialPageParam: null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+/** One restaurant with its user/table counts: { restaurant, counts }. */
+export const useRestaurant = (id) => useQuery({ queryKey: superKeys.one(id), queryFn: () => api(`/super/restaurants/${id}`) });
+
+/** Restaurant + first owner in one request. Resolves to { restaurant, owner, temporaryPassword }: the password exists only in this response. */
+export function useCreateRestaurant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api('/super/restaurants', { method: 'POST', body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: superKeys.list }),
+  });
+}
+
+/** Suspend or reactivate. The server answers with the updated restaurant. */
+export function useSetSuspended() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, suspended }) => api(`/super/restaurants/${id}/${suspended ? 'suspend' : 'unsuspend'}`, { method: 'PATCH' }),
+    onSuccess: ({ restaurant }) => {
+      qc.invalidateQueries({ queryKey: superKeys.list });
+      qc.invalidateQueries({ queryKey: superKeys.one(restaurant.id) });
+    },
+  });
+}

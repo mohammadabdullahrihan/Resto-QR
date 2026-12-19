@@ -46,5 +46,10 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
-  }
+  },
+  "sideEffects": [
+    "**/*.css",
+    "./src/i18n/index.js",
+    "./src/main.jsx"
+  ]
 }

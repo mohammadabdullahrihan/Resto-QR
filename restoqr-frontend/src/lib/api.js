@@ -56,11 +56,20 @@ export function refreshSession() {
   return refreshing;
 }
 
-/** Authenticated request. On 401 it refreshes once and retries; if that fails the user is signed out. */
+// Only these 401s mean "the access token is bad". A wrong approver PIN is also a 401 (INVALID_CREDENTIALS):
+// refreshing and resending would submit the PIN twice (two strikes toward its lock) and could sign the cashier out.
+const TOKEN_401 = new Set(['UNAUTHORIZED', 'TOKEN_INVALID']);
+async function isTokenProblem(res) {
+  const body = await res.clone().json().catch(() => null);
+  const code = body?.error?.code;
+  return !code || TOKEN_401.has(code);
+}
+
+/** Authenticated request. On a token 401 it refreshes once and retries; if that fails the user is signed out. */
 export async function api(path, options = {}) {
   const store = useAuthStore.getState();
   let res = await send(path, { ...options, token: store.accessToken });
-  if (res.status === 401 && store.accessToken) {
+  if (res.status === 401 && store.accessToken && (await isTokenProblem(res))) {
     try {
       const { accessToken } = await refreshSession();
       res = await send(path, { ...options, token: accessToken });

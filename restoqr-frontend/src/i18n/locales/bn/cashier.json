@@ -1,3 +1,103 @@
 {
-  "cashier": {}
+  "cashier": {
+    "offlineBanner": "বিলিং-এর জন্য ইন্টারনেট দরকার",
+    "list": {
+      "subtitle": "যে টেবিলের বিল বাকি",
+      "search": "টেবিল খুঁজুন",
+      "empty": "কোনো খোলা টেবিল নেই",
+      "emptyBody": "অর্ডার কনফার্ম হলে টেবিল এখানে আসবে",
+      "orders_one": "{{count}}টি অর্ডার",
+      "orders_other": "{{count}}টি অর্ডার",
+      "age": "{{minutes}} মিনিট ধরে",
+      "unknownTable": "টেবিল"
+    },
+    "session": {
+      "open": "খোলা",
+      "billing": "বিলিং",
+      "closed": "বন্ধ"
+    },
+    "bill": {
+      "title": "বিল — {{table}}",
+      "backToList": "টেবিলের তালিকা",
+      "order": "অর্ডার #{{orderNo}}",
+      "select": "অর্ডার #{{orderNo}} এর পেমেন্ট নিন",
+      "unserved": "এখনো পরিবেশিত হয়নি",
+      "notBilled": "বিলে ধরা হয়নি",
+      "unservedWarning_one": "{{count}}টি অর্ডার এখনো পরিবেশিত হয়নি — পরিবেশনের পর পেমেন্ট নেওয়া যাবে",
+      "unservedWarning_other": "{{count}}টি অর্ডার এখনো পরিবেশিত হয়নি — পরিবেশনের পর পেমেন্ট নেওয়া যাবে",
+      "nothingPayable": "পেমেন্ট নেওয়ার মতো পরিবেশিত অর্ডার নেই",
+      "closed": "টেবিলের সেশন বন্ধ হয়ে গেছে",
+      "totals": "বিলের হিসাব",
+      "vat": "ভ্যাট ({{percent}}%)",
+      "service": "সার্ভিস চার্জ ({{percent}}%)",
+      "alreadyPaid": "আগেই পরিশোধ হয়েছে",
+      "payable": "এখন নিতে হবে",
+      "print": "বিল প্রিন্ট"
+    },
+    "methods": {
+      "cash": "ক্যাশ",
+      "bkash": "বিকাশ",
+      "nagad": "নগদ (Nagad)",
+      "card": "কার্ড"
+    },
+    "pay": {
+      "title": "পেমেন্ট",
+      "method": "পেমেন্টের ধরন",
+      "tendered": "ক্যাশ নেওয়া হয়েছে",
+      "tenderedLow": "বিলের চেয়ে কম টাকা",
+      "exact": "ঠিক টাকা",
+      "change": "ফেরত দিন",
+      "trx": "TrxID",
+      "trxHint": "৮–১২টি অক্ষর বা সংখ্যা (ইংরেজি বড় হাতের)",
+      "trxInvalid": "TrxID ৮–১২টি ইংরেজি অক্ষর বা সংখ্যা হতে হবে",
+      "trxUsed": "এই TrxID আগেই ব্যবহার হয়েছে",
+      "submit": "পেমেন্ট নিন",
+      "success": "পেমেন্ট নেওয়া হয়েছে",
+      "printReceipt": "বিল প্রিন্ট",
+      "continue": "চালিয়ে যান",
+      "done": "টেবিলের তালিকায় ফিরুন"
+    },
+    "refund": {
+      "section": "পেমেন্ট ও রিফান্ড",
+      "paymentTitle": "পেমেন্ট ({{method}})",
+      "refundedSoFar": "ফেরত হয়েছে {{amount}}",
+      "ask": "রিফান্ড চাই",
+      "askFor": "অর্ডার #{{orderNo}} এর রিফান্ড চাই",
+      "list": "রিফান্ডের অনুরোধ",
+      "title": "রিফান্ডের অনুরোধ",
+      "amount": "রিফান্ডের পরিমাণ (টাকা)",
+      "max": "সর্বোচ্চ {{max}}",
+      "amountInvalid": "১ টাকা থেকে সর্বোচ্চ {{max}} এর মধ্যে দিন",
+      "reason": "কারণ",
+      "note": "নোট (ঐচ্ছিক)",
+      "noteOther": "নোট (আবশ্যক)",
+      "noteRequired": "কারণ ‘অন্যান্য’ হলে নোট লিখুন",
+      "submit": "অনুরোধ পাঠান",
+      "requestedToast": "রিফান্ডের অনুরোধ পাঠানো হয়েছে",
+      "approve": "ম্যানেজার পিন",
+      "deny": "বাতিল করুন",
+      "approveTitle": "রিফান্ড অনুমোদন",
+      "denyTitle": "রিফান্ড বাতিল",
+      "approvedToast": "রিফান্ড অনুমোদিত হয়েছে",
+      "deniedToast": "রিফান্ড বাতিল হয়েছে",
+      "status": {
+        "requested": "ম্যানেজারের অনুমোদনের অপেক্ষায়",
+        "approved": "অনুমোদিত",
+        "denied": "বাতিল"
+      },
+      "reasons": {
+        "wrong_item": "ভুল আইটেম",
+        "quality_issue": "খাবারের মান",
+        "long_wait": "অনেক দেরি",
+        "duplicate_charge": "দুইবার চার্জ",
+        "customer_cancelled": "কাস্টমার বাতিল করেছেন",
+        "other": "অন্যান্য"
+      }
+    },
+    "print": {
+      "table": "টেবিল {{label}}",
+      "paidWith": "পেমেন্ট",
+      "thanks": "ধন্যবাদ, আবার আসবেন"
+    }
+  }
 }

@@ -1,3 +1,30 @@
 {
-  "kitchen": {}
+  "kitchen": {
+    "columns": {
+      "confirmed": "নতুন",
+      "preparing": "রান্নায়",
+      "ready": "প্রস্তুত"
+    },
+    "columnEmpty": "এই কলামে কিছু নেই",
+    "empty": "কোনো অর্ডার নেই",
+    "emptyBody": "ওয়েটার কনফার্ম করলে অর্ডার এখানে আসবে",
+    "ticket": "অর্ডার #{{orderNo}}",
+    "orderNo": "#{{orderNo}}",
+    "table": "টেবিল {{label}}",
+    "tableNote": "টেবিলের নোট:",
+    "elapsed": "অপেক্ষার সময় {{time}}",
+    "late": "দেরি হচ্ছে",
+    "start": "রান্না শুরু",
+    "startAria": "অর্ডার #{{orderNo}} রান্না শুরু করুন",
+    "ready": "প্রস্তুত",
+    "readyAria": "অর্ডার #{{orderNo}} প্রস্তুত হয়েছে",
+    "itemReady": "{{name}} প্রস্তুত",
+    "itemDone": "{{name}} প্রস্তুত হয়েছে",
+    "startedToast": "অর্ডার #{{orderNo}} রান্নায় গেছে",
+    "readyToast": "অর্ডার #{{orderNo}} প্রস্তুত",
+    "queued": "সিঙ্কের অপেক্ষায়",
+    "queuedToast": "ইন্টারনেট ফিরলে পাঠানো হবে",
+    "wakeOn": "স্ক্রিন জেগে থাকবে",
+    "wakeOff": "স্ক্রিন বন্ধ হয়ে যেতে পারে"
+  }
 }

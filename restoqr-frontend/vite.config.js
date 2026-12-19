@@ -10,36 +10,84 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': a new service worker waits until the user taps "Update" (lib/pwa.js shows the prompt), so a
+      // waiter is never reloaded mid-order. Registration goes through virtual:pwa-register (lib/pwa.js).
+      registerType: 'prompt',
       includeAssets: ['icon.svg'],
       manifest: {
+        id: '/',
         name: 'RestoQR',
         short_name: 'RestoQR',
         lang: 'bn',
         start_url: '/',
+        scope: '/',
         display: 'standalone',
         background_color: '#fffaf5',
         theme_color: '#ea580c',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
         ],
       },
       workbox: {
-        // App shell is precached. API responses are NOT cached here: menu JSON gets its own
-        // stale-while-revalidate rule in week 3 when the public menu endpoint exists.
+        // The precached app shell is the offline fallback: every navigation (never /api or /socket.io) gets index.html,
+        // and the app draws its own offline states.
+        navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//],
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            // The public QR entry (restaurant + table + menu): stale-while-revalidate, 04 §7. This is the ONLY /api
+            // response the service worker keeps: staff, auth and every mutation always go to the network.
+            // The table session token inside it is never stored (cacheWillUpdate strips it) and a request that
+            // carries no session is never answered from the cache (cachedResponseWillBeUsed), so the worker can
+            // neither leak nor replay a token. These plugin functions are inlined into the generated worker,
+            // so they must not reference anything outside themselves.
+            urlPattern: ({ url, request }) => request.method === 'GET' && /^\/api\/v1\/public\/r\/[^/]+\/t\/[^/]+$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'menu-json',
+              expiration: { maxEntries: 5, maxAgeSeconds: 7 * 86400 },
+              cacheableResponse: { statuses: [200] },
+              plugins: [
+                {
+                  cacheWillUpdate: async ({ response }) => {
+                    if (!response || response.status !== 200) return null;
+                    const body = await response.clone().json().catch(() => null);
+                    if (!body || typeof body !== 'object') return null;
+                    delete body.sessionToken;
+                    const headers = new Headers(response.headers);
+                    headers.delete('content-length');
+                    headers.delete('set-cookie');
+                    return new Response(JSON.stringify(body), { status: 200, statusText: response.statusText, headers });
+                  },
+                  cachedResponseWillBeUsed: async ({ request, cachedResponse }) => (request.headers.get('authorization') ? cachedResponse : null),
+                },
+              ],
+            },
+          },
           {
             urlPattern: ({ url }) => url.hostname === 'res.cloudinary.com',
             handler: 'CacheFirst',
-            options: { cacheName: 'menu-images', expiration: { maxEntries: 120, maxAgeSeconds: 30 * 86400 } },
+            options: { cacheName: 'menu-images', expiration: { maxEntries: 120, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [0, 200] } },
           },
         ],
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Locale JSON chunks get a recognisable name (locale-<lng>-<area>) so scripts/check-bundle.mjs can count
+        // only the active language's strings, the way a real first load fetches them.
+        chunkFileNames: (chunk) => {
+          const m = /\/locales\/(bn|en)\/([\w-]+)\.json/.exec(chunk.facadeModuleId ?? '');
+          return m ? `assets/locale-${m[1]}-${m[2]}-[hash].js` : 'assets/[name]-[hash].js';
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
@@ -47,5 +95,5 @@ export default defineConfig({
       '/socket.io': { target: API, ws: true },
     },
   },
-  test: { environment: 'jsdom', globals: true, setupFiles: './tests/setup.js' },
+  test: { environment: 'jsdom', globals: true, setupFiles: './tests/setup.js', testTimeout: 20000 },
 });

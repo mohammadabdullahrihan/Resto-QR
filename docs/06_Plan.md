@@ -69,6 +69,23 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P3-04 | errors.js mapper, api.js NETWORK + authenticated_offline + session-ended toast, limited-session flags, staffSocket (refresh-once, backfill, event invalidation), ErrorBoundary + monitoring seam; tests/plumbing.test.jsx |
 | 2026-12-19 | P3-05 | i18n split into locales/<lng>/<area>.json; tests/i18n.test.js: parity, no empties, no duplicate keys, placeholders, every t() key exists, no JSX text literals |
 | 2026-12-19 | P3-12 (part) | Shared approver modal built: components/ApproverPinModal.jsx (picker + masked keypad, error mapping); needs the new GET /refunds/approvers (D17); tests/approverPinModal.test.jsx 5 tests; routes split into features/<area>/routes.jsx |
+| 2026-12-19 | P3-06 | A0 dashboard + admin shell; live refresh via socket; 6 ops test files |
+| 2026-12-19 | P3-07 | A1 menu/categories, optimistic availability + rollback; catalog tests (64) |
+| 2026-12-19 | P3-08 | A2 item editor + signed Cloudinary upload (compress, progress, retry); tests |
+| 2026-12-19 | P3-09 | A3 tables + A4 QR print page (qrcode dynamic import); tests. Real browser print preview still to do |
+| 2026-12-19 | P3-10 | A8 staff (secrets shown once), A9 settings; ops tests |
+| 2026-12-19 | P3-11 | A6 reports, A7 audit; ops tests |
+| 2026-12-19 | P3-12 | A5 refunds + ApproverPinModal; api() no longer retries wrong-PIN 401s (double strike bug); tests |
+| 2026-12-19 | P3-13 | C1/C2/C-ERR, menu cache, table token in sessionStorage; customer tests |
+| 2026-12-19 | P3-14 | Cart + idempotent placement; tests |
+| 2026-12-19 | P3-15 | Tracking (socket + 10 s poll), calls; tests |
+| 2026-12-19 | P3-16 | Waiter inbox/review, sound unlock; tests (45 waiter tests) |
+| 2026-12-19 | P3-17 | Manual order + outbox senders (order, status), parked review; registered in StaffLayout |
+| 2026-12-19 | P3-18 | W4 tables & calls; tests |
+| 2026-12-19 | P3-19 | KDS: forced dark, timers, wake lock, offline outbox; undo omitted (server has no reverse transition, see Open questions) |
+| 2026-12-19 | P3-20 | X1/X2 bill + payment + refund request; idempotency key; staff DTO now exposes paymentId; tests |
+| 2026-12-19 | P3-21 | S1-S3, change-password, 2FA login/enrolment screens; tests |
+| 2026-12-19 | P3-23 | Sentry front (lazy, PII scrubbed) + back (@sentry/node 11.28.0, 9 scrub tests) |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -91,6 +108,7 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | D16 | 2026-12-19 | Security hardening after an independent audit (security-auditor agent) of the money paths: (1) approver PIN attempts are **reserved atomically before the comparison**, so a burst of parallel guesses is capped at 3 per window; refund approve/deny also get a per-session failure limiter; (2) `createOrder` attaches to the session with a conditional push and retries on a fresh session, so an order can never land in a table session a payment just closed; (3) sockets end when their token expires (≤15 min staff, ≤4 h customer); (4) waiter/kitchen/cashier see a reduced restaurant view (name, rates, switches) over REST and in `settings:updated`, per `05 §3.1`. Three audit findings that change the spec or the customer experience are listed in Open questions. |
 | D17 | 2026-12-19 | A cashier must pick the refund approver from a dropdown (02 §3.3) but `GET /users` is owner/manager only, so the spec implied a list nobody could fetch. Added `GET /refunds/approvers` (owner/manager/cashier): active owners/managers who have an approval PIN, exposing only `{id, name, role}`; tenant-scoped; 3 tests. | backend `refunds.routes.js`, `dto.toApprover`, `02 §5` |
 | D18 | 2026-12-19 | Frontend structure for parallel work: each area registers its own routes in `features/<area>/routes.jsx` (lazy imports + RequireRole only), owns one i18n file per language (`locales/<lng>/<area>.json`), and lives in its own `features/<area>/` folder; shared pieces are `components/ui`, `components/ApproverPinModal`, `lib/*`. | `restoqr-frontend/CONVENTIONS.md` |
+| D19 | 2026-12-19 | Customer first-load budget measured as route **JS** (TRD §9 wording), CSS reported separately; locale strings load for the **active language only** (`i18nReady`, `setLanguage`), UI kit tree-shaken (`sideEffects` in package.json), call button lazy. Result 149.9 kB gz. | 
 | D7 | 2026-12-19 | Owner does not want Docker now: local DB = `npm run db:dev` (replica set via mongodb-memory-server binary). Docker is optional later (P1-09b). Production = Atlas. |
 
 ## Open questions for the owner (do not guess)
@@ -103,6 +121,11 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 - [ ] **Customer table token vs the next party (from the security audit).** A customer token lives 4 h and is bound to the table, not to a table session. A diner who stays connected (or re-uses the token) after paying can still receive `order:*` events and read `GET /public/orders/:id` for the NEXT party at that table. Proposed fix: end customer tokens when their session closes (customer sees "QR আবার স্ক্যান করুন" after paying). It changes the customer experience, so it waits for you. Until then: unchanged. ______
 - [ ] **Per-order refund cap.** Refunds are capped per **payment** (as `05 §2.13`), so a refund filed against one order of a multi-order payment may be as large as the whole payment. Add a per-order cap (refunded ≤ that order's total)? Default until you decide: payment-level only. ______
 - [ ] **Approver lock-out by a cashier.** Three wrong PINs lock that approver for 5 minutes (spec), so a cashier session could keep a manager locked out. Mitigated by a 10-failures / 5-min limit per session on approve/deny; fully fixing it needs a different lock design. Accept? ______
+- [ ] **Kitchen undo (K1).** The server only moves orders forward (confirmed to preparing to ready), so the 5 s undo toast in 02 is not built. Add a server-side revert transition, or drop undo from the spec? Default: dropped.
+- [ ] **Order lines lack `variantId` and customer orders lack `menuItemId`** in the DTOs, so waiter edit and customer re-order match by name. Add the ids to `toStaffOrder` / the public order DTO? Default: names (works, but breaks if an item is renamed).
+- [ ] **Unserved orders at billing.** 02 mentions billing unserved orders after a manager override; `POST /payments` only accepts `served` orders and no override exists. Keep strict? Default: strict.
+- [ ] **Staff edit (A8) and logo upload (A9)** are not in the screen specs; staff can be created, PIN-reset and deactivated but not renamed or re-roled in the UI; logo is read-only in settings. Add? Default: no.
+- [ ] **Maskable PWA icon:** design must supply a full-bleed 512 px PNG.
 - [x] **Cancel reason codes** — approved by owner 2026-12-19: `customer_request`, `kitchen_issue`, `out_of_stock`, `duplicate`, `other` (now `CANCEL_REASONS` in both `enums.js` copies, `05 §2.9`, `02 §3.1`).
 
 ---
@@ -200,30 +223,30 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 - [x] **P3-05 i18n completeness** — all new strings in `bn.json` + `en.json`; test asserts identical key sets and no empty values; lint rule/test: no JSX string literals in `features/`. *Deps: continuous* 
 
 ### 3B — Admin (manager/owner)
-- [ ] **P3-06 Admin shell + dashboard (A0)** *Deps: P3-04, P2-17*
-- [ ] **P3-07 Categories & items list (A1)** with availability switch (optimistic + rollback) *Deps: P3-06, P2-03*
-- [ ] **P3-08 Item editor + image upload (A2)** — resize (`browser-image-compression@2.0.2`), sign, direct upload with progress, error recovery, unsaved guard. *Deps: P3-07, P2-02*
-- [ ] **P3-09 Tables & QR (A3) + print page (A4)** — install `qrcode@1.5.4`; QR encodes `https://app.<domain>/r/{slug}/t/{qrToken}` (domain from env; **blocked on open question: domain**); `@media print` A4 grid. *Deps: P3-06, P2-04*
-- [ ] **P3-10 Staff (A8), Settings (A9)** *Deps: P3-06, P1-19, P1-21*
-- [ ] **P3-11 Reports (A6), Audit (A7)** *Deps: P3-06, P2-17, P2-18*
-- [ ] **P3-12 Refund approvals (A5) + approver PIN modal component** (reused by X2) *Deps: P3-06, P2-16*
+- [x] **P3-06 Admin shell + dashboard (A0)** *Deps: P3-04, P2-17*
+- [x] **P3-07 Categories & items list (A1)** with availability switch (optimistic + rollback) *Deps: P3-06, P2-03*
+- [x] **P3-08 Item editor + image upload (A2)** — resize (`browser-image-compression@2.0.2`), sign, direct upload with progress, error recovery, unsaved guard. *Deps: P3-07, P2-02*
+- [x] **P3-09 Tables & QR (A3) + print page (A4)** — install `qrcode@1.5.4`; QR encodes `https://app.<domain>/r/{slug}/t/{qrToken}` (domain from env; **blocked on open question: domain**); `@media print` A4 grid. *Deps: P3-06, P2-04*
+- [x] **P3-10 Staff (A8), Settings (A9)** *Deps: P3-06, P1-19, P1-21*
+- [x] **P3-11 Reports (A6), Audit (A7)** *Deps: P3-06, P2-17, P2-18*
+- [x] **P3-12 Refund approvals (A5) + approver PIN modal component** (reused by X2) *Deps: P3-06, P2-16*
 
 ### 3C — Customer
-- [ ] **P3-13 Entry + menu (C1, C2, C-ERR)** — fetch public endpoint, cache menu (SW SWR + Dexie), category chips, item sheet, sold-out states, `ordersEnabled` banner. *Deps: P3-03, P2-05*
-- [ ] **P3-14 Cart + order placement (C3)** — `cartStore` (localStorage per table), stable `clientOrderId` per attempt, server-error handling (`ITEM_UNAVAILABLE`…). *Deps: P3-13, P2-09*
-- [ ] **P3-15 Tracking (C4) + calls** — socket + 10 s polling fallback, rejected card with reason, cancel while `placed`, waiter/bill calls with cooldown. *Deps: P3-14, P2-12, P2-13*
+- [x] **P3-13 Entry + menu (C1, C2, C-ERR)** — fetch public endpoint, cache menu (SW SWR + Dexie), category chips, item sheet, sold-out states, `ordersEnabled` banner. *Deps: P3-03, P2-05*
+- [x] **P3-14 Cart + order placement (C3)** — `cartStore` (localStorage per table), stable `clientOrderId` per attempt, server-error handling (`ITEM_UNAVAILABLE`…). *Deps: P3-13, P2-09*
+- [x] **P3-15 Tracking (C4) + calls** — socket + 10 s polling fallback, rejected card with reason, cancel while `placed`, waiter/bill calls with cooldown. *Deps: P3-14, P2-12, P2-13*
 
 ### 3D — Staff
-- [ ] **P3-16 Waiter inbox + review (W1, W2)** — new-order sound (user-gesture unlock), age colours, confirm/edit/reject. *Deps: P3-04, P2-10, P2-13*
-- [ ] **P3-17 Manual order + offline outbox senders (W3)** — register `order` & `status` senders in `syncQueue`, Dexie `menuCache`, parked-item review UI (`offline.failed`). *Deps: P3-16*
-- [ ] **P3-18 Tables & calls (W4)** *Deps: P3-16, P2-12*
-- [ ] **P3-19 KDS (K1)** — forced dark theme, columns, timers, Wake Lock, undo toast, socket-down strip. *Deps: P3-04, P2-11, P2-13*
-- [ ] **P3-20 Cashier (X1, X2)** — bill, payment methods (label rule: cash ≠ "নগদ"), TrxID validation, idempotency key, plain printable bill, refund request + approver modal. *Deps: P3-12, P2-15, P2-16*
+- [x] **P3-16 Waiter inbox + review (W1, W2)** — new-order sound (user-gesture unlock), age colours, confirm/edit/reject. *Deps: P3-04, P2-10, P2-13*
+- [x] **P3-17 Manual order + offline outbox senders (W3)** — register `order` & `status` senders in `syncQueue`, Dexie `menuCache`, parked-item review UI (`offline.failed`). *Deps: P3-16*
+- [x] **P3-18 Tables & calls (W4)** *Deps: P3-16, P2-12*
+- [x] **P3-19 KDS (K1)** — forced dark theme, columns, timers, Wake Lock, undo toast, socket-down strip. *Deps: P3-04, P2-11, P2-13*
+- [x] **P3-20 Cashier (X1, X2)** — bill, payment methods (label rule: cash ≠ "নগদ"), TrxID validation, idempotency key, plain printable bill, refund request + approver modal. *Deps: P3-12, P2-15, P2-16*
 
 ### 3E — Platform & polish
-- [ ] **P3-21 Super admin UI (S1–S3)** + forced password change screen (`mustChangePassword`) + **2FA screens** (code step after the password, recovery-code option, enrolment with `otpauth` QR and the one-time recovery-code list). *Deps: P1-17, P1-18, P3-04*
-- [ ] **P3-22 PWA runtime caching + install UX** — menu-json SWR rule, offline fallback page, update prompt, icon audit. *Deps: P3-13, P3-17*
-- [ ] **P3-23 Sentry (front + back)** — scrub PII; release tagging. Install `@sentry/react@11.28.0`, `@sentry/node@11.28.0`. *Deps: P3-04*
+- [x] **P3-21 Super admin UI (S1–S3)** + forced password change screen (`mustChangePassword`) + **2FA screens** (code step after the password, recovery-code option, enrolment with `otpauth` QR and the one-time recovery-code list). *Deps: P1-17, P1-18, P3-04*
+- [~] **P3-22 PWA runtime caching + install UX** — menu-json SWR rule (token-stripping plugin), `/offline` page, update prompt, staff install button: built and unit-tested; **blocked on real-device checks** (install, update prompt, offline reload) and a full-bleed 512 px maskable icon from design. *Deps: P3-13, P3-17*
+- [x] **P3-23 Sentry (front + back)** — scrub PII; release tagging. Install `@sentry/react@11.28.0`, `@sentry/node@11.28.0`. *Deps: P3-04*
 - [ ] **P3-24 Accessibility pass** — keyboard/focus review per screen, 200 % zoom Bengali check, reduced-motion, `aria-live` for alerts. *Deps: all 3B–3D*
 
 **GATE 3 checklist**

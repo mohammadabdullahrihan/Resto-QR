@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollText } from 'lucide-react';
+import PageHeader from '../../../components/PageHeader.jsx';
+import { AUDIT_ACTIONS } from '../../../lib/enums.js';
+import { formatDateTime } from '../../../lib/format.js';
+import { Button, DataTable, EmptyState, Input, Money, Select, Sheet } from '../../../components/ui/index.js';
+import { itemsOf, useAudit, useUserDirectory } from './api.js';
+import { rangeProblem } from './helpers.js';
+import { LoadMore, QueryError } from './parts.jsx';
+
+const EMPTY_FILTERS = { action: '', actorId: '', from: '', to: '' };
+const json = (v) => JSON.stringify(v, null, 2);
+
+/** One-line description of what changed: the amount for money rows, else the names of the fields touched. */
+function Summary({ row }) {
+  const { t } = useTranslation();
+  const data = row.after ?? row.before;
+  if (!data || typeof data !== 'object') return <span className="text-text-3">{'\u2014'}</span>;
+  if (typeof data.amount === 'number' && data.amount >= 0) return <Money paisa={data.amount} />;
+  const keys = Object.keys(data);
+  return <span className="text-text-2">{keys.length ? keys.slice(0, 4).join(', ') : t('ops.audit.noChanges')}</span>;
+}
+
+function Details({ row, onClose }) {
+  const { t } = useTranslation();
+  const block = (title, value) => (
+    <section className="mb-4">
+      <h3 className="mb-1 text-base font-medium">{title}</h3>
+      {value == null ? (
+        <p className="text-text-2">{t('ops.audit.none')}</p>
+      ) : (
+        <pre dir="ltr" className="overflow-x-auto rounded-md bg-surface-2 p-3 text-caption text-text">
+          {json(value)}
+        </pre>
+      )}
+    </section>
+  );
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={t(`ops.audit.actions.${row.action}`, { defaultValue: row.action })}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          {t('common.close')}
+        </Button>
+      }
+    >
+      <p className="mb-4 text-sm text-text-2">
+        {formatDateTime(row.createdAt)} · {row.actorName ?? t('ops.audit.system')}
+        {row.actorRole ? ` (${t(`roles.${row.actorRole}`)})` : ''}
+        {row.ip ? ` · ${row.ip}` : ''}
+      </p>
+      {block(t('ops.audit.before'), row.before)}
+      {block(t('ops.audit.after'), row.after)}
+    </Sheet>
+  );
+}
+
+export default function AuditPage() {
+  const { t } = useTranslation();
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [open, setOpen] = useState(null);
+
+  const dated = filters.from || filters.to;
+  const problem = dated ? rangeProblem({ from: filters.from || filters.to, to: filters.to || filters.from }) : null;
+  const query = useAudit(filters, !problem);
+  const directory = useUserDirectory();
+  const rows = itemsOf(query);
+  const set = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }));
+  const filtered = Object.values(filters).some(Boolean);
+
+  const columns = [
+    { key: 'createdAt', header: t('ops.audit.col.time'), render: (r) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(r.createdAt)}</span> },
+    {
+      key: 'actor',
+      header: t('ops.audit.col.actor'),
+      render: (r) => (r.actorName ? `${r.actorName} (${t(`roles.${r.actorRole}`)})` : t('ops.audit.system')),
+    },
+    { key: 'action', header: t('ops.audit.col.action'), render: (r) => t(`ops.audit.actions.${r.action}`, { defaultValue: r.action }) },
+    { key: 'entity', header: t('ops.audit.col.entity'), render: (r) => (r.entity ? t(`ops.audit.entities.${r.entity}`, { defaultValue: r.entity }) : '\u2014') },
+    { key: 'summary', header: t('ops.audit.col.summary'), render: (r) => <Summary row={r} /> },
+    {
+      key: 'details',
+      header: t('ops.audit.col.details'),
+      render: (r) => (
+        <Button variant="ghost" onClick={() => setOpen(r)}>
+          {t('ops.audit.view')}
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <section>
+      <PageHeader title={t('ops.audit.title')} subtitle={t('ops.audit.subtitle')} />
+
+      <form className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label={t('ops.audit.filters')}>
+        <Select label={t('ops.audit.filter.action')} value={filters.action} onChange={set('action')}>
+          <option value="">{t('ops.audit.filter.all')}</option>
+          {AUDIT_ACTIONS.map((a) => (
+            <option key={a} value={a}>
+              {t(`ops.audit.actions.${a}`)}
+            </option>
+          ))}
+        </Select>
+        <Select label={t('ops.audit.filter.actor')} value={filters.actorId} onChange={set('actorId')}>
+          <option value="">{t('ops.audit.filter.everyone')}</option>
+          {(directory.data ?? []).map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name} · {t(`roles.${u.role}`)}
+            </option>
+          ))}
+        </Select>
+        <Input type="date" label={t('ops.audit.filter.from')} value={filters.from} onChange={set('from')} />
+        <Input
+          type="date"
+          label={t('ops.audit.filter.to')}
+          value={filters.to}
+          onChange={set('to')}
+          error={problem && problem !== 'incomplete' ? t(`ops.reports.problem.${problem}`) : undefined}
+        />
+        {filtered && (
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Button variant="secondary" onClick={() => setFilters(EMPTY_FILTERS)}>
+              {t('ops.audit.filter.clear')}
+            </Button>
+          </div>
+        )}
+      </form>
+
+      {query.isError && <QueryError className="mb-4" error={query.error} onRetry={() => query.refetch()} />}
+
+      {!query.isError || rows.length > 0 ? (
+        <DataTable
+          caption={t('ops.audit.title')}
+          columns={columns}
+          rows={rows}
+          loading={query.isPending && !problem}
+          empty={<EmptyState icon={ScrollText} title={filtered ? t('ops.audit.emptyFiltered') : t('ops.audit.empty')} />}
+        />
+      ) : null}
+      <LoadMore query={query} />
+
+      {open && <Details row={open} onClose={() => setOpen(null)} />}
+    </section>
+  );
+}

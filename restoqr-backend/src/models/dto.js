@@ -178,6 +178,7 @@ export function toStaffOrder(o) {
     readyAt: dateOrNull(o.readyAt),
     servedAt: dateOrNull(o.servedAt),
     paidAt: dateOrNull(o.paidAt),
+    paymentId: idOf(o.paymentId), // lets the cashier raise a refund from any device (the payment's own record stays server-side)
   };
 }
 

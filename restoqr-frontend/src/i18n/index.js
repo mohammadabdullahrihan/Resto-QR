@@ -5,58 +5,71 @@ import { initReactI18next } from 'react-i18next';
 // a single namespace, so a key like waiter.inbox.title works everywhere and areas never edit the same file.
 // tests/i18n.test.js enforces identical keys in bn and en and no key defined twice.
 //
-// Only the shared files below ship in the first bundle. An area's strings are fetched when its screens load
-// (components/Area.jsx → loadAreas), so a customer never downloads admin or kitchen text.
+// Nothing is bundled into the entry: the shared files (CORE) and each area's strings are fetched, for the ACTIVE
+// language only, before the screens that need them render (main.jsx awaits i18nReady; components/Area.jsx awaits
+// loadAreas). Switching language goes through setLanguage(), which fetches the other language first. So a customer
+// never downloads admin/kitchen text, nor the language they are not reading.
 const CORE = ['common', 'errors', 'shell'];
-const core = import.meta.glob('./locales/*/{common,errors,shell}.json', { eager: true, import: 'default' });
-const lazyBundles = import.meta.glob(['./locales/*/*.json', '!./locales/*/{common,errors,shell}.json'], { import: 'default' });
-
-function merge(into, from) {
-  for (const [k, v] of Object.entries(from)) {
-    if (v && typeof v === 'object' && !Array.isArray(v)) merge((into[k] ??= {}), v);
-    else into[k] = v;
-  }
-  return into;
-}
-
-const resources = { bn: { translation: {} }, en: { translation: {} } };
-for (const [path, json] of Object.entries(core)) merge(resources[path.split('/')[2]].translation, json);
-
-const loading = new Map();
-const loaded = new Set();
-/** True once every named area's strings are registered (core areas always are). Lets screens render without suspending. */
-export const areasLoaded = (...names) => names.every((n) => CORE.includes(n) || loaded.has(n));
-/** Fetch (once) and register the strings of one or more areas, both languages. Resolves when they are usable. */
-export function loadAreas(...names) {
-  return Promise.all(
-    names
-      .filter((n) => !CORE.includes(n))
-      .map((name) => {
-        if (!loading.has(name)) {
-          loading.set(
-            name,
-            Promise.all(
-              ['bn', 'en'].map(async (lng) => {
-                const load = lazyBundles[`./locales/${lng}/${name}.json`];
-                if (!load) throw new Error(`no locale file for area "${name}"`);
-                i18n.addResourceBundle(lng, 'translation', await load(), true, true);
-              }),
-            ).then(() => loaded.add(name)),
-          );
-        }
-        return loading.get(name);
-      }),
-  );
-}
+const bundles = import.meta.glob('./locales/*/*.json', { import: 'default' });
+const LANGS = ['bn', 'en'];
 
 const saved = localStorage.getItem('lang');
+const initial = saved === 'en' ? 'en' : 'bn'; // Bangla is the default
 
 i18n.use(initReactI18next).init({
-  resources,
-  lng: saved === 'en' ? 'en' : 'bn', // Bangla is the default
+  resources: {},
+  lng: initial,
   fallbackLng: 'bn',
+  partialBundledLanguages: true,
   interpolation: { escapeValue: false }, // React already escapes
 });
+
+const activeLangs = new Set([initial]); // languages whose strings are (being) kept loaded
+const wantedAreas = new Set(CORE); // every area requested so far (so a language switch can catch up)
+const requests = new Map(); // `${area}:${lng}` → promise
+const done = new Set();
+
+function fetchBundle(area, lng) {
+  const key = `${area}:${lng}`;
+  if (!requests.has(key)) {
+    const load = bundles[`./locales/${lng}/${area}.json`];
+    if (!load) throw new Error(`no locale file for area "${area}" (${lng})`);
+    requests.set(
+      key,
+      load().then((json) => {
+        i18n.addResourceBundle(lng, 'translation', json, true, true);
+        done.add(key);
+      }),
+    );
+  }
+  return requests.get(key);
+}
+
+/** True once every named area is usable in every active language (core areas included). Lets screens skip Suspense. */
+export const areasLoaded = (...names) => names.every((n) => [...activeLangs].every((l) => done.has(`${n}:${l}`)));
+
+/** Fetch (once) and register the strings of one or more areas for the active language(s). */
+export function loadAreas(...names) {
+  names.forEach((n) => wantedAreas.add(n));
+  return Promise.all(names.flatMap((n) => [...activeLangs].map((l) => fetchBundle(n, l))));
+}
+
+/** Resolves when the shared strings of the active language are registered; main.jsx waits for it before rendering. */
+export const i18nReady = loadAreas(...CORE);
+
+/** Switch language: fetch everything already requested for it first, so the screen never flashes raw keys. */
+export async function setLanguage(lng) {
+  activeLangs.add(lng);
+  await Promise.all([...wantedAreas].map((n) => fetchBundle(n, lng)));
+  await i18n.changeLanguage(lng);
+}
+
+/** Tests: register every area in every language, synchronously usable afterwards. */
+export async function loadEverything() {
+  LANGS.forEach((l) => activeLangs.add(l));
+  const names = new Set(Object.keys(bundles).map((p) => p.split('/').pop().replace('.json', '')));
+  await loadAreas(...names);
+}
 
 i18n.on('languageChanged', (lng) => {
   localStorage.setItem('lang', lng);

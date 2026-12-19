@@ -13,7 +13,10 @@ const STAFF_ONLY = [/socket\.io/i, /\bDexie\b/, /indexedDB\.open/];
 // A customer's first screen = index.html's entry + everything the customer route chunks import
 // STATICALLY (dynamic import() is deferred: socket.io for live tracking, the item sheet, … load later and
 // are not counted). Customer route chunks are the files named Customer*.js (keep that naming).
-const CUSTOMER_CHUNK = /^(Customer|customer)[\w-]*\.js$/;
+const CUSTOMER_CHUNK = /^Customer[\w-]*\.js$/;
+// Strings are fetched for the ACTIVE language only (src/i18n/index.js): count the heavier language's shared files
+// plus the customer area, i.e. the worst case a customer can have.
+const LOCALE_AREAS = ['common', 'errors', 'shell', 'customer'];
 const assetsDir = path.join(DIST, 'assets');
 const staticImports = (file) => {
   const code = fs.readFileSync(path.join(assetsDir, file), 'utf8');
@@ -40,18 +43,25 @@ if (!urls.length) {
 const entryJs = urls.filter((u) => u.endsWith('.js')).map((u) => path.basename(u));
 const customerRoots = fs.readdirSync(assetsDir).filter((f) => CUSTOMER_CHUNK.test(f));
 const jsFiles = closure([...entryJs, ...customerRoots]);
+const localeSets = ['bn', 'en'].map((lng) => LOCALE_AREAS.map((a) => fs.readdirSync(assetsDir).find((f) => f.startsWith(`locale-${lng}-${a}-`))).filter(Boolean));
+const gz = (f) => zlib.gzipSync(fs.readFileSync(path.join(assetsDir, f))).length;
+const worstLocales = localeSets.sort((a, b) => b.reduce((n, f) => n + gz(f), 0) - a.reduce((n, f) => n + gz(f), 0))[0];
+worstLocales.forEach((f) => jsFiles.add(f));
 const all = [...new Set([...urls.filter((u) => u.endsWith('.css')), ...[...jsFiles].map((f) => `/assets/${f}`)])];
 
 let total = 0;
+let cssTotal = 0;
 const leaks = [];
 for (const u of all) {
   const buf = fs.readFileSync(path.join(DIST, u));
-  const gz = zlib.gzipSync(buf).length;
-  total += gz;
-  console.log(`${(gz / 1024).toFixed(1).padStart(7)} kB gzip  ${u}`);
+  const size = zlib.gzipSync(buf).length;
+  if (u.endsWith('.css')) cssTotal += size;
+  else total += size; // the budget (docs/04 §9) is for route JS; CSS is reported next to it
+  console.log(`${(size / 1024).toFixed(1).padStart(7)} kB gzip  ${u}`);
   if (u.endsWith('.js')) for (const re of STAFF_ONLY) if (re.test(buf.toString('utf8'))) leaks.push(`${u} contains ${re}`);
 }
-console.log(`${(total / 1024).toFixed(1).padStart(7)} kB gzip  TOTAL customer first load (budget ${BUDGET_KB} kB)`);
+console.log(`${(cssTotal / 1024).toFixed(1).padStart(7)} kB gzip  CSS (not part of the JS budget)`);
+console.log(`${(total / 1024).toFixed(1).padStart(7)} kB gzip  TOTAL customer first-load JS (budget ${BUDGET_KB} kB)`);
 
 const lazy = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js') && !jsFiles.has(f));
 console.log(`${lazy.length} lazy chunks (staff, admin, live tracking, … load on demand)`);

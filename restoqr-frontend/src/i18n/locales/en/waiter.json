@@ -1,3 +1,108 @@
 {
-  "waiter": {}
+  "waiter": {
+    "nav": { "label": "Waiter menu", "inbox": "Inbox", "tables": "Tables", "newOrder": "New order" },
+    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device" },
+    "alerts": {
+      "newOrder": "New order — table {{table}}",
+      "waiterCall": "Table {{table}} is calling the waiter",
+      "billCall": "Table {{table}} wants the bill"
+    },
+    "age": { "warn": "Waiting", "late": "Very late" },
+    "inbox": {
+      "title": "Order inbox",
+      "tabs": { "new": "New", "ongoing": "In progress", "calls": "Calls" },
+      "emptyNew": "No new orders",
+      "emptyOngoing": "No orders in progress",
+      "newOrder": "New order",
+      "offline": "Offline — the list is not updating. Confirm and reject need the internet."
+    },
+    "order": {
+      "table": "Table {{label}}",
+      "no": "#{{no}}",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "source": { "qr": "QR", "waiter": "Waiter", "marketplace": "Marketplace" }
+    },
+    "actions": {
+      "serve": "Mark served",
+      "served": "Order #{{no}} served",
+      "serveQueued": "Order #{{no}} waiting to sync"
+    },
+    "calls": {
+      "title": "Calls",
+      "empty": "No calls",
+      "handled": "I handled it",
+      "type": { "waiter": "Calling the waiter", "bill": "Wants the bill" }
+    },
+    "review": {
+      "lines": "Order items",
+      "note": "Note",
+      "noteShown": "Note: {{note}}",
+      "qty": "{{qty}}×",
+      "qtyOf": "{{name}} — quantity",
+      "addItem": "Add item",
+      "added": "{{name}} added",
+      "done": "Done",
+      "removed": "{{name}} removed",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "confirmed": "Order #{{no}} confirmed",
+      "rejected": "Order #{{no}} rejected",
+      "estimate": "Estimate — the server sets the final price.",
+      "editLocked": "This order cannot be edited. You can still confirm or reject it.",
+      "soldOut": "Not available now",
+      "soldOutLines": "Remove the marked items, then confirm again.",
+      "tableNote": "Table note:",
+      "placedAt": "Placed at {{time}}"
+    },
+    "reject": {
+      "title": "Reject order",
+      "reason": "Reason",
+      "note": "Note",
+      "submit": "Reject",
+      "reasons": {
+        "out_of_stock": "Item sold out",
+        "wrong_table": "Wrong table",
+        "duplicate": "Same order sent twice",
+        "kitchen_closed": "Kitchen closed",
+        "other": "Other reason"
+      }
+    },
+    "menu": { "all": "All", "categories": "Categories", "searchPlaceholder": "Item name", "soldOut": "Sold out" },
+    "manual": {
+      "title": "New order",
+      "pickTable": "Pick a table",
+      "pickItems": "Pick items",
+      "cart": "Order",
+      "cartEmpty": "No items yet",
+      "tableNote": "Table note",
+      "send": "Send",
+      "needs": "Pick a table and at least one item",
+      "sent": "Order sent",
+      "queued": "Order waiting to sync",
+      "noTables": "No tables — ask the manager",
+      "noCache": "Menu not cached — open it once while online",
+      "cached": "Showing the offline menu — prices may have changed."
+    },
+    "queue": {
+      "title": "Work that did not sync",
+      "waiting": "Waiting to sync",
+      "failedHint_one": "1 item could not be sent",
+      "failedHint_other": "{{count}} items could not be sent",
+      "orderRow": "{{table}} — new order, {{count}} items",
+      "serveRow": "{{table}} — order #{{no}} served",
+      "line": "{{qty}} × {{name}}",
+      "lineVariant": "{{qty}} × {{name}} ({{variant}})",
+      "discardWarn": "If you discard it, this will never be sent."
+    },
+    "tables": {
+      "title": "Tables",
+      "legend": "Table status",
+      "noSection": "Other",
+      "noOrders": "No orders at this table right now",
+      "orders_one": "1 order",
+      "orders_other": "{{count}} orders",
+      "state": { "free": "Free", "occupied": "Has orders", "call": "Calling waiter", "bill": "Bill requested" }
+    }
+  }
 }

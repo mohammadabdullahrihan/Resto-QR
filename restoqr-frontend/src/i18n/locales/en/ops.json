@@ -1,3 +1,292 @@
 {
-  "ops": {}
+  "ops": {
+    "on": "On",
+    "off": "Off",
+    "age": {
+      "now": "just now",
+      "minutes_one": "{{count}} minute ago",
+      "minutes_other": "{{count}} minutes ago",
+      "hours_one": "{{count}} hour ago",
+      "hours_other": "{{count}} hours ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "subtitle": "Today: {{date}}",
+      "pendingConfirm": "Orders waiting for confirmation",
+      "pendingRefunds": "Refunds waiting for approval",
+      "openTables": "Open tables",
+      "orders": "Orders today",
+      "revenue": "Sales today",
+      "net": "Sales after refunds",
+      "refundsToday": "Refunds today: {{count}}, total",
+      "byStatus": "Orders by status",
+      "statusUnavailable": "Order statuses cannot be shown right now",
+      "noOrdersToday": "No orders yet today",
+      "quickLinks": "Quick links"
+    },
+    "refunds": {
+      "title": "Refund approvals",
+      "subtitle": "Approve refunds that cashiers asked for, with a manager or owner PIN",
+      "tab": {
+        "requested": "Pending",
+        "approved": "Approved",
+        "denied": "Denied"
+      },
+      "empty": {
+        "requested": "No refund requests waiting",
+        "approved": "No approved refunds yet",
+        "denied": "No denied refunds"
+      },
+      "state": {
+        "requested": "Waiting for approval",
+        "approved": "Approved",
+        "denied": "Denied"
+      },
+      "order": "Order #{{no}}",
+      "orderUnknown": "Order",
+      "reasons": {
+        "wrong_item": "Wrong item",
+        "quality_issue": "Quality problem",
+        "long_wait": "Waited too long",
+        "duplicate_charge": "Charged twice",
+        "customer_cancelled": "Customer cancelled",
+        "other": "Other reason"
+      },
+      "requestedBy": "Asked by {{name}}",
+      "decidedBy": "Decided by {{name}}",
+      "unknownStaff": "Staff member",
+      "approve": "Approve",
+      "deny": "Deny",
+      "approveTitle": "Approve refund",
+      "denyTitle": "Deny refund",
+      "approvedToast": "Refund approved",
+      "deniedToast": "Refund denied"
+    },
+    "reports": {
+      "title": "Sales report",
+      "period": "{{from}} to {{to}}",
+      "range": {
+        "label": "Period",
+        "today": "Today",
+        "days7": "7 days",
+        "days30": "30 days",
+        "custom": "Custom"
+      },
+      "from": "From",
+      "to": "To",
+      "problem": {
+        "order": "The end day cannot be before the start day",
+        "long": "You can pick at most 366 days"
+      },
+      "pickRange": "Pick a start and an end day",
+      "empty": "No sales in this period",
+      "cards": {
+        "orders": "Paid orders",
+        "gross": "Gross sales",
+        "vat": "VAT",
+        "serviceCharge": "Service charge",
+        "refunds": "Refunds",
+        "net": "Net"
+      },
+      "refundCount_one": "{{count}} refund",
+      "refundCount_other": "{{count}} refunds",
+      "byDay": {
+        "title": "By day",
+        "date": "Day",
+        "orders": "Orders",
+        "gross": "Sales",
+        "refunds": "Refunds",
+        "net": "Net"
+      },
+      "top": {
+        "title": "Best sellers",
+        "name": "Item",
+        "qty": "Units",
+        "revenue": "Sales (before VAT)",
+        "empty": "No items sold in this period"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "subtitle": "Who changed what, newest first",
+      "filters": "Filters",
+      "filter": {
+        "action": "Action",
+        "all": "All actions",
+        "actor": "Done by",
+        "everyone": "Everyone",
+        "from": "From",
+        "to": "To",
+        "clear": "Clear filters"
+      },
+      "col": {
+        "time": "Time",
+        "actor": "Who",
+        "action": "Action",
+        "entity": "What",
+        "summary": "Summary",
+        "details": "Details"
+      },
+      "system": "System",
+      "view": "View",
+      "noChanges": "No details",
+      "none": "Nothing recorded",
+      "before": "Before",
+      "after": "After",
+      "empty": "No log entries yet",
+      "emptyFiltered": "No entries match these filters",
+      "actions": {
+        "restaurant": {
+          "create": "Restaurant created",
+          "suspend": "Restaurant suspended",
+          "unsuspend": "Restaurant unsuspended",
+          "update": "Restaurant edited"
+        },
+        "user": {
+          "create": "Staff added",
+          "update": "Staff edited",
+          "deactivate": "Staff deactivated",
+          "pin_reset": "PIN reset"
+        },
+        "menu": {
+          "item": {
+            "create": "Item added",
+            "update": "Item edited",
+            "delete": "Item deleted",
+            "price_change": "Price changed"
+          },
+          "category": {
+            "create": "Category added",
+            "update": "Category edited",
+            "delete": "Category deleted"
+          }
+        },
+        "table": {
+          "create": "Table added",
+          "update": "Table edited",
+          "qr_rotate": "QR renewed"
+        },
+        "order": {
+          "edit": "Order edited",
+          "reject": "Order rejected",
+          "cancel": "Order cancelled"
+        },
+        "payment": {
+          "create": "Payment taken"
+        },
+        "refund": {
+          "request": "Refund requested",
+          "approve": "Refund approved",
+          "deny": "Refund denied"
+        },
+        "settings": {
+          "update": "Settings changed"
+        },
+        "auth": {
+          "pin_locked": "PIN locked",
+          "password_change": "Password changed",
+          "2fa_enable": "Two-factor turned on",
+          "2fa_recovery_used": "Recovery code used",
+          "2fa_reset": "Two-factor reset"
+        }
+      },
+      "entities": {
+        "category": "Category",
+        "table": "Table",
+        "user": "Staff",
+        "menuItem": "Menu item",
+        "order": "Order",
+        "payment": "Payment",
+        "refund": "Refund",
+        "restaurant": "Restaurant"
+      }
+    },
+    "staff": {
+      "title": "Staff",
+      "add": "Add staff",
+      "addTitle": "New staff member",
+      "create": "Add",
+      "col": {
+        "name": "Name",
+        "role": "Role",
+        "status": "Status",
+        "pin": "PIN",
+        "lastLogin": "Last sign-in",
+        "actions": "Actions"
+      },
+      "email": "Email",
+      "active": "Active",
+      "inactive": "Inactive",
+      "allRoles": "All roles",
+      "allStatuses": "All statuses",
+      "pinSet": "Set",
+      "pinNotSet": "Not set",
+      "never": "Never",
+      "resetPin": "Reset PIN",
+      "setApprovalPin": "Set approval PIN",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "empty": "No staff match this filter",
+      "required": "This is required",
+      "emailInvalid": "Enter a valid email",
+      "emailTaken": "This email is already registered",
+      "pinInvalid": "The PIN must be 4 to 6 digits",
+      "pinLabel": "Sign-in PIN",
+      "pinHint": "4 to 6 digits. Tell the PIN to the staff member",
+      "approvalPin": "Refund approval PIN",
+      "approvalPinOptional": "Refund approval PIN (optional)",
+      "approvalPinHint": "4 to 6 digits. It cannot be viewed after saving",
+      "generate": "Generate",
+      "emailRoleHint": "Signs in with email; a temporary password is shown once",
+      "pinRoleHint": "Signs in with a PIN",
+      "resetTitle": "Reset PIN for {{name}}",
+      "setApprovalTitle": "Approval PIN for {{name}}",
+      "createdToast": "{{name}} was added",
+      "approvalPinSet": "Approval PIN saved",
+      "deactivatedToast": "{{name}} was deactivated",
+      "reactivatedToast": "{{name}} is active again",
+      "deactivateTitle": "Deactivate {{name}}?",
+      "deactivateBody": "They will not be able to sign in. You can reactivate them later.",
+      "deactivateSelf": "This is your own account. If you deactivate it you will not be able to sign in.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Could not copy, write it down",
+      "secret": {
+        "passwordTitle": "Temporary password",
+        "pinTitle": "Sign-in PIN",
+        "once": "This is shown only once, now. Write it down or tell the staff member before you close this.",
+        "password": "Password",
+        "pin": "PIN",
+        "done": "I have noted it",
+        "mustChange": "They must change the password at first sign-in."
+      }
+    },
+    "settings": {
+      "title": "Restaurant settings",
+      "subtitle": "Every change is recorded in the audit log",
+      "profile": "Restaurant profile",
+      "name": "Restaurant name",
+      "phone": "Phone",
+      "address": "Address",
+      "logoAlt": "Restaurant logo",
+      "rates": "VAT and service charge",
+      "vat": "VAT (%)",
+      "serviceCharge": "Service charge (%)",
+      "percentHint": "0 to 100, at most 2 decimals",
+      "percentInvalid": "Enter a percentage from 0 to 100",
+      "nameRequired": "Enter a name",
+      "preview": "Example: a bill of",
+      "ratesNote": "The new rates apply to later orders only. Existing orders keep their totals.",
+      "ordering": "Taking orders",
+      "ordersEnabled": "Accept orders from QR",
+      "ordersEnabledOn": "Customers can send orders",
+      "ordersEnabledOff": "Customers cannot send orders right now",
+      "requireWaiterConfirm": "Waiter must confirm orders",
+      "requireWaiterConfirmHint": "When on, an order reaches the kitchen only after a waiter confirms it",
+      "nothingChanged": "Nothing changed",
+      "saved": "Settings saved"
+    }
+  }
 }

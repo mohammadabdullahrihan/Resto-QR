@@ -35,6 +35,9 @@ const schema = z.object({
   TOTP_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'TOTP_ENCRYPTION_KEY must be 64 hex characters').optional(),
   // Superadmin must have 2FA before doing anything. Defaults on in production, off elsewhere.
   SUPERADMIN_2FA_REQUIRED: z.enum(['true', 'false']).optional(),
+  // Error reporting (04 §3). Unset = Sentry is a no-op. The release tag comes from the deploy (git sha / version).
+  SENTRY_DSN: z.string().url().optional(),
+  SENTRY_RELEASE: z.string().max(200).optional(),
   SEED_SUPERADMIN_EMAIL: z.string().email().optional(),
   SEED_SUPERADMIN_PASSWORD: z.string().min(10).optional(),
 });

@@ -253,3 +253,20 @@ describe('staff socket', () => {
     expect(fake.connect).not.toHaveBeenCalled();
   });
 });
+
+describe('api(): which 401s refresh the session', () => {
+  test('a wrong approver PIN (401 INVALID_CREDENTIALS) is not retried and does not end the session', async () => {
+    const { api } = await import('../src/lib/api.js');
+    const { useAuthStore } = await import('../src/stores/authStore.js');
+    useAuthStore.setState({ status: 'authenticated', accessToken: 'tok' });
+    const calls = [];
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      calls.push(String(url));
+      return new Response(JSON.stringify({ error: { code: 'INVALID_CREDENTIALS', message: 'x' } }), { status: 401 });
+    }));
+    await expect(api('/refunds/r1/approve', { method: 'PATCH', body: {} })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(calls).toHaveLength(1); // one attempt only: no refresh, no resend
+    expect(useAuthStore.getState().status).toBe('authenticated');
+    vi.unstubAllGlobals();
+  });
+});

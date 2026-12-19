@@ -1,0 +1,267 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, Check, Circle, SearchX, WifiOff } from 'lucide-react';
+import { Banner, Button, Card, ConfirmDialog, EmptyState, Money, SkeletonList, StatusChip, buttonClass, toast } from '../../components/ui/index.js';
+import { errorCode, errorMessage } from '../../lib/errors.js';
+import { formatTime } from '../../lib/format.js';
+import { useCartStore } from '../../stores/cartStore.js';
+import { useCancelOrder, useOrder } from './api.js';
+import CallButton from './CallButton.jsx';
+import { useCustomer } from './context.js';
+import { getSessionToken } from './session.js';
+
+const FLOW = ['placed', 'confirmed', 'preparing', 'ready', 'served'];
+const AT = { placed: 'placedAt', confirmed: 'confirmedAt', preparing: 'preparingAt', ready: 'readyAt', served: 'servedAt' };
+const REASONS = ['out_of_stock', 'wrong_table', 'duplicate', 'kitchen_closed', 'other'];
+
+/** Live link to this table's room (socket.io is a separate chunk, loaded only here). 'connecting' | 'live' | 'down'. */
+function useLiveState(slug, qrToken, orderId) {
+  const qc = useQueryClient();
+  const [state, setState] = useState('connecting');
+  useEffect(() => {
+    let cancelled = false;
+    let close;
+    const token = getSessionToken(slug, qrToken);
+    if (!token) return undefined;
+    import('./liveOrder.js')
+      .then((m) => {
+        if (cancelled) return;
+        close = m.connectTable(token, {
+          onState: (s) => !cancelled && setState(s),
+          onEvent: (p) => (!p || p.id === orderId) && qc.invalidateQueries({ queryKey: ['orders', 'public', orderId] }),
+        });
+      })
+      .catch(() => !cancelled && setState('down'));
+    return () => {
+      cancelled = true;
+      close?.();
+    };
+  }, [slug, qrToken, orderId, qc]);
+  return state;
+}
+
+function Timeline({ order }) {
+  const { t } = useTranslation();
+  const reached = FLOW.indexOf(order.status === 'paid' ? 'served' : order.status);
+  return (
+    <ol className="space-y-2" aria-label={t('customer.order.progress')}>
+      {FLOW.map((step, i) => {
+        const done = i <= reached;
+        const at = order[AT[step]];
+        return (
+          <li key={step} aria-current={i === reached ? 'step' : undefined} className={`flex items-center gap-3 ${done ? 'text-text' : 'text-text-2'}`}>
+            {done ? <Check aria-hidden="true" className="size-5 shrink-0 text-success" /> : <Circle aria-hidden="true" className="size-5 shrink-0" />}
+            <span className={`flex-1 text-base ${i === reached ? 'font-bold' : ''}`}>{t(`customer.order.step.${step}`)}</span>
+            {done && at && <span className="text-sm tabular-nums text-text-2">{formatTime(at)}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** C4: where the order is now. Socket updates it live; a 10 s poll takes over whenever the socket is down. */
+export default function OrderPage() {
+  const { t } = useTranslation();
+  const { orderId } = useParams();
+  const { state: navState } = useLocation();
+  const navigate = useNavigate();
+  const { base, slug, qrToken, table, byId } = useCustomer();
+  const live = useLiveState(slug, qrToken, orderId);
+  const orderQuery = useOrder(orderId, { live: live === 'live' });
+  const cancel = useCancelOrder(orderId);
+  const [asking, setAsking] = useState(false);
+  const order = orderQuery.data;
+
+  const menuLink = (
+    <Link to={base} className={buttonClass({ variant: 'ghost', className: 'self-start' })}>
+      <ArrowLeft aria-hidden="true" className="size-5" />
+      {t('customer.order.toMenu')}
+    </Link>
+  );
+
+  if (!order && orderQuery.isPending) {
+    return (
+      <div className="space-y-3 p-4" role="status" aria-label={t('common.loading')}>
+        <SkeletonList rows={3} rowClassName="h-24" />
+      </div>
+    );
+  }
+
+  if (!order) {
+    const notFound = errorCode(orderQuery.error) === 'NOT_FOUND';
+    return (
+      <div className="flex flex-1 flex-col p-4">
+        {menuLink}
+        <EmptyState
+          icon={SearchX}
+          title={notFound ? t('customer.order.notFound') : errorMessage(t, orderQuery.error)}
+          action={
+            notFound ? (
+              <Link to={base} className={buttonClass({})}>
+                {t('customer.order.toMenu')}
+              </Link>
+            ) : (
+              <Button onClick={() => orderQuery.refetch()}>{t('common.retry')}</Button>
+            )
+          }
+        />
+      </div>
+    );
+  }
+
+  const active = !['rejected', 'cancelled', 'paid'].includes(order.status);
+
+  function doCancel() {
+    cancel.mutate(undefined, {
+      onSuccess: () => {
+        setAsking(false);
+        toast.success(t('customer.order.cancelled'));
+      },
+      onError: (err) => {
+        setAsking(false);
+        if (errorCode(err) !== 'TABLE_TOKEN_INVALID') toast.error(errorMessage(t, err));
+      },
+    });
+  }
+
+  // Put the rejected order's lines back in the cart (matched to the live menu by name; the order only keeps names).
+  function orderAgain() {
+    const store = useCartStore.getState();
+    store.load(table.id);
+    const menu = [...byId.values()];
+    let missing = 0;
+    for (const line of order.items) {
+      const item = menu.find((m) => m.nameBn === line.name);
+      const variant = line.variant ? item?.variants.find((v) => v.name === line.variant) : null;
+      if (!item || !item.isAvailable || (line.variant && !variant)) {
+        missing += 1;
+        continue;
+      }
+      store.add({ menuItemId: item.id, variantId: variant?.id ?? null, qty: line.qty, note: line.note ?? '', name: item.nameBn });
+    }
+    if (missing) toast.info(t('customer.order.someMissing', { count: missing }));
+    navigate(`${base}/cart`);
+  }
+
+  return (
+    <div className="flex-1 space-y-4 p-4">
+      {menuLink}
+
+      {live === 'down' && active && (
+        <Banner tone="warning">
+          <span className="flex items-start gap-2">
+            <WifiOff aria-hidden="true" className="mt-1 size-4 shrink-0" />
+            {t('customer.order.stale')}
+          </span>
+        </Banner>
+      )}
+      {orderQuery.isError && <Banner tone="danger" action={<Button variant="ghost" onClick={() => orderQuery.refetch()}>{t('common.retry')}</Button>}>{errorMessage(t, orderQuery.error)}</Banner>}
+      {navState?.priceChanged && <Banner tone="info">{t('customer.order.priceChanged')}</Banner>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="flex-1 text-2xl font-bold">{t('customer.order.number', { no: order.orderNo })}</h1>
+        <StatusChip status={order.status} />
+      </div>
+
+      <p role="status" aria-live="polite" className="text-3xl font-bold">
+        {t(`customer.order.headline.${order.status}`)}
+      </p>
+
+      {order.status === 'rejected' && (
+        <Card className="border-danger bg-danger-bg">
+          <p className="text-lg font-bold text-danger">{t('customer.order.rejectedTitle')}</p>
+          <p className="mt-1 text-base text-text">{t(`customer.order.reason.${REASONS.includes(order.rejectionReasonCode) ? order.rejectionReasonCode : 'other'}`)}</p>
+          {order.rejectionNote && <p className="mt-1 text-base text-text">{order.rejectionNote}</p>}
+          <Button className="mt-3 w-full" onClick={orderAgain}>
+            {t('customer.order.orderAgain')}
+          </Button>
+        </Card>
+      )}
+      {order.status === 'cancelled' && (
+        <Card>
+          <p className="text-lg font-medium">{t('customer.order.cancelledTitle')}</p>
+        </Card>
+      )}
+      {order.status !== 'rejected' && order.status !== 'cancelled' && (
+        <Card>
+          <Timeline order={order} />
+        </Card>
+      )}
+
+      <Card>
+        <h2 className="mb-2 text-xl font-bold">{t('customer.order.items')}</h2>
+        <ul className="divide-y divide-border">
+          {order.items.map((line, i) => (
+            <li key={i} className="flex items-start gap-3 py-2">
+              <span className="min-w-8 text-base font-medium tabular-nums">{line.qty}×</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base">{line.name}</span>
+                {line.variant && <span className="block text-sm text-text-2">{line.variant}</span>}
+                {line.note && <span className="block text-sm text-text-2">{line.note}</span>}
+              </span>
+              <Money paisa={line.lineTotal} className="text-base" />
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-2 space-y-1 border-t border-border pt-2 text-base">
+          <div className="flex justify-between">
+            <dt className="text-text-2">{t('common.subtotal')}</dt>
+            <dd>
+              <Money paisa={order.subtotal} />
+            </dd>
+          </div>
+          {order.vat > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-text-2">{t('common.vat')}</dt>
+              <dd>
+                <Money paisa={order.vat} />
+              </dd>
+            </div>
+          )}
+          {order.serviceCharge > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-text-2">{t('common.serviceCharge')}</dt>
+              <dd>
+                <Money paisa={order.serviceCharge} />
+              </dd>
+            </div>
+          )}
+          <div className="flex justify-between text-xl font-bold">
+            <dt>{t('common.total')}</dt>
+            <dd>
+              <Money paisa={order.total} />
+            </dd>
+          </div>
+        </dl>
+        {order.tableNote && <p className="mt-2 text-sm text-text-2">{order.tableNote}</p>}
+      </Card>
+
+      <div className="flex flex-col gap-2">
+        <Link to={base} className={buttonClass({ variant: 'secondary', size: 'lg' })}>
+          {t('customer.order.moreOrders')}
+        </Link>
+        {active && <CallButton type="bill" size="lg" />}
+        {order.status === 'placed' && (
+          <Button variant="ghost" size="lg" onClick={() => setAsking(true)}>
+            {t('customer.order.cancel')}
+          </Button>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={asking}
+        title={t('customer.order.cancelTitle')}
+        body={t('customer.order.cancelBody')}
+        confirmLabel={t('customer.order.cancelYes')}
+        cancelLabel={t('customer.order.cancelNo')}
+        tone="danger"
+        busy={cancel.isPending}
+        onConfirm={doCancel}
+        onCancel={() => setAsking(false)}
+      />
+    </div>
+  );
+}

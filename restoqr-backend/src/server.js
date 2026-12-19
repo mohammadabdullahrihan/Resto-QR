@@ -5,6 +5,9 @@ import { createApp } from './app.js';
 import { initSockets } from './sockets/index.js';
 import { startJobs } from './jobs/index.js';
 import { logger } from './utils/logger.js';
+import { initSentry, closeSentry } from './config/sentry.js';
+
+initSentry(); // no-op unless SENTRY_DSN is set
 
 await connectDb();
 
@@ -19,6 +22,7 @@ async function shutdown(signal) {
   logger.info(`${signal} received, shutting down`);
   jobs?.stop();
   server.close(async () => {
+    await closeSentry();
     await disconnectDb();
     process.exit(0);
   });
