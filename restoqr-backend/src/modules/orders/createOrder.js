@@ -79,6 +79,8 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
         { session: txn },
       );
       await TableSession.updateOne({ _id: session._id }, { $push: { orderIds: order._id } }, { session: txn });
+      // A table that asked for the bill and then ordered more is no longer waiting to pay.
+      await TableSession.updateOne({ _id: session._id, status: 'billing' }, { $set: { status: 'open' } }, { session: txn });
     });
   } catch (e) {
     // Two requests with the same clientOrderId raced: the loser returns the winner's order.

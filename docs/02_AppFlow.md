@@ -110,6 +110,8 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `NOT_FOUND` | 404 | Friendly not-found (customer) / redirect (staff) |
 | `DUPLICATE` | 409 | Field message (e.g. "এই লেবেল ইতিমধ্যে আছে") |
 | `ORDER_STATE_INVALID` | 409 | Toast "অর্ডারের অবস্থা বদলে গেছে"; refetch the order |
+| `SESSION_CLOSED` | 409 | Cashier: toast "টেবিলের সেশন বন্ধ হয়ে গেছে"; back to X1 |
+| `NOTHING_TO_BILL` | 409 | Cashier: "বিল করার মতো কনফার্ম করা অর্ডার নেই" |
 | `ORDERS_DISABLED` | 409 | Customer: disabled order button + message |
 | `ITEM_UNAVAILABLE` | 409 | Customer: highlight the sold-out lines, ask to remove. `error.details.itemIds` lists the menu item ids (sold out or hidden) |
 | `RATE_LIMITED` | 429 | "কিছুক্ষণ পরে আবার চেষ্টা করুন" |
@@ -158,6 +160,8 @@ stateDiagram-v2
 - **Server status wins** over any client-side belief (offline reconciliation rule).
 
 **Staff endpoints:** `GET /orders?status=a,b&tableId=&since=&cursor=&limit=` · `GET /orders/:id` · `POST /orders` (waiter+, `source='waiter'`, confirmed at once) · `PATCH /orders/:id/confirm {items?}` · `/reject {reasonCode, note?}` · `/status {status: preparing|ready|served}` (role per target: kitchen+ for preparing/ready, waiter+ for served; `paid` is never requestable) · `/cancel {reasonCode?, note?}`. Wrong role → `403 ROLE_FORBIDDEN`; wrong current status → `409 ORDER_STATE_INVALID`.
+
+**Sessions (billing):** `GET /sessions?status=open|billing&limit=` (owner/manager/cashier/waiter; open tables, oldest first, with `orderCount` and `runningTotal`) · `GET /sessions/:id` (the session with its bill; closed sessions too) · `POST /sessions/:id/bill` (owner/manager/cashier: sets `billing`, recomputes; repeating it is harmless; `409 NOTHING_TO_BILL` / `409 SESSION_CLOSED`). The bill is computed on every call from the orders, never stored: it adds up **accepted unpaid orders** (`confirmed|preparing|ready|served`); `placed`, `cancelled` and `rejected` orders are listed with `billable:false`; `paid` shows in `bill.paid`; `unservedCount` drives the "এখনো পরিবেশিত হয়নি" flag. A new order on a `billing` session returns it to `open`.
 
 **Calls:** `POST /public/calls {type: waiter|bill}` (table token) → `201`, or `429 RATE_LIMITED` with `details.retryAfterSeconds` inside the 60 s per-(table,type) cooldown; `GET /calls?status=open|handled` and `PATCH /calls/:id/handle` for owner/manager/waiter/cashier (idempotent). Socket: `call:new` and `call:handled` → waiters.
 

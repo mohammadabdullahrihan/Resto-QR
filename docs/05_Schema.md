@@ -212,7 +212,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 `restaurantId`, `tableId`, `type` (`waiter|bill`), `status` (`open|handled`), `handledBy` (ObjectId), `handledAt` (Date), `createdAt`.
 **Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · **TTL** on `createdAt` 30 days · cooldown check uses `{restaurantId:1, tableId:1, type:1, createdAt:-1}`.
 
-### 2.12 `payments` PLAN (P2)
+### 2.12 `payments` ✔B model (P2-14); write path = P2-15
 | Column | Type | Constraints |
 |---|---|---|
 | `restaurantId`, `sessionId` | ObjectId | required |
@@ -227,6 +227,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `paidAt` | Date | |
 
 **Indexes:** `{restaurantId:1, sessionId:1}` · `{restaurantId:1, trxId:1}` **unique, partial** (`trxId` is a string) · `{restaurantId:1, idempotencyKey:1}` **unique** · `{restaurantId:1, paidAt:-1}`.
+**Model guards (P2-14):** method rules are validated in the model (cash needs `tendered ≥ amount` and `change = tendered − amount`; bKash/Nagad need `trxId`, stored uppercase; cash/card carry none); only `refundedAmount` may ever change (`updatedAt` aside); nothing can be deleted.
 **Write path (one transaction):** verify orders `served`, unpaid → insert payment → set orders `paid`+`paymentId`+`paidAt` → if all session orders terminal, close session → audit `payment.create`.
 
 ### 2.13 `refunds` PLAN (P2) — append-only (hooks as `auditLogs`, except the single `requested→approved|denied` transition performed via one conditional update)

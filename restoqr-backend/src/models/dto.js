@@ -226,3 +226,44 @@ export function toCall(c, tableLabel) {
     handledAt: c.handledAt ?? null,
   };
 }
+
+/** One row of the cashier's open-tables list. */
+export function toSessionSummary({ session, tableLabel, orderCount, runningTotal }) {
+  return {
+    id: idOf(session),
+    tableId: idOf(session.tableId),
+    tableLabel: tableLabel ?? null,
+    status: session.status,
+    openedAt: session.openedAt,
+    orderCount,
+    runningTotal,
+  };
+}
+
+/**
+ * A session with its bill. `due` is what is still owed (accepted, unpaid orders); `paid` what was
+ * already settled. Orders that are not billable (`placed`, cancelled, rejected) are listed but
+ * flagged, so the cashier sees why they are not in the total.
+ */
+export function toSessionBill({ session, tableLabel, bill }) {
+  return {
+    session: {
+      id: idOf(session),
+      tableId: idOf(session.tableId),
+      tableLabel: tableLabel ?? null,
+      status: session.status,
+      openedAt: session.openedAt,
+      closedAt: dateOrNull(session.closedAt),
+    },
+    bill: {
+      orders: bill.lines.map(({ order, billable }) => ({ ...toStaffOrder(order), billable })),
+      subtotal: bill.due.subtotal,
+      vat: bill.due.vat,
+      serviceCharge: bill.due.serviceCharge,
+      discount: bill.due.discount,
+      total: bill.due.total,
+      paid: bill.paid,
+      unservedCount: bill.unservedCount,
+    },
+  };
+}
