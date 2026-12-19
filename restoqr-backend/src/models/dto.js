@@ -302,3 +302,31 @@ export function toRefund(r) {
     decisionNote: r.decisionNote ?? null,
   };
 }
+
+// Audit rows are written by our own code, but they are also a place where a future change could
+// slip a secret in. Whatever is stored, these key names never leave the server.
+const SECRET_KEY = /hash|secret|token|password|pin|totp/i;
+const redact = (v) => {
+  if (Array.isArray(v)) return v.map(redact);
+  if (v && typeof v === 'object' && !(v instanceof Date)) {
+    return Object.fromEntries(Object.entries(v).filter(([k]) => !SECRET_KEY.test(k)).map(([k, x]) => [k, redact(x)]));
+  }
+  return v;
+};
+
+/** One line of the audit trail. `actor` is the user document (name/role) or undefined if it is gone. */
+export function toAuditEntry(a, actor) {
+  return {
+    id: idOf(a),
+    action: a.action,
+    entity: a.entity ?? null,
+    entityId: a.entityId ? idOf(a.entityId) : null,
+    actorId: a.actorId ? idOf(a.actorId) : null,
+    actorName: actor?.name ?? null,
+    actorRole: actor?.role ?? null,
+    before: a.before == null ? null : redact(a.before.toObject?.() ?? a.before),
+    after: a.after == null ? null : redact(a.after.toObject?.() ?? a.after),
+    ip: a.ip ?? null,
+    createdAt: a.createdAt,
+  };
+}
