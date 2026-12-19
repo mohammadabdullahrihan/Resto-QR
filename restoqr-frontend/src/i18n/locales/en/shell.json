@@ -9,5 +9,16 @@
   },
   "live": {
     "down": "Live connection lost — new orders may not appear by themselves"
+  },
+  "adminNav": {
+    "label": "Admin menu",
+    "dashboard": "Dashboard",
+    "menu": "Menu",
+    "tables": "Tables & QR",
+    "refunds": "Refunds",
+    "reports": "Reports",
+    "audit": "Audit log",
+    "staff": "Staff",
+    "settings": "Settings"
   }
 }

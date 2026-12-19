@@ -1,33 +1,22 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
-import RequireRole from '../features/auth/RequireRole.jsx';
 import { useAuthStore } from '../stores/authStore.js';
-import { Skeleton } from '../components/ui/index.js';
 import { HOME_BY_ROLE } from '../lib/auth.js';
+import { Fallback, page } from './lazyPage.jsx';
+import { authRoutes } from '../features/auth/routes.jsx';
+import { customerRoutes } from '../features/customer/routes.jsx';
+import { adminRoutes } from '../features/admin/routes.jsx';
+import { waiterRoutes } from '../features/waiter/routes.jsx';
+import { kitchenRoutes } from '../features/kitchen/routes.jsx';
+import { cashierRoutes } from '../features/cashier/routes.jsx';
+import { superRoutes } from '../features/super/routes.jsx';
 
-// Each area is its own chunk: customers never download staff/admin code (Dexie, socket.io, the staff
-// shell all live behind these boundaries; scripts/check-bundle.mjs enforces the customer budget).
+// Each area owns its route list (features/<area>/routes.jsx: lazy imports + RequireRole only, nothing heavy),
+// so areas never edit this file. Everything below is its own chunk: customers never download staff/admin
+// code (Dexie, socket.io, the staff shell); scripts/check-bundle.mjs enforces the customer budget.
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
 const StaffLayout = lazy(() => import('../components/StaffLayout.jsx'));
-const CustomerMenu = lazy(() => import('../features/customer/CustomerMenu.jsx'));
-const WaiterHome = lazy(() => import('../features/waiter/WaiterHome.jsx'));
-const KitchenHome = lazy(() => import('../features/kitchen/KitchenHome.jsx'));
-const CashierHome = lazy(() => import('../features/cashier/CashierHome.jsx'));
-const AdminHome = lazy(() => import('../features/admin/AdminHome.jsx'));
-const SuperHome = lazy(() => import('../features/super/SuperHome.jsx'));
-
-function Fallback() {
-  const { t } = useTranslation();
-  return (
-    <div role="status" aria-label={t('common.loading')} className="space-y-3 p-6">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-24 w-full" />
-    </div>
-  );
-}
-
-const page = (el) => <Suspense fallback={<Fallback />}>{el}</Suspense>;
 
 function RootRedirect() {
   const { user, status } = useAuthStore();
@@ -43,17 +32,11 @@ function NotFound() {
 export const router = createBrowserRouter([
   { path: '/', element: <RootRedirect /> },
   { path: '/login', element: page(<LoginPage />) },
-  // Customers: no login, table token in the URL.
-  { path: '/r/:slug/t/:token', element: page(<CustomerMenu />) },
+  ...authRoutes, // forced password change, superadmin 2FA (limited sessions)
+  ...customerRoutes, // no login: the table token is in the URL
   {
     element: page(<StaffLayout />),
-    children: [
-      { path: '/staff/waiter', element: <RequireRole roles={['waiter', 'manager', 'owner']}>{page(<WaiterHome />)}</RequireRole> },
-      { path: '/staff/kitchen', element: <RequireRole roles={['kitchen', 'manager', 'owner']}>{page(<KitchenHome />)}</RequireRole> },
-      { path: '/staff/cashier', element: <RequireRole roles={['cashier', 'manager', 'owner']}>{page(<CashierHome />)}</RequireRole> },
-      { path: '/admin', element: <RequireRole roles={['manager', 'owner']}>{page(<AdminHome />)}</RequireRole> },
-      { path: '/super', element: <RequireRole roles={['superadmin']}>{page(<SuperHome />)}</RequireRole> },
-    ],
+    children: [...adminRoutes, ...waiterRoutes, ...kitchenRoutes, ...cashierRoutes, ...superRoutes],
   },
   { path: '*', element: <NotFound /> },
 ]);

@@ -1,0 +1,12 @@
+{
+  "approver": {
+    "title": "Manager PIN",
+    "who": "Approver",
+    "pin": "Approver's PIN",
+    "entered": "{{count}} digits entered",
+    "erase": "Delete last digit",
+    "none": "No approvers — set a PIN for a manager or owner",
+    "note": "Note (optional)",
+    "noteRequired": "Write the reason"
+  }
+}

@@ -1,3 +1,5 @@
+import { User } from '../../models/User.js';
+import { APPROVER_ROLES } from '../../models/enums.js';
 import mongoose from '../../config/mongoose.js';
 import { Refund } from '../../models/Refund.js';
 import { Payment } from '../../models/Payment.js';
@@ -96,3 +98,9 @@ export async function decideRefund(actor, id, decision, { approverId, pin, note 
 
   return Refund.findById(refund._id);
 }
+
+/** Active owners/managers who have an approval PIN set: the people a cashier can ask. Tenant-scoped. */
+export const listApprovers = () =>
+  User.find({ isActive: true, role: { $in: APPROVER_ROLES }, pinHash: { $exists: true, $ne: null } })
+    .sort({ name: 1 })
+    .select('name role');

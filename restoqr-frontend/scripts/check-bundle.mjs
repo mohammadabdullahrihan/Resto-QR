@@ -10,8 +10,26 @@ const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const BUDGET_KB = Number(process.env.CUSTOMER_BUDGET_KB ?? 150);
 const STAFF_ONLY = [/socket\.io/i, /\bDexie\b/, /indexedDB\.open/];
 
-// A customer's first screen also loads the customer route chunk (CustomerMenu-*.js and its own splits).
+// A customer's first screen = index.html's entry + everything the customer route chunks import
+// STATICALLY (dynamic import() is deferred: socket.io for live tracking, the item sheet, … load later and
+// are not counted). Customer route chunks are the files named Customer*.js (keep that naming).
 const CUSTOMER_CHUNK = /^(Customer|customer)[\w-]*\.js$/;
+const assetsDir = path.join(DIST, 'assets');
+const staticImports = (file) => {
+  const code = fs.readFileSync(path.join(assetsDir, file), 'utf8');
+  return [...code.matchAll(/(?:from|import)\s*["']\.\/([^"']+\.js)["']/g)].map((m) => m[1]);
+};
+function closure(starts) {
+  const seen = new Set();
+  const queue = [...starts];
+  while (queue.length) {
+    const f = queue.pop();
+    if (seen.has(f) || !fs.existsSync(path.join(assetsDir, f))) continue;
+    seen.add(f);
+    queue.push(...staticImports(f));
+  }
+  return seen;
+}
 
 const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 const urls = [...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]);
@@ -19,21 +37,24 @@ if (!urls.length) {
   console.error('no assets found in dist/index.html: run `npm run build` first');
   process.exit(1);
 }
+const entryJs = urls.filter((u) => u.endsWith('.js')).map((u) => path.basename(u));
+const customerRoots = fs.readdirSync(assetsDir).filter((f) => CUSTOMER_CHUNK.test(f));
+const jsFiles = closure([...entryJs, ...customerRoots]);
+const all = [...new Set([...urls.filter((u) => u.endsWith('.css')), ...[...jsFiles].map((f) => `/assets/${f}`)])];
 
-const customerChunks = fs.readdirSync(path.join(DIST, 'assets')).filter((f) => CUSTOMER_CHUNK.test(f)).map((f) => `/assets/${f}`);
 let total = 0;
 const leaks = [];
-for (const u of [...new Set([...urls, ...customerChunks])]) {
+for (const u of all) {
   const buf = fs.readFileSync(path.join(DIST, u));
   const gz = zlib.gzipSync(buf).length;
   total += gz;
   console.log(`${(gz / 1024).toFixed(1).padStart(7)} kB gzip  ${u}`);
   if (u.endsWith('.js')) for (const re of STAFF_ONLY) if (re.test(buf.toString('utf8'))) leaks.push(`${u} contains ${re}`);
 }
-console.log(`${(total / 1024).toFixed(1).padStart(7)} kB gzip  TOTAL first load (budget ${BUDGET_KB} kB)`);
+console.log(`${(total / 1024).toFixed(1).padStart(7)} kB gzip  TOTAL customer first load (budget ${BUDGET_KB} kB)`);
 
-const lazy = fs.readdirSync(path.join(DIST, 'assets')).filter((f) => f.endsWith('.js') && !urls.some((u) => u.endsWith(f)));
-console.log(`${lazy.length} lazy chunks (staff, admin, customer, … load on demand)`);
+const lazy = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js') && !jsFiles.has(f));
+console.log(`${lazy.length} lazy chunks (staff, admin, live tracking, … load on demand)`);
 
 if (leaks.length) {
   console.error(`FAIL: staff-only code in the customer's first load:\n  ${leaks.join('\n  ')}`);

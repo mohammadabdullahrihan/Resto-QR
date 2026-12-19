@@ -299,6 +299,9 @@ export function toPayment(p) {
   };
 }
 
+/** What a cashier may know about an approver for the "manager PIN" dropdown: who, never anything secret. */
+export const toApprover = (u) => ({ id: idOf(u), name: u.name, role: u.role });
+
 export function toRefund(r) {
   return {
     id: idOf(r),

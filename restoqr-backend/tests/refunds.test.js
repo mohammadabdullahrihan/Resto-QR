@@ -352,3 +352,32 @@ describe('rate limit on decisions', () => {
     expect((await s.approve(missing, s.w.owner.id, PIN, s.tok.manager)).status).toBe(404);
   });
 });
+
+describe('the approver list (the "manager PIN" dropdown)', () => {
+  test('a cashier sees active owners/managers who have an approval PIN: id, name, role and nothing else', async () => {
+    const s = await setup();
+    const res = await api(s.tok.cashier, 'get', '/refunds/approvers');
+    expect(res.status).toBe(200);
+    expect(res.body.items.map((a) => a.role).sort()).toEqual(['manager', 'owner']);
+    for (const a of res.body.items) expect(Object.keys(a).sort()).toEqual(['id', 'name', 'role']);
+    expect(JSON.stringify(res.body)).not.toMatch(/hash|pin|email|password/i);
+  });
+
+  test('someone without an approval PIN, or deactivated, is not offered', async () => {
+    const s = await setup();
+    await runUnscoped(() => User.updateOne({ _id: s.w.manager.id }, { $unset: { pinHash: 1 } }, { unscoped: true }));
+    expect((await api(s.tok.cashier, 'get', '/refunds/approvers')).body.items.map((a) => a.role)).toEqual(['owner']);
+    await runUnscoped(() => User.updateOne({ _id: s.w.owner.id }, { isActive: false }, { unscoped: true }));
+    expect((await api(s.tok.cashier, 'get', '/refunds/approvers')).body.items).toEqual([]);
+  });
+
+  test('another restaurant\'s approvers never appear, and waiters and the kitchen cannot ask', async () => {
+    const a = await setup('alpha');
+    await setup('beta');
+    const ids = (await api(a.tok.cashier, 'get', '/refunds/approvers')).body.items.map((x) => x.id);
+    expect(ids.sort()).toEqual([a.w.owner.id, a.w.manager.id].sort());
+    expect((await api(a.tok.waiter, 'get', '/refunds/approvers')).status).toBe(403);
+    expect((await api(a.tok.kitchen, 'get', '/refunds/approvers')).status).toBe(403);
+    expect((await request(app).get('/api/v1/refunds/approvers')).status).toBe(401);
+  });
+});

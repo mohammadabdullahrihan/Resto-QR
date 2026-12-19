@@ -3,7 +3,7 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-69 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+70 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## audit
 
@@ -97,6 +97,7 @@
 | POST | `/api/v1/refunds` | owner, manager, cashier (staff token) | body: paymentId: string, orderId: string, amount: integer, reasonCode: wrong_item\|quality_issue\|long_wait\|duplicate_charge\|customer_cancelled\|other, note?: string | — |
 | PATCH | `/api/v1/refunds/:id/approve` | owner, manager, cashier (staff token) | params: id: string<br>body: approverId: string, pin: string, note?: string | approve/deny: 10 failures / 5 min / user |
 | PATCH | `/api/v1/refunds/:id/deny` | owner, manager, cashier (staff token) | params: id: string<br>body: approverId: string, pin: string, note?: string | approve/deny: 10 failures / 5 min / user |
+| GET | `/api/v1/refunds/approvers` | owner, manager, cashier (staff token) | — | — |
 
 ## reports
 

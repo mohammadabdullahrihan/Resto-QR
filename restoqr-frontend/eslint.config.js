@@ -22,5 +22,5 @@ export default [
     },
   },
   // The router config declares lazy route components next to plain values; that is intentional.
-  { files: ['src/app/routes.jsx'], rules: { 'react-refresh/only-export-components': 'off' } },
+  { files: ['src/app/routes.jsx', 'src/features/**/routes.jsx', 'src/app/lazyPage.jsx'], rules: { 'react-refresh/only-export-components': 'off' } },
 ];
