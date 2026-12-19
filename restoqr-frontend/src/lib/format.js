@@ -1,0 +1,30 @@
+// Dates and times are shown in Asia/Dhaka with Western digits in both languages (03 §4: unambiguous
+// for cashiers and the kitchen). No date library: Intl is enough (04 §1 forbids moment/dayjs).
+const TZ = 'Asia/Dhaka';
+const make = (opts) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour12: false, ...opts });
+const time = make({ hour: '2-digit', minute: '2-digit' });
+const dateTime = make({ day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const day = make({ day: '2-digit', month: 'short', year: 'numeric' });
+const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export const formatTime = (iso) => (iso ? time.format(new Date(iso)) : '');
+export const formatDateTime = (iso) => (iso ? dateTime.format(new Date(iso)) : '');
+export const formatDay = (iso) => (iso ? day.format(new Date(iso)) : '');
+/** 'YYYY-MM-DD' of an instant in Dhaka: what the reports API expects for `from`/`to`. */
+export const dhakaDate = (when = Date.now()) => dayKey.format(new Date(when));
+export const addDays = (isoDay, n) => {
+  const d = new Date(`${isoDay}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Whole seconds since an ISO time (never negative). */
+export const elapsedSeconds = (iso, now = Date.now()) => Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000));
+/** 125 → "02:05"; an hour or more → "1:02:05". */
+export function mmss(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
+}

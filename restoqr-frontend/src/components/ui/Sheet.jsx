@@ -1,0 +1,141 @@
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import Button from './Button.jsx';
+import { cx } from './cx.js';
+
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+/**
+ * Bottom sheet (phones) / centred dialog (variant="dialog"), 03 §7.7: scrim, role=dialog +
+ * aria-modal + aria-labelledby, focus moves in and is trapped, Esc and the scrim ask to close,
+ * focus returns to what opened it. With `dirty`, closing first asks "leave without saving?".
+ */
+export default function Sheet({ open, onClose, title, children, footer, variant = 'sheet', dirty = false, className }) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const panel = useRef(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+
+  const requestClose = () => (dirty ? setConfirmLeave(true) : onClose());
+  // The key handler lives in an effect, so it reads the latest props through an Effect Event.
+  const onEscape = useEffectEvent(() => requestClose());
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const node = panel.current;
+    (node?.querySelector('[data-autofocus]') ?? node?.querySelector(FOCUSABLE) ?? node)?.focus();
+
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onEscape();
+        return;
+      }
+      if (e.key !== 'Tab' || !node) return;
+      const items = [...node.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!items.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === node)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.body.style.overflow = overflow;
+      if (previous instanceof HTMLElement) previous.focus();
+      setConfirmLeave(false);
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  const isSheet = variant === 'sheet';
+  return createPortal(
+    <div className="fixed inset-0 z-scrim">
+      <div className="absolute inset-0 bg-overlay" onClick={requestClose} aria-hidden="true" />
+      <div className={cx('absolute inset-0 flex p-0', isSheet ? 'items-end justify-center' : 'items-center justify-center p-4')} onClick={(e) => e.target === e.currentTarget && requestClose()}>
+        <div
+          ref={panel}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className={cx(
+            'relative z-modal flex max-h-sheet w-full flex-col bg-surface text-text elevate-md',
+            isSheet ? 'max-w-lg rounded-t-xl pb-safe' : 'max-w-md rounded-xl',
+            className,
+          )}
+        >
+          {isSheet && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
+          <div className="flex items-start gap-2 px-4 pt-4">
+            <h2 id={titleId} className="flex-1 text-xl font-bold">
+              {title}
+            </h2>
+            <Button variant="ghost" icon aria-label={t('common.close')} onClick={requestClose}>
+              <X aria-hidden="true" className="size-5" />
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
+          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>}
+
+          {confirmLeave && (
+            <div role="alertdialog" aria-modal="true" aria-label={t('common.unsavedTitle')} className="absolute inset-0 z-modal flex items-center justify-center rounded-xl bg-overlay p-4">
+              <div className="w-full rounded-lg bg-surface p-4 elevate-md">
+                <p className="text-lg font-medium">{t('common.unsavedTitle')}</p>
+                <p className="mt-1 text-text-2">{t('common.unsavedBody')}</p>
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button variant="secondary" data-autofocus onClick={() => setConfirmLeave(false)}>
+                    {t('common.stay')}
+                  </Button>
+                  <Button variant="danger" onClick={onClose}>
+                    {t('common.leave')}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** A yes/no question in a dialog. `tone="danger"` for destructive confirmations. */
+export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, tone = 'primary', busy = false, onConfirm, onCancel }) {
+  const { t } = useTranslation();
+  return (
+    <Sheet
+      open={open}
+      onClose={onCancel}
+      title={title}
+      variant="dialog"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onCancel} data-autofocus>
+            {cancelLabel ?? t('common.cancel')}
+          </Button>
+          <Button variant={tone === 'danger' ? 'danger' : 'primary'} loading={busy} onClick={onConfirm}>
+            {confirmLabel ?? t('common.confirm')}
+          </Button>
+        </>
+      }
+    >
+      {body && <p className="text-text-2">{body}</p>}
+    </Sheet>
+  );
+}

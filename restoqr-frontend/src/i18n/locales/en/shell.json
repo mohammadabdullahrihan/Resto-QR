@@ -1,0 +1,13 @@
+{
+  "nav": {
+    "apps": "Switch app",
+    "admin": "Admin",
+    "waiter": "Waiter",
+    "kitchen": "Kitchen",
+    "cashier": "Cashier",
+    "super": "Super admin"
+  },
+  "live": {
+    "down": "Live connection lost — new orders may not appear by themselves"
+  }
+}

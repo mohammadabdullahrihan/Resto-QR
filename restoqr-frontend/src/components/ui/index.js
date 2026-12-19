@@ -1,0 +1,20 @@
+// The UI kit (docs/03 §7). Import from 'components/ui' so every screen shares the same states.
+export { cx } from './cx.js';
+export { default as Button } from './Button.jsx';
+export { buttonClass } from './buttonClass.js';
+export { Input, Textarea, Select, FieldShell } from './Field.jsx';
+export { default as Card } from './Card.jsx';
+export { default as StatusChip } from './StatusChip.jsx';
+export { default as Tabs, TabPanel } from './Tabs.jsx';
+export { tabId, panelId } from './tabIds.js';
+export { default as Stepper } from './Stepper.jsx';
+export { default as Sheet, ConfirmDialog } from './Sheet.jsx';
+export { ToastViewport } from './Toast.jsx';
+export { toast, useToastStore } from './toastStore.js';
+export { default as Banner } from './Banner.jsx';
+export { default as Skeleton, SkeletonList } from './Skeleton.jsx';
+export { default as EmptyState } from './EmptyState.jsx';
+export { default as DataTable } from './DataTable.jsx';
+export { default as Money } from './Money.jsx';
+export { default as Spinner } from './Spinner.jsx';
+export { default as ThemeToggle } from './ThemeToggle.jsx';

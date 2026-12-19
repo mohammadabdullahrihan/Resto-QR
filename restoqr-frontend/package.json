@@ -8,13 +8,20 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "build:check": "npm run build && npm run check:bundle"
   },
   "dependencies": {
     "@fontsource/noto-sans-bengali": "^5.3.1",
+    "@sentry/react": "11.28.0",
     "@tanstack/react-query": "^5.108.9",
+    "browser-image-compression": "2.0.2",
     "dexie": "^4.4.7",
     "i18next": "^27.2.15",
+    "lucide-react": "1.94.0",
+    "qrcode": "1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",

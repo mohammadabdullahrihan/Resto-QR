@@ -1,4 +1,6 @@
 import { useAuthStore } from '../stores/authStore.js';
+import i18n from '../i18n/index.js';
+import { toast } from '../components/ui/toastStore.js';
 
 const BASE = (import.meta.env.VITE_API_BASE || '') + '/api/v1';
 
@@ -21,7 +23,8 @@ async function parse(res) {
   return data;
 }
 
-function send(path, { method = 'GET', body, token, signal } = {}) {
+// A failed fetch (offline, DNS, server down) is its own error code so screens can queue or explain it.
+async function send(path, { method = 'GET', body, token, signal } = {}) {
   return fetch(BASE + path, {
     method,
     credentials: 'include', // refresh token lives in an httpOnly cookie
@@ -31,6 +34,9 @@ function send(path, { method = 'GET', body, token, signal } = {}) {
       ...(token && { Authorization: `Bearer ${token}` }),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
+  }).catch((err) => {
+    if (err?.name === 'AbortError') throw err;
+    throw new ApiError(0, 'NETWORK', 'Network error');
   });
 }
 
@@ -58,11 +64,24 @@ export async function api(path, options = {}) {
     try {
       const { accessToken } = await refreshSession();
       res = await send(path, { ...options, token: accessToken });
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'NETWORK') {
+        // Offline: keep the user and the screen, fail this call fast. No token is invented.
+        useAuthStore.getState().markOffline();
+        throw err;
+      }
+      const hadSession = useAuthStore.getState().status !== 'anonymous';
       useAuthStore.getState().clear();
+      if (hadSession) toast.error(i18n.t('app.sessionEnded'));
     }
   }
-  return parse(res);
+  const data = await parse(res).catch((err) => {
+    // A limited session (temporary password / 2FA missing) can only reach the screen that fixes it.
+    if (err.code === 'PASSWORD_CHANGE_REQUIRED') useAuthStore.getState().setLimited('password');
+    if (err.code === 'TWO_FACTOR_SETUP_REQUIRED') useAuthStore.getState().setLimited('2fa');
+    throw err;
+  });
+  return data;
 }
 
 /** Unauthenticated request (login, public customer endpoints). */

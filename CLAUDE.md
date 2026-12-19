@@ -40,13 +40,15 @@ npm test                    # all;  one file: npm test -- tests/auth.test.js -t 
 npm run test:coverage       # same + enforced coverage gates (CI runs this)
 npm run lint
 
-# restoqr-frontend/  (React 19, Vite 8, Tailwind 4, Vitest)
+# restoqr-frontend/  (React 19, Vite 8, Tailwind 4, Vitest)  — conventions: restoqr-frontend/CONVENTIONS.md
 npm run dev                 # :5173, proxies /api and /socket.io to :5000
 npm test                    # one file: npm test -- tests/syncQueue.test.js
 npm run lint
 npm run build               # also generates the service worker
+npm run check:bundle        # after build: customer first load ≤ 150 kB gzip, no staff-only libs in it
+npm run check:contrast      # WCAG ratios of every token pair (light, dark, kitchen board)
 ```
-Before declaring a task done: backend `npm test && npm run lint`; frontend `npm test && npm run lint && npm run build`.
+Before declaring a task done: backend `npm test && npm run lint`; frontend `npm test && npm run lint && npm run build && npm run check:bundle && npm run check:contrast`.
 Demo logins after seeding: `owner|manager|cashier@demo.test` / `demo-password-123`; PIN login restaurant code `demo` → waiter `1111`, kitchen `2222`. Refund-approval PINs (not login PINs): manager `3333`, owner `4444`.
 
 ## Non-negotiable invariants (details in the docs)
@@ -58,7 +60,7 @@ Demo logins after seeding: `owner|manager|cashier@demo.test` / `demo-password-12
 - **Mirrored files:** `models/enums.js`, `utils/money.js`, `utils/pricing.js` in the backend have byte-identical copies in `restoqr-frontend/src/lib/` (separate deploy roots; `tests/enums.test.js` fails on drift; frontend CI also triggers on them). Change both together; keep these files import-free. Money is integer paisa; totals only via `computeTotals` (half-up on basis points).
 - **Express 5:** `req.query` is read-only — use the in-repo `sanitize` middleware; do not add `express-mongo-sanitize`.
 - **Errors:** throw `AppError` helpers; response shape `{ error: { code, message, details? } }`; new codes go into `02 §2.5` first.
-- **Frontend:** no hex/arbitrary values — design tokens only (`03`). Never white text on `brand-600` or lighter (use `bg-primary text-primary-text`). Every user-facing string via `t()` with keys in **both** `bn.json` and `en.json`. Bangla is default; cash is "ক্যাশ", never "নগদ" (that is Nagad). Access token never in localStorage. Staff offline actions go through the Dexie outbox (`lib/syncQueue.js`).
+- **Frontend:** no hex/arbitrary values, no `dark:` variants, no inline `style` (prod CSP) — design tokens only (`03`, enforced by `tests/tokenLint.test.js`); UI kit in `src/components/ui`; strings in `src/i18n/locales/<lng>/<area>.json` (one file per area). Never white text on `brand-600` or lighter (use `bg-primary text-primary-text`). Every user-facing string via `t()` with keys in **both** `bn.json` and `en.json`. Bangla is default; cash is "ক্যাশ", never "নগদ" (that is Nagad). Access token never in localStorage. Staff offline actions go through the Dexie outbox (`lib/syncQueue.js`).
 - **Tests:** backend tests use `mongodb-memory-server`; `tests/setupEnv.js` pins MongoDB **7.0.14** (newer mongod builds abort on macOS 12). First run downloads the binary. No `.only`/`.skip` committed.
 
 ## Repo notes

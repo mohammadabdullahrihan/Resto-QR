@@ -63,6 +63,11 @@ Legend: `[x]` done · `[ ]` todo · `[~]` blocked/partial · **Deps** = must be 
 | 2026-12-19 | P1-22 / P4-23 | Superadmin 2FA: TOTP on node:crypto (RFC 6238 vectors), sealed seed, recovery codes, replay protection, enforced by default in production, reset script; tests/twoFactor.test.js 25 tests |
 | 2026-12-19 | Gate 2 | All three checklist items met; golden path green; tests/tenantMatrix.test.js (23 tests) proves isolation for every tenant collection |
 | 2026-12-19 | P1-09b | docker-compose.yml is now a replica set with a self-initiating healthcheck; CI job docker-db added. NOT run locally (no Docker) so the box stays [~] |
+| 2026-12-19 | P3-01 | Tokens (light/dark/KDS) in index.css, theme.js + public/theme-init.js (no flash), login on kit with bg-primary text-primary-text; tests/tokenLint.test.js (7 rules); npm run check:contrast: 82 pairs OK |
+| 2026-12-19 | P3-02 | Staff shell, login, Dexie and socket.io lazy; customer first load 137 kB gzip of 150; npm run check:bundle asserts size and leaks |
+| 2026-12-19 | P3-03 | components/ui kit: Button, Input/Textarea/Select, Card, StatusChip, Tabs, Stepper, Sheet+ConfirmDialog, Toast, Banner, Skeleton, EmptyState, DataTable, Money, ThemeToggle; tests/ui.test.jsx 25 tests |
+| 2026-12-19 | P3-04 | errors.js mapper, api.js NETWORK + authenticated_offline + session-ended toast, limited-session flags, staffSocket (refresh-once, backfill, event invalidation), ErrorBoundary + monitoring seam; tests/plumbing.test.jsx |
+| 2026-12-19 | P3-05 | i18n split into locales/<lng>/<area>.json; tests/i18n.test.js: parity, no empties, no duplicate keys, placeholders, every t() key exists, no JSX text literals |
 | 2026-12-19 | docs | 6-document spec (`docs/01…06`) + `CLAUDE.md` + `.cursorrules` written. |
 
 ## Decision log
@@ -185,11 +190,11 @@ Each endpoint task includes **its own tests**: happy path, validation (400), eac
 **Gate 3:** every route in `02 §1` renders against the real API in dev; each screen implements loading/empty/error/offline states; i18n parity test green; Lighthouse (mobile, throttled 4G) on customer menu: LCP ≤ 2.5 s, performance ≥ 85; manual walkthrough of the golden path in a real browser.
 
 ### 3A — Foundations
-- [ ] **P3-01 Design tokens + theme + fix primary contrast** — implement `03 §2–5` tokens in `index.css` (`:root` + `[data-theme=dark]`), `theme.js` (pref + no-flash inline script), replace `bg-brand-600 text-white` in `LoginPage` with `bg-primary text-primary-text`. *Deps: Gate 2 not required* · *Done when:* a Vitest test scans `src/` for forbidden classes (`text-white` on `bg-brand-[1-6]00`, raw hex, `p-[`/`bg-[#`); contrast table from `03` verified by script `npm run check:contrast`.
-- [ ] **P3-02 Customer bundle split** — lazy-load `socket.io-client` and Dexie out of the customer entry; verify route chunk sizes. *Deps: P3-01* · *Done when:* build report: customer entry ≤ 150 kB gzip (script asserts from `dist` stats). *Spec: 04 §8.2*
-- [ ] **P3-03 UI kit** — `components/ui/`: Button, Input/Textarea/Select, Card, Chip(status), Tabs, Stepper, Sheet/Modal (focus trap), Toast, Banner, Skeleton, EmptyState, DataTable. All states per `03 §7`. *Deps: P3-01* · *Done when:* RTL tests per component for states + a11y roles; keyboard test for Sheet/Tabs.
-- [ ] **P3-04 App plumbing** — `api.js` hooks via react-query per feature, error-code→message mapper (`02 §2.5`), global ErrorBoundary + Sentry stub, `StaffLayout` socket lifecycle (connect/backfill/401 handling), `authenticated_offline` state, session-ended toast. *Deps: P3-03* · *Done when:* tests for refresh-fail → login, socket reconnect backfill (mock).
-- [ ] **P3-05 i18n completeness** — all new strings in `bn.json` + `en.json`; test asserts identical key sets and no empty values; lint rule/test: no JSX string literals in `features/`. *Deps: continuous* 
+- [x] **P3-01 Design tokens + theme + fix primary contrast** — implement `03 §2–5` tokens in `index.css` (`:root` + `[data-theme=dark]`), `theme.js` (pref + no-flash inline script), replace `bg-brand-600 text-white` in `LoginPage` with `bg-primary text-primary-text`. *Deps: Gate 2 not required* · *Done when:* a Vitest test scans `src/` for forbidden classes (`text-white` on `bg-brand-[1-6]00`, raw hex, `p-[`/`bg-[#`); contrast table from `03` verified by script `npm run check:contrast`.
+- [x] **P3-02 Customer bundle split** — lazy-load `socket.io-client` and Dexie out of the customer entry; verify route chunk sizes. *Deps: P3-01* · *Done when:* build report: customer entry ≤ 150 kB gzip (script asserts from `dist` stats). *Spec: 04 §8.2*
+- [x] **P3-03 UI kit** — `components/ui/`: Button, Input/Textarea/Select, Card, Chip(status), Tabs, Stepper, Sheet/Modal (focus trap), Toast, Banner, Skeleton, EmptyState, DataTable. All states per `03 §7`. *Deps: P3-01* · *Done when:* RTL tests per component for states + a11y roles; keyboard test for Sheet/Tabs.
+- [x] **P3-04 App plumbing** — `api.js` hooks via react-query per feature, error-code→message mapper (`02 §2.5`), global ErrorBoundary + Sentry stub, `StaffLayout` socket lifecycle (connect/backfill/401 handling), `authenticated_offline` state, session-ended toast. *Deps: P3-03* · *Done when:* tests for refresh-fail → login, socket reconnect backfill (mock).
+- [x] **P3-05 i18n completeness** — all new strings in `bn.json` + `en.json`; test asserts identical key sets and no empty values; lint rule/test: no JSX string literals in `features/`. *Deps: continuous* 
 
 ### 3B — Admin (manager/owner)
 - [ ] **P3-06 Admin shell + dashboard (A0)** *Deps: P3-04, P2-17*

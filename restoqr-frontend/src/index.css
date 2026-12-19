@@ -3,16 +3,302 @@
 @import '@fontsource/noto-sans-bengali/700.css';
 @import 'tailwindcss';
 
-@theme {
-  --font-sans: 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-500: #f97316;
-  --color-brand-600: #ea580c;
-  --color-brand-700: #c2410c;
-  --color-ink: #1c1917;
-  --color-paper: #fffaf5;
+/*
+ * Design tokens: docs/03_UI_Spec.md is the source of truth. Components use ONLY the semantic
+ * tokens below (bg-bg, bg-surface, text-text, bg-primary text-primary-text, …). The raw palette
+ * lives here and nowhere else; tests/tokenLint.test.js fails on raw hex, raw palette classes,
+ * arbitrary values and `dark:` colour variants in src/. `npm run check:contrast` re-computes the
+ * WCAG ratios of every text/background pair from THIS file.
+ */
+
+/* ---- 1. Semantic tokens, light (default) ------------------------------------------------- */
+:root {
+  color-scheme: light dark;
+
+  --bg: #fffaf5;
+  --surface: #ffffff;
+  --surface-2: #f5f5f4;
+  --border: #d6d3d1;
+  --border-strong: #78716c;
+  --text: #1c1917;
+  --text-2: #57534e;
+  --text-3: #78716c;
+  --primary: #c2410c;
+  --primary-hover: #9a3412;
+  --primary-text: #ffffff;
+  --focus: #c2410c;
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --warning: #b45309;
+  --warning-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --danger-contrast: #ffffff;
+  --info: #1d4ed8;
+  --info-bg: #dbeafe;
+  --overlay: rgb(28 25 23 / 0.5);
+  --elevation-sm: 0 1px 2px rgb(28 25 23 / 0.06);
+  --elevation-md: 0 4px 12px rgb(28 25 23 / 0.08);
+
+  /* Order-status chips: label AND colour, never colour alone (03 §2.3). */
+  --status-placed-fg: #92400e;
+  --status-placed-bg: #fef3c7;
+  --status-confirmed-fg: #1d4ed8;
+  --status-confirmed-bg: #dbeafe;
+  --status-preparing-fg: #6d28d9;
+  --status-preparing-bg: #ede9fe;
+  --status-ready-fg: #166534;
+  --status-ready-bg: #dcfce7;
+  --status-served-fg: #44403c;
+  --status-served-bg: #e7e5e4;
+  --status-paid-fg: #115e59;
+  --status-paid-bg: #ccfbf1;
+  --status-rejected-fg: #991b1b;
+  --status-rejected-bg: #fee2e2;
+  --status-cancelled-fg: #57534e;
+  --status-cancelled-bg: #f5f5f4;
+
+  /* Kitchen board: always dark, whatever the user's theme. */
+  --kds-board: #0c0a09;
+  --kds-ticket: #292524;
+  --kds-note-bg: #451a03;
+  --kds-note-fg: #fcd34d;
+  --timer-ok: #4ade80;
+  --timer-warn: #fbbf24;
+  --timer-late: #f87171;
+  --on-board: #fafaf9;
 }
 
-html, body, #root { min-height: 100%; }
-body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+/* ---- 2. Semantic tokens, dark ------------------------------------------------------------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #1c1917;
+  --surface: #292524;
+  --surface-2: #332f2d;
+  --border: #44403c;
+  --border-strong: #a8a29e;
+  --text: #fafaf9;
+  --text-2: #d6d3d1;
+  --text-3: #a8a29e;
+  --primary: #fb923c;
+  --primary-hover: #fdba74;
+  --primary-text: #1c1917;
+  --focus: #fb923c;
+  --success: #4ade80;
+  --success-bg: #052e16;
+  --warning: #fbbf24;
+  --warning-bg: #451a03;
+  --danger: #f87171;
+  --danger-bg: #450a0a;
+  --danger-contrast: #1c1917;
+  --info: #60a5fa;
+  --info-bg: #172554;
+  --overlay: rgb(0 0 0 / 0.6);
+  --elevation-sm: none;
+  --elevation-md: none;
+
+  --status-placed-fg: #fcd34d;
+  --status-placed-bg: #451a03;
+  --status-confirmed-fg: #93c5fd;
+  --status-confirmed-bg: #172554;
+  --status-preparing-fg: #c4b5fd;
+  --status-preparing-bg: #2e1065;
+  --status-ready-fg: #86efac;
+  --status-ready-bg: #052e16;
+  --status-served-fg: #d6d3d1;
+  --status-served-bg: #292524;
+  --status-paid-fg: #5eead4;
+  --status-paid-bg: #042f2e;
+  --status-rejected-fg: #fca5a5;
+  --status-rejected-bg: #450a0a;
+  --status-cancelled-fg: #a8a29e;
+  --status-cancelled-bg: #1c1917;
+}
+
+/* ---- 3. Tailwind theme: expose the tokens as utilities ------------------------------------ */
+@theme inline {
+  --font-sans: 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-contrast: var(--danger-contrast);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-overlay: var(--overlay);
+
+  --color-status-placed-fg: var(--status-placed-fg);
+  --color-status-placed-bg: var(--status-placed-bg);
+  --color-status-confirmed-fg: var(--status-confirmed-fg);
+  --color-status-confirmed-bg: var(--status-confirmed-bg);
+  --color-status-preparing-fg: var(--status-preparing-fg);
+  --color-status-preparing-bg: var(--status-preparing-bg);
+  --color-status-ready-fg: var(--status-ready-fg);
+  --color-status-ready-bg: var(--status-ready-bg);
+  --color-status-served-fg: var(--status-served-fg);
+  --color-status-served-bg: var(--status-served-bg);
+  --color-status-paid-fg: var(--status-paid-fg);
+  --color-status-paid-bg: var(--status-paid-bg);
+  --color-status-rejected-fg: var(--status-rejected-fg);
+  --color-status-rejected-bg: var(--status-rejected-bg);
+  --color-status-cancelled-fg: var(--status-cancelled-fg);
+  --color-status-cancelled-bg: var(--status-cancelled-bg);
+
+  --color-kds-board: var(--kds-board);
+  --color-kds-ticket: var(--kds-ticket);
+  --color-kds-note-bg: var(--kds-note-bg);
+  --color-kds-note-fg: var(--kds-note-fg);
+  --color-timer-ok: var(--timer-ok);
+  --color-timer-warn: var(--timer-warn);
+  --color-timer-late: var(--timer-late);
+  --color-on-board: var(--on-board);
+
+  /* Type scale (03 §4). Weights allowed: 400, 500, 700. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.75rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.625rem;
+  --text-kds: 1.75rem;
+  --text-kds--line-height: 2.5rem;
+  --text-kds-lg: 2.5rem;
+  --text-kds-lg--line-height: 3.25rem;
+
+  /* Shape (03 §5). */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-sm: 0 1px 2px rgb(28 25 23 / 0.06);
+  --shadow-md: 0 4px 12px rgb(28 25 23 / 0.08);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Raw palette: kept for reference and the contrast script; not exposed as utilities. */
+:root {
+  --raw-brand-50: #fff7ed;
+  --raw-brand-100: #ffedd5;
+  --raw-brand-200: #fed7aa;
+  --raw-brand-300: #fdba74;
+  --raw-brand-400: #fb923c;
+  --raw-brand-500: #f97316;
+  --raw-brand-600: #ea580c;
+  --raw-brand-700: #c2410c;
+  --raw-brand-800: #9a3412;
+  --raw-brand-900: #7c2d12;
+}
+
+/* ---- 4. Custom utilities for scales Tailwind has no theme namespace for ------------------- */
+@utility z-header { z-index: 20; }
+@utility z-sticky { z-index: 30; }
+@utility z-dropdown { z-index: 40; }
+@utility z-scrim { z-index: 50; }
+@utility z-modal { z-index: 60; }
+@utility z-toast { z-index: 70; }
+
+@utility duration-fast { transition-duration: 100ms; }
+@utility duration-base { transition-duration: 160ms; }
+@utility duration-slow { transition-duration: 240ms; }
+
+/* Elevation: a soft shadow in light mode; in dark mode depth comes from lighter surfaces + borders (03 §3). */
+@utility elevate-sm { box-shadow: var(--elevation-sm); }
+@utility elevate-md { box-shadow: var(--elevation-md); }
+
+@utility max-h-sheet { max-height: 90dvh; }
+@utility min-h-screen-dvh { min-height: 100dvh; }
+@utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility w-readable { max-width: 45rem; }
+@utility w-customer { max-width: 30rem; }
+@utility w-form { max-width: 45rem; }
+
+/* ---- 5. Base ------------------------------------------------------------------------------- */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.75rem; /* Bengali conjuncts clip at tighter values (03 §4) */
+  }
+
+  /* Visible focus is never removed (03 §7.1). */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* 16px minimum on form fields prevents the iOS zoom-on-focus. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+
+  ::placeholder {
+    color: var(--text-3);
+    opacity: 1;
+  }
+
+  /* The kitchen board is always dark; set data-theme="dark" on its root and it follows the tokens. */
+  [data-surface='kds'] {
+    background: var(--kds-board);
+    color: var(--on-board);
+  }
+}
+
+/* Motion is opt-in: nothing animates for people who asked for less (03 §5). */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rq-highlight {
+    from { background-color: var(--warning-bg); }
+    to { background-color: transparent; }
+  }
+  @keyframes rq-shimmer {
+    from { opacity: 0.55; }
+    to { opacity: 1; }
+  }
+  @keyframes rq-pulse-border {
+    50% { border-color: transparent; }
+  }
+  .animate-new-order { animation: rq-highlight 1.2s var(--ease-standard) 1; }
+  .animate-shimmer { animation: rq-shimmer 1s ease-in-out infinite alternate; }
+  .animate-late { animation: rq-pulse-border 1.2s ease-in-out infinite; }
+}

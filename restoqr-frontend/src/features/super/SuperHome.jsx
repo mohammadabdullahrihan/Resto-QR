@@ -5,7 +5,7 @@ export default function SuperHome() {
   return (
     <section className="mx-auto max-w-2xl p-4">
       <h1 className="text-2xl font-bold">{t('pages.super')}</h1>
-      <p className="mt-2 text-stone-600">{t('pages.comingSoon')}</p>
+      <p className="mt-2 text-text-2">{t('pages.comingSoon')}</p>
     </section>
   );
 }
