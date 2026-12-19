@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as service from './refunds.service.js';
 import { createRefundSchema, decideRefundSchema, listRefundsQuery } from './refunds.validation.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
+import { approvalLimiter } from '../../middleware/rateLimit.js';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate.js';
 import { idParams } from '../../utils/zod.js';
 import { toRefund } from '../../models/dto.js';
@@ -29,6 +30,7 @@ router.get(
 for (const [path, decision] of [['approve', 'approved'], ['deny', 'denied']]) {
   router.patch(
     `/:id/${path}`,
+    approvalLimiter,
     validateParams(idParams),
     validateBody(decideRefundSchema),
     wrap(async (req, res) => res.json({ refund: toRefund(await service.decideRefund(actorOf(req), req.validatedParams.id, decision, req.body)) })),

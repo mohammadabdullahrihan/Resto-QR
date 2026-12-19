@@ -315,3 +315,40 @@ describe('tenant isolation', () => {
     expect(await runUnscoped(() => Order.countDocuments())).toBe(0);
   });
 });
+
+describe('a table closed by a payment while an order is being placed', () => {
+  // Close the session straight after openOrAttachSession hands it out: exactly the window the race lives in.
+  const closeRightAfterOpening = (times) => {
+    const real = TableSession.findOneAndUpdate.bind(TableSession);
+    let left = times;
+    jest.spyOn(TableSession, 'findOneAndUpdate').mockImplementation(async (...args) => {
+      const session = await real(...args);
+      if (left-- > 0 && session) await TableSession.collection.updateOne({ _id: session._id }, { $set: { status: 'closed', isOpen: false, closedAt: new Date() } });
+      return session;
+    });
+  };
+
+  test('the order goes to a fresh session, never into the closed one', async () => {
+    const w = await world();
+    const first = await w.place();
+    await TableSession.collection.updateOne({ _id: first.order.sessionId }, { $set: { status: 'closed', isOpen: false, closedAt: new Date() } });
+    closeRightAfterOpening(1);
+    const second = await w.place();
+    expect(String(second.order.sessionId)).not.toBe(String(first.order.sessionId));
+    const old = await w.run(() => TableSession.findById(first.order.sessionId));
+    expect(old.orderIds.map(String)).toEqual([String(first.order._id)]); // nothing slipped into the closed session
+    const fresh = await w.run(() => TableSession.findById(second.order.sessionId));
+    expect(fresh).toMatchObject({ isOpen: true, status: 'open' });
+    expect(fresh.orderIds.map(String)).toEqual([String(second.order._id)]);
+    expect(await w.run(() => Order.countDocuments())).toBe(2); // no orphan from the rolled-back attempt
+  });
+
+  test('if the table keeps closing under it, the order is refused cleanly and nothing is left behind', async () => {
+    const w = await world();
+    closeRightAfterOpening(10);
+    const err = await fails(w.place());
+    expect(err).toMatchObject({ status: 409 });
+    expect(await w.run(() => Order.countDocuments())).toBe(0);
+    expect(await w.run(() => Counter.countDocuments())).toBe(0); // the order number was rolled back too
+  });
+});

@@ -107,3 +107,13 @@ test('concurrent wrong guesses cannot exceed the strike limit unnoticed', async 
   expect(row.approvalLockedUntil).not.toBeNull();
   expect(await fails(verify(a.restaurant._id, manager._id, '2468'))).toMatchObject({ status: 429 });
 });
+
+test('a burst of parallel guesses is capped at the strike limit, and the approver is then locked even for the right PIN', async () => {
+  const { a, manager } = await world();
+  const results = await Promise.all(Array.from({ length: 40 }, () => fails(verify(a.restaurant._id, manager._id, '0000'))));
+  const compared = results.filter((e) => e?.status === 401).length;
+  expect(compared).toBeLessThanOrEqual(MAX_PIN_STRIKES); // the other 37+ were refused WITHOUT a PIN comparison
+  expect(results.filter((e) => e?.status === 429).length).toBeGreaterThanOrEqual(40 - MAX_PIN_STRIKES);
+  expect(await fails(verify(a.restaurant._id, manager._id, '2468'))).toMatchObject({ status: 429, code: 'PIN_LOCKED' });
+  expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'auth.pin_locked', entityId: manager._id }))).toBe(1);
+});

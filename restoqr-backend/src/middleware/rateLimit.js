@@ -58,3 +58,16 @@ export const publicOrderLimiter = rateLimit({
   skip: disabledInTest,
   handler: limited,
 });
+
+// Refund approve/deny: 10 failed attempts / 5 min per logged-in user. The approver's own 3-strike lock
+// protects the PIN; this stops one cashier session from hammering approvers (or locking them out) all day.
+export const approvalLimiter = rateLimit({
+  windowMs: 5 * 60_000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => `approval|${req.user?.id}`,
+  skip: disabledInTest,
+  handler: limited,
+});

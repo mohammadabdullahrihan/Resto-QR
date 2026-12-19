@@ -9,7 +9,9 @@ let mongod;
 
 export async function startDb() {
   // Single-node replica set: required for multi-document transactions (docs/04_TRD.md §1.4).
-  mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  // A generous launch timeout: with many suites starting a mongod at once (or a busy CI runner) the
+  // 10 s default is not always enough, and that is a flake, not a bug.
+  mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ launchTimeout: 90_000 }] });
   await mongoose.connect(mongod.getUri());
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
 }

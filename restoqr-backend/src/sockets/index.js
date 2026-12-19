@@ -29,14 +29,14 @@ async function authStaff(token) {
   if (!p.restaurantId) throw new Error('NO_TENANT');
   if (p.lim) throw new Error('UNAUTHORIZED'); // limited session (temporary password / 2FA not done)
   if ((await checkAccount(p.sub, p.restaurantId, p.role)) !== 'ok') throw new Error('UNAUTHORIZED');
-  return { kind: 'staff', userId: String(p.sub), role: p.role, restaurantId: String(p.restaurantId) };
+  return { kind: 'staff', userId: String(p.sub), role: p.role, restaurantId: String(p.restaurantId), exp: p.exp };
 }
 
 /** Customer: a table-session token whose table is still active and whose QR was not rotated. */
 async function authTable(token) {
   const p = verifyTableToken(token);
   if (!(await loadTableSession(p))) throw new Error('UNAUTHORIZED');
-  return { kind: 'table', tableId: String(p.tableId), restaurantId: String(p.restaurantId) };
+  return { kind: 'table', tableId: String(p.tableId), restaurantId: String(p.restaurantId), exp: p.exp };
 }
 
 export function initSockets(httpServer) {
@@ -65,6 +65,12 @@ export function initSockets(httpServer) {
     for (const room of rooms) socket.join(roomName(who.restaurantId, room));
     socket.join(`rest:${who.restaurantId}`); // every socket of the restaurant, used only to drop them on suspension
     if (who.kind === 'staff') socket.join(`u:${who.userId}`);
+    // A token is only checked at the handshake, so end the socket when the token itself expires. The
+    // client reconnects with a fresh token (and a fresh account check); a logged-out or stolen
+    // session therefore stops receiving events within one token lifetime.
+    const timer = setTimeout(() => socket.disconnect(true), Math.max(0, who.exp * 1000 - Date.now()));
+    timer.unref?.();
+    socket.on('disconnect', () => clearTimeout(timer));
     logger.debug({ kind: who.kind, role: who.role, restaurantId: who.restaurantId }, 'socket connected');
   });
 

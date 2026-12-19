@@ -1,5 +1,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
+import jwt from 'jsonwebtoken';
+import { env } from '../src/config/env.js';
 import { io as connect } from 'socket.io-client';
 import request from 'supertest';
 import mongoose from '../src/config/mongoose.js';
@@ -168,7 +170,11 @@ describe('rooms: who hears what', () => {
     const [kitchen, cashier, customer] = await Promise.all([join(s.tok.kitchen), join(s.tok.cashier), join(await s.session(s.table))]);
     await api(s.tok.owner, 'patch', '/restaurant', { ordersEnabled: false });
     await settle();
-    for (const c of [kitchen, cashier]) expect(c.events.find((e) => e.name === 'settings:updated').payload).toMatchObject({ ordersEnabled: false });
+    for (const c of [kitchen, cashier]) {
+      const { payload } = c.events.find((e) => e.name === 'settings:updated');
+      expect(payload).toMatchObject({ ordersEnabled: false, name: expect.any(String) });
+      for (const k of ['plan', 'subscriptionStatus', 'phone', 'address']) expect(payload).not.toHaveProperty(k); // not what the floor may see
+    }
     expect(names(customer)).toEqual([]);
   });
 });
@@ -187,6 +193,20 @@ describe('tenant isolation', () => {
     await api(a.tok.owner, 'patch', '/restaurant', { name: 'Changed' });
     await settle();
     for (const c of [bWaiter, bKitchen, bOwner, bCustomer]) expect(names(c)).toEqual([]);
+  });
+});
+
+describe('a socket ends when its token expires', () => {
+  test('staff and customer sockets are closed at the token\'s expiry, and a fresh token connects again', async () => {
+    const s = await setup();
+    const staff = jwt.sign({ role: 'waiter', restaurantId: String(s.w.restaurant._id) }, env.JWT_ACCESS_SECRET, { subject: s.w.waiter.id, expiresIn: 1 });
+    const customer = jwt.sign({ typ: 'table', restaurantId: String(s.w.restaurant._id), tableId: s.table.id, rot: 0 }, env.JWT_TABLE_SECRET, { expiresIn: 1 });
+    const [a, b, keep] = await Promise.all([join(staff), join(customer), join(s.tok.waiter)]);
+    expect([a.ok, b.ok]).toEqual([true, true]);
+    await sleep(1600);
+    expect([a.socket.connected, b.socket.connected, keep.socket.connected]).toEqual([false, false, true]);
+    expect((await join(staff)).ok).toBe(false); // the expired token itself no longer connects
+    expect((await join(s.tok.waiter)).ok).toBe(true);
   });
 });
 

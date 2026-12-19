@@ -52,6 +52,20 @@ export function toTenantRestaurant(r) {
   };
 }
 
+/**
+ * The restaurant as waiter, kitchen and cashier may see it (05 §3.1: name and rates, not the plan,
+ * billing status or contact details). Also what the live `settings:updated` event carries.
+ */
+export function toFloorRestaurant(r) {
+  return {
+    ...toPublicRestaurant(r),
+    settings: {
+      requireWaiterConfirm: r.settings?.requireWaiterConfirm !== false,
+      ordersEnabled: r.settings?.ordersEnabled !== false,
+    },
+  };
+}
+
 /** Platform view of a restaurant (superadmin screens). */
 export function toSuperRestaurant(r) {
   return { ...toTenantRestaurant(r), createdAt: r.createdAt ?? null };

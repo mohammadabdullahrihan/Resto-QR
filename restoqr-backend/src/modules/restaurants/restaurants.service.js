@@ -1,6 +1,6 @@
 import { Restaurant } from '../../models/Restaurant.js';
 import { AuditLog } from '../../models/AuditLog.js';
-import { toTenantRestaurant } from '../../models/dto.js';
+import { toFloorRestaurant } from '../../models/dto.js';
 import { emitSafe } from '../../sockets/emit.js';
 import { EVENTS, ROOMS } from '../../sockets/events.js';
 import { badRequest, notFound } from '../../utils/errors.js';
@@ -55,7 +55,7 @@ export async function updateOwn(req, input) {
       ip: req.ip,
     });
     invalidateRestaurant(restaurant._id);
-    emitSafe(restaurant._id, ROOMS.ALL, EVENTS.SETTINGS_UPDATED, toTenantRestaurant(restaurant));
+    emitSafe(restaurant._id, ROOMS.ALL, EVENTS.SETTINGS_UPDATED, toFloorRestaurant(restaurant));
   }
   return restaurant;
 }

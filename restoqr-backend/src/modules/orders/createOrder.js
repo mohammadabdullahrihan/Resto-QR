@@ -10,6 +10,8 @@ import { buildLines, totalsFor, loadRestaurant, toOrderItems } from './orderPric
 import { emitOrderNew, emitOrderConfirmed } from './orders.events.js';
 
 const isDuplicateKey = (e) => e?.code === 11000;
+const MAX_SESSION_ATTEMPTS = 3;
+class SessionClosedRace extends Error {}
 
 /**
  * Create an order (customer QR or waiter) — the single place where an order's prices and totals are
@@ -46,49 +48,60 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
   const totals = totalsFor(lines, restaurant);
 
   // 4. Session first (idempotent, race-safe on its own), then everything else atomically.
-  const session = await openOrAttachSession(table._id);
   const placedAt = new Date();
   const confirmNow = source === 'waiter' || restaurant.settings?.requireWaiterConfirm === false;
 
   let order;
-  try {
-    await mongoose.connection.transaction(async (txn) => {
-      const orderNo = await nextOrderNo(dhakaDate(placedAt), { session: txn });
-      [order] = await Order.create(
-        [
-          {
-            tableId: table._id,
-            sessionId: session._id,
-            orderNo,
-            source,
-            status: confirmNow ? 'confirmed' : 'placed',
-            ...(confirmNow && { confirmedAt: placedAt, ...(source === 'waiter' && actorId && { confirmedBy: actorId }) }),
-            items: toOrderItems(lines, totals),
-            subtotal: totals.subtotal,
-            vat: totals.vat,
-            serviceCharge: totals.serviceCharge,
-            discount: totals.discount,
-            total: totals.total,
-            vatPercentSnapshot: restaurant.vatPercent,
-            serviceChargePercentSnapshot: restaurant.serviceChargePercent,
-            clientOrderId,
-            tableNote,
-            placedAt,
-          },
-        ],
-        { session: txn },
-      );
-      await TableSession.updateOne({ _id: session._id }, { $push: { orderIds: order._id } }, { session: txn });
-      // A table that asked for the bill and then ordered more is no longer waiting to pay.
-      await TableSession.updateOne({ _id: session._id, status: 'billing' }, { $set: { status: 'open' } }, { session: txn });
-    });
-  } catch (e) {
-    // Two requests with the same clientOrderId raced: the loser returns the winner's order.
-    if (isDuplicateKey(e) && e.keyPattern?.clientOrderId !== undefined) {
-      const winner = await Order.findOne({ clientOrderId });
-      if (winner) return { order: replay(winner, { tableId, source }), replayed: true };
+  for (let attempt = 1; ; attempt++) {
+    const session = await openOrAttachSession(table._id);
+    try {
+      await mongoose.connection.transaction(async (txn) => {
+        const orderNo = await nextOrderNo(dhakaDate(placedAt), { session: txn });
+        [order] = await Order.create(
+          [
+            {
+              tableId: table._id,
+              sessionId: session._id,
+              orderNo,
+              source,
+              status: confirmNow ? 'confirmed' : 'placed',
+              ...(confirmNow && { confirmedAt: placedAt, ...(source === 'waiter' && actorId && { confirmedBy: actorId }) }),
+              items: toOrderItems(lines, totals),
+              subtotal: totals.subtotal,
+              vat: totals.vat,
+              serviceCharge: totals.serviceCharge,
+              discount: totals.discount,
+              total: totals.total,
+              vatPercentSnapshot: restaurant.vatPercent,
+              serviceChargePercentSnapshot: restaurant.serviceChargePercent,
+              clientOrderId,
+              tableNote,
+              placedAt,
+            },
+          ],
+          { session: txn },
+        );
+        // Conditional on the session still being open: a payment may have closed it between
+        // openOrAttachSession and now, and an order in a closed session could never be billed.
+        const attached = await TableSession.updateOne({ _id: session._id, isOpen: true }, { $push: { orderIds: order._id } }, { session: txn });
+        if (attached.modifiedCount !== 1) throw new SessionClosedRace();
+        // A table that asked for the bill and then ordered more is no longer waiting to pay.
+        await TableSession.updateOne({ _id: session._id, status: 'billing' }, { $set: { status: 'open' } }, { session: txn });
+      });
+      break;
+    } catch (e) {
+      // The table's session closed under us: the transaction rolled back, so start over on a fresh session.
+      if (e instanceof SessionClosedRace) {
+        if (attempt >= MAX_SESSION_ATTEMPTS) throw conflict('The table changed while ordering, please try again');
+        continue;
+      }
+      // Two requests with the same clientOrderId raced: the loser returns the winner's order.
+      if (isDuplicateKey(e) && e.keyPattern?.clientOrderId !== undefined) {
+        const winner = await Order.findOne({ clientOrderId });
+        if (winner) return { order: replay(winner, { tableId, source }), replayed: true };
+      }
+      throw e;
     }
-    throw e;
   }
 
   // 5. After the commit: tell the floor. (Failures here never fail the request.)

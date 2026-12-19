@@ -22,24 +22,35 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-pin', env.BCRYPT_COST);
  * Must run inside a tenant context. Returns the approver document.
  */
 export async function verifyApproverPin(approverId, pin) {
-  const approver = await User.findOne({ _id: approverId, isActive: true, role: { $in: APPROVER_ROLES } }).select('+pinHash');
-  if (!approver) throw notFound();
+  const now = new Date();
+  const approverFilter = { _id: approverId, isActive: true, role: { $in: APPROVER_ROLES } };
 
-  if (approver.approvalLockedUntil && approver.approvalLockedUntil > new Date()) {
+  // Reserve an attempt BEFORE comparing, in one atomic step that also refuses a locked approver.
+  // Counting after the compare would let a burst of parallel guesses all pass the lock check first
+  // and brute-force the PIN; reserving first caps every burst at MAX_PIN_STRIKES comparisons.
+  const approver = await User.findOneAndUpdate(
+    { ...approverFilter, $or: [{ approvalLockedUntil: null }, { approvalLockedUntil: { $lte: now } }] },
+    { $inc: { approvalFailedAttempts: 1 } },
+    { returnDocument: 'after' },
+  ).select('+pinHash');
+
+  if (!approver) {
+    // Nothing matched: either there is no such approver (404, nothing revealed) or they are locked.
+    if (!(await User.exists(approverFilter))) throw notFound();
+    throw tooMany('Too many wrong PINs, approvals are locked for a few minutes', 'PIN_LOCKED');
+  }
+  // More attempts in flight than the lock allows: this one is refused without a comparison.
+  if (approver.approvalFailedAttempts > MAX_PIN_STRIKES) {
     throw tooMany('Too many wrong PINs, approvals are locked for a few minutes', 'PIN_LOCKED');
   }
 
   const ok = await bcrypt.compare(String(pin), approver.pinHash || DUMMY_HASH);
   if (ok && approver.pinHash) {
-    if (approver.approvalFailedAttempts || approver.approvalLockedUntil) {
-      await User.updateOne({ _id: approver._id }, { approvalFailedAttempts: 0, approvalLockedUntil: null });
-    }
+    await User.updateOne({ _id: approver._id }, { approvalFailedAttempts: 0, approvalLockedUntil: null });
     return approver;
   }
 
-  // Atomic increment so concurrent guesses cannot slip extra tries past the limit.
-  const after = await User.findOneAndUpdate({ _id: approver._id }, { $inc: { approvalFailedAttempts: 1 } }, { returnDocument: 'after' });
-  if (after.approvalFailedAttempts >= MAX_PIN_STRIKES) {
+  if (approver.approvalFailedAttempts >= MAX_PIN_STRIKES) {
     await User.updateOne({ _id: approver._id }, { approvalFailedAttempts: 0, approvalLockedUntil: new Date(Date.now() + PIN_LOCK_MS) });
     await AuditLog.create({
       restaurantId: approver.restaurantId,

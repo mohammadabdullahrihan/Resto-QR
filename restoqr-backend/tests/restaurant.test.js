@@ -33,11 +33,14 @@ async function setup() {
 describe('GET /restaurant', () => {
   test('every staff role reads its own restaurant (staff view); anonymous → 401; superadmin → 403', async () => {
     const { owner, waiterToken } = await setup();
-    for (const t of [owner.token, waiterToken]) {
-      const res = await request(app).get('/api/v1/restaurant').set(auth(t));
-      expect(res.status).toBe(200);
-      expect(res.body.restaurant).toMatchObject({ slug: 'alpha', timezone: 'Asia/Dhaka', plan: 'free' });
-    }
+    const res = await request(app).get('/api/v1/restaurant').set(auth(owner.token));
+    expect(res.status).toBe(200);
+    expect(res.body.restaurant).toMatchObject({ slug: 'alpha', timezone: 'Asia/Dhaka', plan: 'free' });
+    // The floor (waiter/kitchen/cashier) sees name and rates, not the plan, billing status or contact details.
+    const floor = await request(app).get('/api/v1/restaurant').set(auth(waiterToken));
+    expect(floor.status).toBe(200);
+    expect(floor.body.restaurant).toMatchObject({ slug: 'alpha', vatPercent: expect.any(Number), serviceChargePercent: expect.any(Number), settings: { ordersEnabled: true, requireWaiterConfirm: true } });
+    for (const k of ['plan', 'subscriptionStatus', 'phone', 'address', 'timezone']) expect(floor.body.restaurant).not.toHaveProperty(k);
     expect((await request(app).get('/api/v1/restaurant')).status).toBe(401);
     await makeSuperadmin();
     const sa = await loginAs(request, app, SUPER_EMAIL, SUPER_PASSWORD);

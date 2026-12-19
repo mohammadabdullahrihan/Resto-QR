@@ -334,3 +334,21 @@ describe('listing', () => {
     expect(body).not.toMatch(/restaurantId|__v|pinHash|pin"/);
   });
 });
+
+describe('rate limit on decisions', () => {
+  afterEach(() => {
+    delete process.env.TEST_RATE_LIMIT;
+  });
+
+  test('the 11th failed approve/deny from one session is 429; another session is unaffected', async () => {
+    process.env.TEST_RATE_LIMIT = '1';
+    const s = await setup();
+    const missing = 'a'.repeat(24);
+    const statuses = [];
+    for (let i = 0; i < 11; i++) statuses.push((await s.approve(missing)).status);
+    expect(statuses.slice(0, 10)).toEqual(Array(10).fill(404));
+    expect(statuses[10]).toBe(429);
+    expect((await s.deny(missing)).status).toBe(429); // approve and deny share the budget
+    expect((await s.approve(missing, s.w.owner.id, PIN, s.tok.manager)).status).toBe(404);
+  });
+});
