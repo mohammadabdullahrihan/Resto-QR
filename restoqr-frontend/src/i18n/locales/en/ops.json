@@ -1,7 +1,5 @@
 {
   "ops": {
-    "on": "On",
-    "off": "Off",
     "age": {
       "now": "just now",
       "minutes_one": "{{count}} minute ago",
@@ -24,7 +22,8 @@
       "byStatus": "Orders by status",
       "statusUnavailable": "Order statuses cannot be shown right now",
       "noOrdersToday": "No orders yet today",
-      "quickLinks": "Quick links"
+      "quickLinks": "Quick links",
+      "unavailable": "Unavailable right now"
     },
     "refunds": {
       "title": "Refund approvals",
@@ -201,7 +200,9 @@
         "payment": "Payment",
         "refund": "Refund",
         "restaurant": "Restaurant"
-      }
+      },
+      "jsonLabel": "{{title}} (data)",
+      "viewLabel": "View details: {{action}}, {{time}}"
     },
     "staff": {
       "title": "Staff",
@@ -260,7 +261,8 @@
         "password": "Password",
         "pin": "PIN",
         "done": "I have noted it",
-        "mustChange": "They must change the password at first sign-in."
+        "mustChange": "They must change the password at first sign-in.",
+        "copyFirst": "Copy or write it down before you close. It will not be shown again."
       }
     },
     "settings": {

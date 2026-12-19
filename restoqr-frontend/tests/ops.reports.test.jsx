@@ -4,6 +4,7 @@ import ReportsPage from '../src/features/admin/ops/ReportsPage.jsx';
 import AuditPage from '../src/features/admin/ops/AuditPage.jsx';
 import { addDays, dhakaDate } from '../src/lib/format.js';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20000 });
@@ -70,7 +71,7 @@ describe('Sales report (A6)', () => {
       'GET /reports/top-items': { items: [] },
     });
     renderScreen(<ReportsPage />, { user: { role: 'owner' } });
-    expect(await screen.findByRole('alert')).toHaveTextContent(t('errors.INTERNAL'));
+    expect(await findPageAlert()).toHaveTextContent(t('errors.INTERNAL'));
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: t('common.retry') }));
     expect(await screen.findByText(t('ops.reports.empty'))).toBeInTheDocument();
@@ -112,17 +113,25 @@ describe('Audit log (A7)', () => {
   test('a row opens a read-only before/after view', async () => {
     mockApi(routes());
     renderScreen(<AuditPage />, { user: { role: 'owner' } });
-    fireEvent.click((await screen.findAllByRole('button', { name: t('ops.audit.view') }))[0]);
+    const views = await screen.findAllByRole('button', { name: new RegExp(t('ops.audit.view')) });
+    // each view button says which row it opens (action + time), so a screen-reader list of buttons is not 50 x "View"
+    const names = views.map((b) => b.getAttribute('aria-label'));
+    expect(new Set(names).size).toBe(names.length);
+    expect(names[1]).toContain(t('ops.audit.actions.refund.approve'));
+    fireEvent.click(views[0]);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(t('ops.audit.before'))).toBeInTheDocument();
-    expect(within(dialog).getByText(/"vatPercent": 7.5/)).toBeInTheDocument();
+    const json = within(dialog).getByText(/"vatPercent": 7.5/);
+    expect(json).toHaveAttribute('tabindex', '0'); // a scrollable <pre> must be reachable by keyboard
+    expect(json).toHaveAttribute('role', 'region');
+    expect(json).toHaveAccessibleName();
   });
 
   test('empty list and error with Retry', async () => {
     let fail = true;
     mockApi(routes({ 'GET /audit': () => (fail ? apiError(500, 'INTERNAL') : { items: [], nextCursor: null }) }));
     renderScreen(<AuditPage />, { user: { role: 'owner' } });
-    expect(await screen.findByRole('alert')).toHaveTextContent(t('errors.INTERNAL'));
+    expect(await findPageAlert()).toHaveTextContent(t('errors.INTERNAL'));
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: t('common.retry') }));
     expect(await screen.findByText(t('ops.audit.empty'))).toBeInTheDocument();

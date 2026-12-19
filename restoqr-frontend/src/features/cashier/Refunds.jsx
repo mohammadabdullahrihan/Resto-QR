@@ -6,7 +6,7 @@ import { Banner, Button, Card, Input, Money, Select, Sheet, Textarea, cx, toast 
 import { REFUND_REASONS } from '../../lib/enums.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { formatTaka, fromPaisa, toPaisa } from '../../lib/money.js';
-import { decideRefund, requestRefund, useRefunds } from './api.js';
+import { decideRefund, refundCap, requestRefund, useRefunds } from './api.js';
 
 const CHIP = {
   requested: 'bg-warning-bg text-warning',
@@ -15,8 +15,8 @@ const CHIP = {
 };
 
 /**
- * Refunds of ONE payment taken on this device: ask for a refund per paid order, see its status, and decide it
- * right here with a manager's/owner's PIN (the session user stays the cashier; the server refuses self-approval).
+ * Refunds of ONE payment (from any device: the paid order says which payment settled it): ask for a refund per paid
+ * order, see its status, and decide it right here with a manager's/owner's PIN (the session user stays the cashier; the server refuses self-approval).
  */
 export default function PaymentRefunds({ payment, orders, online }) {
   const { t } = useTranslation();
@@ -30,6 +30,7 @@ export default function PaymentRefunds({ payment, orders, online }) {
   const remaining = Math.max(0, payment.amount - approved);
   const refresh = () => qc.invalidateQueries({ queryKey: ['refunds'] });
   const orderNo = (id) => orders.find((o) => o.id === id)?.orderNo;
+  const capOf = (o) => refundCap(o, list, remaining); // per ORDER: its own total minus its refunds, within what the payment has left
 
   async function decide({ approverId, pin, note }) {
     const { refund, decision } = deciding;
@@ -53,7 +54,7 @@ export default function PaymentRefunds({ payment, orders, online }) {
   return (
     <Card className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h3 className="text-lg font-bold">{t('cashier.refund.paymentTitle', { method: t(`cashier.methods.${payment.method}`) })}</h3>
+        <h3 className="text-lg font-bold">{payment.method ? t('cashier.refund.paymentTitle', { method: t(`cashier.methods.${payment.method}`) }) : t('cashier.refund.paymentTitleAny')}</h3>
         <Money paisa={payment.amount} className="font-bold" />
         {approved > 0 && <span className="text-text-2">{t('cashier.refund.refundedSoFar', { amount: formatTaka(approved) })}</span>}
       </div>
@@ -64,7 +65,7 @@ export default function PaymentRefunds({ payment, orders, online }) {
             <span className="flex-1">
               {t('cashier.bill.order', { orderNo: o.orderNo })} · <Money paisa={o.total} />
             </span>
-            <Button variant="secondary" size="lg" disabled={!online || remaining === 0} onClick={() => setAsking(o)} aria-label={t('cashier.refund.askFor', { orderNo: o.orderNo })}>
+            <Button variant="secondary" size="lg" disabled={!online || capOf(o) === 0} onClick={() => setAsking(o)} aria-label={t('cashier.refund.askFor', { orderNo: o.orderNo })}>
               {t('cashier.refund.ask')}
             </Button>
           </li>
@@ -104,7 +105,7 @@ export default function PaymentRefunds({ payment, orders, online }) {
         key={asking?.id ?? 'none'}
         order={asking}
         payment={payment}
-        remaining={remaining}
+        cap={asking ? capOf(asking) : 0}
         onClose={() => setAsking(null)}
         onDone={() => {
           setAsking(null);
@@ -126,9 +127,8 @@ export default function PaymentRefunds({ payment, orders, online }) {
 }
 
 /** Amount, reason code and (for "other") a note. `details.remaining` of an OVER_REFUND refills the maximum. */
-function RefundDialog({ order, payment, remaining, onClose, onDone }) {
+function RefundDialog({ order, payment, cap, onClose, onDone }) {
   const { t } = useTranslation();
-  const cap = order ? Math.min(order.total, remaining) : 0;
   const [amountText, setAmountText] = useState(order ? fromPaisa(cap) : '');
   const [reason, setReason] = useState(REFUND_REASONS[0]);
   const [note, setNote] = useState('');

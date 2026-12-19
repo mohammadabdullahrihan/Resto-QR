@@ -2,6 +2,7 @@ import { configure, fireEvent, screen, waitFor, within } from '@testing-library/
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
 import TablesPage from '../src/features/admin/catalog/TablesPage.jsx';
 import QrPrintPage from '../src/features/admin/catalog/QrPrintPage.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async (url) => `data:image/png;base64,${btoa(url)}`) } }));
 
@@ -38,7 +39,7 @@ describe('A3 tables', () => {
     let fail = true;
     mockApi({ 'GET /tables': () => (fail ? apiError(500, 'INTERNAL') : { items: tables }) });
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await findPageAlert()).toHaveTextContent('কিছু একটা ভুল হয়েছে');
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' }));
     expect(await screen.findByText('T1')).toBeInTheDocument();
@@ -145,6 +146,6 @@ describe('A4 QR print page', () => {
   test('error shows Retry', async () => {
     mockApi({ ...list, 'GET /restaurant': apiError(500, 'INTERNAL') });
     print();
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await findPageAlert()).toHaveTextContent('কিছু একটা ভুল হয়েছে');
   });
 });

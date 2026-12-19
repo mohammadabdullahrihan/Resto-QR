@@ -2,6 +2,7 @@ import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import i18n from '../src/i18n/index.js';
 import SettingsPage from '../src/features/admin/ops/SettingsPage.jsx';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20000 });
@@ -21,7 +22,7 @@ describe('Restaurant settings (A9)', () => {
     expect(await field(t('ops.settings.name'))).toHaveValue('ডেমো রেস্টুরেন্ট');
     expect(screen.getByLabelText(t('ops.settings.vat'))).toHaveValue('5');
     expect(screen.getByLabelText(t('ops.settings.serviceCharge'))).toHaveValue('10');
-    expect(screen.getByRole('switch', { name: t('ops.settings.ordersEnabled') })).toBeChecked();
+    expect(screen.getByRole('switch', { name: new RegExp(t('ops.settings.ordersEnabled')) })).toBeChecked();
     // ৳1000 + 5% VAT + 10% service = ৳1150
     expect(screen.getByText('৳1150')).toBeInTheDocument();
     expect(screen.getByText('৳50')).toBeInTheDocument();
@@ -34,12 +35,12 @@ describe('Restaurant settings (A9)', () => {
     });
     show();
     fireEvent.change(await field(t('ops.settings.vat')), { target: { value: '7.5' } });
-    fireEvent.click(screen.getByRole('switch', { name: t('ops.settings.ordersEnabled') }));
+    fireEvent.click(screen.getByRole('switch', { name: new RegExp(t('ops.settings.ordersEnabled')) }));
     fireEvent.click(screen.getByRole('button', { name: t('common.save') }));
     await waitFor(() => expect(fetch.calls('PATCH /restaurant')).toHaveLength(1));
     expect(fetch.calls('PATCH /restaurant')[0].body).toEqual({ vatPercent: 7.5, ordersEnabled: false });
     expect(await screen.findByText(t('ops.settings.saved'))).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: t('ops.settings.ordersEnabled') })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: new RegExp(t('ops.settings.ordersEnabled')) })).not.toBeChecked();
   });
 
   test('rejects a bad percentage before sending and says nothing changed when nothing did', async () => {
@@ -74,7 +75,7 @@ describe('Restaurant settings (A9)', () => {
     let fail = true;
     mockApi({ 'GET /restaurant': () => (fail ? apiError(500, 'INTERNAL') : { restaurant: RESTAURANT }) });
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent(t('errors.INTERNAL'));
+    expect(await findPageAlert()).toHaveTextContent(t('errors.INTERNAL'));
     fail = false;
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     fireEvent.click(screen.getByRole('button', { name: t('common.retry') }));

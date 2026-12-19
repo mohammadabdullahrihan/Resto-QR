@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCheck, Plus, QrCode, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,14 @@ import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
 import { useConfirmOrder, useOrder, useRejectOrder, useStaffMenu, useTableLabels } from './api.js';
 import MenuPicker from './MenuPicker.jsx';
+import OfflineNotice from './OfflineNotice.jsx';
 import OrderAge from './OrderAge.jsx';
 import { addToLines, draftFromOrder, estimateTotals, isDirty, resolveVariants, toApiItems } from './orderUtils.js';
 import RejectDialog from './RejectDialog.jsx';
+import RemovedBar from './RemovedBar.jsx';
+import { useNames } from './useLineName.js';
 import { useServeAction } from './useServe.js';
+import { useUndoRemove } from './useUndoRemove.js';
 
 const INBOX = '/staff/waiter';
 
@@ -32,14 +36,21 @@ export default function OrderReview() {
     navigate(INBOX, { replace: true });
   }, [missing, navigate, t]);
 
-  if (query.data) return <ReviewBody key={query.data.id} order={query.data} tableLabel={labels.get(query.data.tableId)} />;
+  if (query.data) {
+    return (
+      <>
+        <OfflineNotice query={query} className="mx-auto mb-3 max-w-3xl" />
+        <ReviewBody key={query.data.id} order={query.data} tableLabel={labels.get(query.data.tableId)} />
+      </>
+    );
+  }
   if (query.isError && !missing) {
     return (
       <Card className="mx-auto max-w-md text-center">
         <p className="text-lg font-medium">{errorMessage(t, query.error)}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button onClick={() => query.refetch()}>{t('common.retry')}</Button>
-          <Link to={INBOX} className="inline-flex h-11 items-center rounded-md px-4 text-base font-medium text-text-2 hover:bg-surface-2">
+          <Link to={INBOX} className="inline-flex min-h-12 items-center rounded-md px-4 text-base font-medium text-text-2 hover:bg-surface-2">
             {t('common.home')}
           </Link>
         </div>
@@ -70,6 +81,8 @@ function ReviewBody({ order, tableLabel }) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [lastAdded, setLastAdded] = useState('');
+  const listRef = useRef(null);
+  const headingRef = useRef(null);
 
   const placed = order.status === 'placed';
   const { lines, ok: resolvable } = resolveVariants(draft, menu.data?.items);
@@ -78,23 +91,13 @@ function ReviewBody({ order, tableLabel }) {
   const estimate = dirty ? estimateTotals(lines, order) : null;
   const shown = estimate ?? order;
   const label = tableLabel ?? '—';
+  const { nameOfItem, nameOfLine } = useNames(menu.data?.items);
+  const { remove, pending, undo } = useUndoRemove({ lines, setLines: setDraft, nameOf: nameOfLine, listRef, fallbackRef: headingRef });
 
   const edit = (key, patch) => setDraft((d) => d.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-  function remove(line, index) {
-    setDraft((d) => d.filter((l) => l.key !== line.key));
-    toast.undo(t('waiter.review.removed', { name: line.name }), {
-      label: t('common.undo'),
-      onClick: () =>
-        setDraft((d) => {
-          const next = [...d];
-          next.splice(Math.min(index, next.length), 0, line);
-          return next;
-        }),
-    });
-  }
   function add(item, variant) {
     setDraft((d) => addToLines(resolveVariants(d, menu.data?.items).lines, item, variant));
-    setLastAdded(t('waiter.review.added', { name: variant ? `${item.nameBn} · ${variant.name}` : item.nameBn }));
+    setLastAdded(t('waiter.review.added', { name: variant ? `${nameOfItem(item)} · ${variant.name}` : nameOfItem(item) }));
   }
 
   // Server answers that mean "this order is no longer yours to act on" send the waiter back to the inbox (docs/02 §2.5).
@@ -141,7 +144,9 @@ function ReviewBody({ order, tableLabel }) {
       </Link>
 
       <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="text-2xl font-bold">{t('waiter.order.table', { label })}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
+          {t('waiter.order.table', { label })}
+        </h1>
         <span className="text-text-2">{t('waiter.order.no', { no: order.orderNo })}</span>
         <StatusChip status={order.status} />
         <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 text-sm text-text-2">
@@ -178,15 +183,17 @@ function ReviewBody({ order, tableLabel }) {
         </Banner>
       )}
 
-      <ul className="space-y-3" aria-label={t('waiter.review.lines')}>
+      <RemovedBar pending={pending} onUndo={undo} className="mb-3" />
+      <ul ref={listRef} className="space-y-3" aria-label={t('waiter.review.lines')}>
         {lines.map((line, index) => {
           const soldOut = flagged.has(line.menuItemId);
+          const name = nameOfLine(line);
           return (
-            <li key={line.key}>
+            <li key={line.key} data-line-key={line.key}>
               <Card className={cx(soldOut && 'outline outline-2 outline-danger')}>
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-lg font-medium">{line.name}</p>
+                    <p className="text-lg font-medium">{name}</p>
                     {line.variantName && <p className="text-text-2">{line.variantName}</p>}
                     {soldOut && (
                       <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-danger">
@@ -201,7 +208,7 @@ function ReviewBody({ order, tableLabel }) {
                       value={line.qty}
                       onChange={(qty) => edit(line.key, { qty })}
                       onRemove={lines.length > 1 ? () => remove(line, index) : undefined}
-                      label={t('waiter.review.qtyOf', { name: line.name })}
+                      label={t('waiter.review.qtyOf', { name })}
                     />
                   ) : (
                     <span className="text-lg font-medium tabular-nums">{t('waiter.review.qty', { qty: line.qty })}</span>

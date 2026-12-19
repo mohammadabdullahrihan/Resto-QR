@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, SendHorizontal, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,9 @@ import { registerWaiterSenders } from '../../lib/waiterSenders.js';
 import { useFloorRestaurant, useStaffMenu, useTables } from './api.js';
 import MenuPicker from './MenuPicker.jsx';
 import { addToLines, toApiItems } from './orderUtils.js';
+import RemovedBar from './RemovedBar.jsx';
+import { useNames } from './useLineName.js';
+import { useUndoRemove } from './useUndoRemove.js';
 
 /**
  * W3: take an order for a table. It always goes through the outbox (docs/02 §4.3): online it is sent at once, offline
@@ -29,6 +32,10 @@ export default function ManualOrder() {
   const [tableNote, setTableNote] = useState('');
   const [attemptId] = useState(() => crypto.randomUUID());
   const [sending, setSending] = useState(false);
+  const listRef = useRef(null);
+  const cartHeadingRef = useRef(null);
+  const { nameOfLine } = useNames(menu.data?.items);
+  const { remove, pending, undo } = useUndoRemove({ lines, setLines, nameOf: nameOfLine, listRef, fallbackRef: cartHeadingRef });
 
   const tableList = useMemo(() => tables.data?.items ?? [], [tables.data]);
   const sections = useMemo(() => {
@@ -142,35 +149,27 @@ export default function ManualOrder() {
         </div>
 
         <div>
-          <h2 className="mb-2 text-xl font-bold">{t('waiter.manual.cart')}</h2>
+          <h2 ref={cartHeadingRef} tabIndex={-1} className="mb-2 text-xl font-bold">
+            {t('waiter.manual.cart')}
+          </h2>
+          <RemovedBar pending={pending} onUndo={undo} className="mb-3" />
           {lines.length === 0 ? (
             <p className="rounded-lg border border-border bg-surface p-4 text-text-2">{t('waiter.manual.cartEmpty')}</p>
           ) : (
-            <ul className="space-y-3">
+            <ul ref={listRef} className="space-y-3" aria-label={t('waiter.manual.cart')}>
               {lines.map((line, index) => (
-                <li key={line.key}>
+                <li key={line.key} data-line-key={line.key}>
                   <Card>
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-base font-medium">{line.name}</p>
+                        <p className="text-base font-medium">{nameOfLine(line)}</p>
                         {line.variantName && <p className="text-text-2">{line.variantName}</p>}
                       </div>
                       <Stepper
                         value={line.qty}
                         onChange={(qty) => setLines((ls) => ls.map((l) => (l.key === line.key ? { ...l, qty } : l)))}
-                        onRemove={() => {
-                          setLines((ls) => ls.filter((l) => l.key !== line.key));
-                          toast.undo(t('waiter.review.removed', { name: line.name }), {
-                            label: t('common.undo'),
-                            onClick: () =>
-                              setLines((ls) => {
-                                const next = [...ls];
-                                next.splice(Math.min(index, next.length), 0, line);
-                                return next;
-                              }),
-                          });
-                        }}
-                        label={t('waiter.review.qtyOf', { name: line.name })}
+                        onRemove={() => remove(line, index)}
+                        label={t('waiter.review.qtyOf', { name: nameOfLine(line) })}
                       />
                       <Money paisa={line.unitPrice * line.qty} className="min-w-16 text-right text-lg font-medium" />
                     </div>

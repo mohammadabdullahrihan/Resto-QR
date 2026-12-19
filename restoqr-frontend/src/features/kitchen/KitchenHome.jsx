@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { MonitorCheck, MonitorOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, EmptyState, SkeletonList, toast } from '../../components/ui/index.js';
-import { errorMessage } from '../../lib/errors.js';
+import { errorMessage, isNetworkError } from '../../lib/errors.js';
+import { EVENTS } from '../../lib/events.js';
+import { useSocketEvent } from '../../lib/staffSocket.js';
 import { forceTheme } from '../../lib/theme.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
@@ -22,6 +24,12 @@ export default function KitchenHome() {
   const orders = useWithMoves(query.data);
   const wake = useWakeLock();
   const [busy, setBusy] = useState({});
+  const [announcement, setAnnouncement] = useState('');
+  const offline = query.fetchStatus === 'paused' || (query.isError && isNetworkError(query.error));
+
+  // The board is looked at from across the kitchen: a screen reader (and the live region) is told about each new ticket.
+  const onConfirmed = useCallback((p) => p?.orderNo != null && setAnnouncement(t('kitchen.announceNew', { orderNo: p.orderNo })), [t]);
+  useSocketEvent(EVENTS.ORDER_CONFIRMED, onConfirmed);
 
   // The board is always dark, whatever the user's preference; released when leaving the screen.
   useEffect(() => forceTheme('dark'), []);
@@ -60,9 +68,13 @@ export default function KitchenHome() {
         </p>
       </div>
 
-      {query.isError && (
-        <Banner tone="danger" className="mb-4" action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
-          {errorMessage(t, query.error)}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+
+      {(query.isError || offline) && (
+        <Banner tone={offline ? 'warning' : 'danger'} className="mb-4" action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
+          {offline ? t('errors.NETWORK') : errorMessage(t, query.error)}
         </Banner>
       )}
 

@@ -21,7 +21,7 @@ export default function AdminLayout() {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 md:flex-row">
       <nav aria-label={t('adminNav.label')} className="md:w-52 md:shrink-0">
-        <ul className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+        <ul className="-m-1 flex gap-2 overflow-x-auto p-1 md:flex-col md:overflow-visible">
           {LINKS.filter((l) => !l.ownerOnly || role === 'owner').map((l) => (
             <li key={l.to}>
               <NavLink

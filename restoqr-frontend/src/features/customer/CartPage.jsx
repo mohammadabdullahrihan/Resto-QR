@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ShoppingCart, WifiOff } from 'lucide-react';
@@ -8,7 +8,6 @@ import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, orderPayload, useCartStore } from '../../stores/cartStore.js';
 import { usePlaceOrder } from './api.js';
 import { useCustomer } from './context.js';
-import { setLastOrderId } from './session.js';
 import { estimate, localName, resolveLine, useOnline } from './util.js';
 
 function CartLine({ row, flagged, onRemoved }) {
@@ -20,7 +19,7 @@ function CartLine({ row, flagged, onRemoved }) {
   const problem = row.problem ?? (flagged ? 'soldOut' : null);
 
   return (
-    <li>
+    <li data-cart-row>
       <Card className={problem ? 'border-2 border-danger' : undefined}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -66,6 +65,8 @@ function CartLine({ row, flagged, onRemoved }) {
   );
 }
 
+const UNDO_MS = 8000; // the inline Undo outlives the 5 s toast, so a slow reader or a screen-reader user can still take it back
+
 /** C3: review, edit and send the order. Totals here are an estimate; the server's figures are shown after sending. */
 export default function CartPage() {
   const { t } = useTranslation();
@@ -75,24 +76,71 @@ export default function CartPage() {
   const loadedFor = useCartStore((s) => s.tableId);
   const lines = useCartStore(linesOf(table.id));
   const tableNote = useCartStore((s) => s.tableNote);
-  const place = usePlaceOrder();
+  const place = usePlaceOrder(table.id);
   const [flagged, setFlagged] = useState(() => new Set()); // item ids the server said are unavailable
   const [failure, setFailure] = useState(null);
+  const [removed, setRemoved] = useState(null); // { line, index }: the last removed row, kept for UNDO_MS
+  const focusAt = useRef(null); // row index to move focus to once the list has re-rendered
+  const listRef = useRef(null);
+  const headingRef = useRef(null);
+  const undoRef = useRef(null);
 
   const ready = loadedFor === table.id;
   const resolved = useMemo(() => lines.map((l) => resolveLine(l, byId)), [lines, byId]);
   const totals = estimate(resolved, restaurant);
+  // A line the server flagged stays flagged only until the refreshed menu stops showing a problem for it.
+  useEffect(() => {
+    // Runs only when the menu data changes (not when the server flags lines), so a fresh flag is not dropped before the refetch lands.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFlagged((prev) => {
+      if (!prev.size) return prev;
+      const stillBad = new Set(resolved.filter((r) => r.problem).map((r) => r.line.menuItemId));
+      const next = new Set([...prev].filter((id) => !resolved.some((r) => r.line.menuItemId === id) || stillBad.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [resolved]);
   const hasProblem = resolved.some((r) => r.problem || flagged.has(r.line.menuItemId));
   const offline = fromCache || !online;
   const blockedReason = offline ? 'offline' : !restaurant.ordersEnabled ? 'ordersOff' : null;
+
+  useEffect(() => {
+    if (!removed) return undefined;
+    const id = setTimeout(() => setRemoved(null), UNDO_MS);
+    return () => clearTimeout(id);
+  }, [removed]);
+
+  // The removed row (and the button that had focus) is gone: put focus on the next row's stepper, else the previous row,
+  // else the undo notice (empty cart) or the list heading, so keyboard and screen-reader users never fall back to <body>.
+  useEffect(() => {
+    if (focusAt.current === null) return;
+    const rows = listRef.current?.querySelectorAll('[data-cart-row]') ?? [];
+    const row = rows[Math.min(focusAt.current, rows.length - 1)];
+    const target = (row?.querySelector('[role="group"] button') ?? row?.querySelector('button')) ?? undoRef.current ?? headingRef.current;
+    target?.focus();
+    focusAt.current = null;
+  }, [lines, removed]);
+
+  function undoRemoval(line, index) {
+    useCartStore.getState().restore(line, index);
+    setRemoved(null);
+    focusAt.current = index;
+  }
 
   function removeLine(line, { silent = false } = {}) {
     const store = useCartStore.getState();
     const index = store.lines.findIndex((l) => l.id === line.id);
     store.remove(line.id);
+    focusAt.current = index;
     if (silent) return;
-    toast.undo(t('customer.cart.removed', { name: line.name }), { label: t('common.undo'), onClick: () => useCartStore.getState().restore(line, index) });
+    setRemoved({ line, index });
+    toast.undo(t('customer.cart.removed', { name: line.name }), { label: t('common.undo'), onClick: () => undoRemoval(line, index) });
   }
+
+  const undoNotice = removed && (
+    <Banner tone="info" action={<Button ref={undoRef} variant="secondary" onClick={() => undoRemoval(removed.line, removed.index)}>{t('common.undo')}</Button>}>
+      {t('customer.cart.removed', { name: removed.line.name })}
+    </Banner>
+  );
 
   function submit() {
     const store = useCartStore.getState();
@@ -104,8 +152,6 @@ export default function CartPage() {
       { clientOrderId, ...orderPayload(store) },
       {
         onSuccess: (order) => {
-          setLastOrderId(table.id, order.id);
-          useCartStore.getState().clear();
           navigate(`${base}/order/${order.id}`, { replace: true, state: { priceChanged: estimated !== undefined && estimated !== order.total } });
         },
         onError: (err) => {
@@ -151,6 +197,7 @@ export default function CartPage() {
     return (
       <div className="flex flex-1 flex-col p-4">
         {back}
+        {undoNotice}
         <EmptyState
           icon={ShoppingCart}
           title={t('customer.cart.empty')}
@@ -169,7 +216,10 @@ export default function CartPage() {
     <div className="flex flex-1 flex-col">
       <div className="flex-1 space-y-4 p-4">
         {back}
-        <h1 className="text-2xl font-bold">{t('customer.cart.title')}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold focus:outline-none">
+          {t('customer.cart.title')}
+        </h1>
+        {undoNotice}
 
         {blockedReason && (
           <Banner tone="warning">
@@ -181,7 +231,7 @@ export default function CartPage() {
         )}
         {hasProblem && <Banner tone="danger">{t('customer.cart.fixLines')}</Banner>}
 
-        <ul className="space-y-3">
+        <ul ref={listRef} className="space-y-3">
           {resolved.map((row) => (
             <CartLine key={row.line.id} row={row} flagged={flagged.has(row.line.menuItemId)} onRemoved={removeLine} />
           ))}

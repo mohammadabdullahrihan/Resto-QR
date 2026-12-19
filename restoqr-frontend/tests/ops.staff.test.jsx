@@ -2,6 +2,7 @@ import { configure, fireEvent, screen, waitFor, within } from '@testing-library/
 import i18n from '../src/i18n/index.js';
 import StaffPage from '../src/features/admin/ops/StaffPage.jsx';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20000 });
@@ -94,6 +95,9 @@ describe('Staff (A8)', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.getByRole('dialog', { name: t('ops.staff.secret.pinTitle') })).toBeInTheDocument();
     expect(within(once).getByText('9999')).toBeInTheDocument();
+    // The attempt is answered: an alert says to copy first, and focus is on 'Done' (not lost on the closed X).
+    expect(await within(once).findByText(t('ops.staff.secret.copyFirst'))).toHaveAttribute('role', 'alert');
+    expect(within(once).getByRole('button', { name: t('ops.staff.secret.done') })).toHaveFocus();
   });
 
   test('field errors: a PIN already in use and a duplicate email appear on their fields; invalid input is not sent', async () => {
@@ -173,7 +177,7 @@ describe('Staff (A8)', () => {
     let fail = true;
     mockApi({ 'GET /users': () => (fail ? apiError(500, 'INTERNAL') : { items: [], nextCursor: null }) });
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent(t('errors.INTERNAL'));
+    expect(await findPageAlert()).toHaveTextContent(t('errors.INTERNAL'));
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: t('common.retry') }));
     expect(await screen.findByText(t('ops.staff.empty'))).toBeInTheDocument();

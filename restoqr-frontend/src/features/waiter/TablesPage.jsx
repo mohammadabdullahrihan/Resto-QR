@@ -1,22 +1,26 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Armchair, Bell, Receipt, Utensils } from 'lucide-react';
+import { Armchair, Bell, CircleHelp, Receipt, Utensils } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, cx, EmptyState, Money, Sheet, SkeletonList, StatusChip } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useNow } from '../../lib/useNow.js';
 import { useCalls, useSession, useSessions, useTables } from './api.js';
 import CallList from './CallList.jsx';
+import { isOffline } from './isOffline.js';
+import OfflineNotice from './OfflineNotice.jsx';
 import { itemCount } from './orderUtils.js';
 import { useServeAction } from './useServe.js';
 
 // Priority: a bill request outranks a call, which outranks "has an open session", which outranks free.
+// `unknown` is for when the sessions could not be loaded: a table is never shown as free on a guess.
 // Every state has its own icon and words; the tint is only a hint (03 §1.4).
 const STATES = {
   bill: { Icon: Receipt, tile: 'border-info bg-info-bg', label: 'text-info' },
   call: { Icon: Bell, tile: 'border-warning bg-warning-bg', label: 'text-warning' },
   occupied: { Icon: Utensils, tile: 'border-success bg-success-bg', label: 'text-success' },
   free: { Icon: Armchair, tile: 'border-border-strong bg-surface', label: 'text-text-2' },
+  unknown: { Icon: CircleHelp, tile: 'border-dashed border-border-strong bg-surface', label: 'text-text-2' },
 };
 
 /** W4: every table at a glance, the open calls, and (tap a table) the orders of its current session. */
@@ -28,6 +32,7 @@ export default function TablesPage() {
   const calls = useCalls('open');
   const [openId, setOpenId] = useState(null);
 
+  const sessionsKnown = sessions.data !== undefined; // stale data from before a failed refetch still counts
   const rows = useMemo(() => {
     const bySession = new Map((sessions.data ?? []).map((s) => [s.tableId, s]));
     const callsBy = new Map();
@@ -36,10 +41,10 @@ export default function TablesPage() {
       const session = bySession.get(tb.id);
       const call = callsBy.get(tb.id) ?? {};
       const bill = session?.status === 'billing' || !!call.bill;
-      const state = bill ? 'bill' : call.waiter ? 'call' : session ? 'occupied' : 'free';
+      const state = bill ? 'bill' : call.waiter ? 'call' : session ? 'occupied' : sessionsKnown ? 'free' : 'unknown';
       return { table: tb, session, state, bill, call: !!call.waiter };
     });
-  }, [tables.data, sessions.data, calls.data]);
+  }, [tables.data, sessions.data, sessionsKnown, calls.data]);
 
   const selected = rows.find((r) => r.table.id === openId);
 
@@ -54,7 +59,8 @@ export default function TablesPage() {
         </div>
       )}
 
-      {sessions.isError && (
+      {isOffline(sessions) && <OfflineNotice query={sessions} className="mb-3" />}
+      {sessions.isError && !isOffline(sessions) && (
         <Banner
           tone="danger"
           className="mb-3"
@@ -69,15 +75,17 @@ export default function TablesPage() {
       )}
 
       <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2" aria-label={t('waiter.tables.legend')}>
-        {Object.entries(STATES).map(([key, { Icon }]) => (
-          <li key={key} className="inline-flex items-center gap-1">
-            <Icon aria-hidden="true" className="size-4" />
-            {t(`waiter.tables.state.${key}`)}
-          </li>
-        ))}
+        {Object.entries(STATES)
+          .filter(([key]) => key !== 'unknown' || !sessionsKnown)
+          .map(([key, { Icon }]) => (
+            <li key={key} className="inline-flex items-center gap-1">
+              <Icon aria-hidden="true" className="size-4" />
+              {t(`waiter.tables.state.${key}`)}
+            </li>
+          ))}
       </ul>
 
-      {tables.isPending ? (
+      {tables.isPending || sessions.isPending ? (
         <SkeletonList rows={3} rowClassName="h-20" />
       ) : tables.isError ? (
         <Banner
@@ -132,7 +140,7 @@ function TableSheet({ row, onClose }) {
   return (
     <Sheet open onClose={onClose} title={t('waiter.order.table', { label: table.label })}>
       <p className="mb-3 text-text-2">{t(`waiter.tables.state.${state}`)}</p>
-      {!session ? (
+      {state === 'unknown' ? null : !session ? (
         <EmptyState title={t('waiter.tables.noOrders')} />
       ) : detail.isPending ? (
         <SkeletonList rows={2} rowClassName="h-16" />

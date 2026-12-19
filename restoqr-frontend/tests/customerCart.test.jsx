@@ -50,8 +50,33 @@ describe('C3 cart', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'সরান' })[0]);
     expect(useCartStore.getState().lines).toHaveLength(1);
-    fireEvent.click(await screen.findByRole('button', { name: 'ফিরিয়ে আনুন' }));
+    // The undo is offered twice: in the toast and inline (which lasts 8 s).
+    expect(await screen.findAllByRole('button', { name: 'ফিরিয়ে আনুন' })).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'ফিরিয়ে আনুন' })[0]);
     expect(useCartStore.getState().lines.map((l) => l.menuItemId)).toEqual(['i1', 'i4']);
+  });
+
+  test('removing a row moves focus to the next row stepper and keeps an inline undo for 8 s', async () => {
+    api();
+    seedCart([{ menuItemId: 'i1', qty: 1 }, { menuItemId: 'i4', qty: 1 }]);
+    renderCustomer(`${BASE}/cart`);
+    await screen.findByText('কাচ্চি বিরিয়ানি');
+    fireEvent.click(screen.getAllByRole('button', { name: 'সরান' })[0]);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole('button', { name: 'সরান' })[0]));
+    expect(screen.getByText('লাচ্ছি', { selector: 'p' })).toBeInTheDocument();
+    expect(document.activeElement.closest('[data-cart-row]')).toHaveTextContent('লাচ্ছি');
+    const inline = screen.getAllByRole('status').find((el) => el.querySelector('button'));
+    expect(inline).toHaveTextContent('সরানো হয়েছে');
+  });
+
+  test('removing the last row leaves the empty cart with the undo focused', async () => {
+    api();
+    seedCart([{ menuItemId: 'i1', qty: 1 }]);
+    renderCustomer(`${BASE}/cart`);
+    await screen.findByText('কাচ্চি বিরিয়ানি');
+    fireEvent.click(screen.getByRole('button', { name: 'সরান' }));
+    expect(await screen.findByText('কার্ট খালি')).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toHaveTextContent('ফিরিয়ে আনুন'));
   });
 
   test('places the order: sends ids/qty/note only (no prices), a UUID clientOrderId, clears the cart and opens tracking', async () => {

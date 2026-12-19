@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Input, Select, Skeleton, Textarea, toast } from '../../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Input, Select, Skeleton, Switch, Textarea, toast } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { HOME_BY_ROLE } from '../../../lib/auth.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
@@ -10,7 +10,6 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { useAuthStore } from '../../../stores/authStore.js';
 import { useCategories, useMenuItem, useSaveItem } from './api.js';
 import ImageField from './ImageField.jsx';
-import Switch from './Switch.jsx';
 import { blankForm, blankVariant, formFromItem, MAX_VARIANTS, snapshot, toPayload, validateItem, variantTotal } from './itemForm.js';
 
 function ItemForm({ item, categories, defaultCategoryId }) {
@@ -71,28 +70,29 @@ function ItemForm({ item, categories, defaultCategoryId }) {
       <form ref={formRef} onSubmit={submit} noValidate className="w-form space-y-4">
         {!online && <Banner tone="warning">{t('offline.needsInternet')}</Banner>}
         {formError && <Banner tone="danger">{formError}</Banner>}
+        <p className="text-sm text-text-2">{t('common.requiredLegend')}</p>
         {noCategories && (
           <Banner tone="warning" action={<Link to="/admin/menu" className={buttonClass({ variant: 'secondary' })}>{t('catalog.editor.goToMenu')}</Link>}>
             {t('catalog.editor.noCategories')}
           </Banner>
         )}
 
-        <Input label={`${t('catalog.editor.nameBn')} *`} value={form.nameBn} onChange={set('nameBn')} aria-required="true" error={errors.nameBn} maxLength={80} autoComplete="off" />
+        <Input label={t('catalog.editor.nameBn')} required value={form.nameBn} onChange={set('nameBn')} error={errors.nameBn} maxLength={80} autoComplete="off" />
         <Input label={t('catalog.editor.nameEn')} value={form.nameEn} onChange={set('nameEn')} error={errors.nameEn} maxLength={80} autoComplete="off" />
         <Textarea label={t('catalog.editor.descriptionBn')} value={form.descriptionBn} onChange={set('descriptionBn')} error={errors.descriptionBn} maxLength={500} rows={3} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
-            label={`${t('catalog.editor.price')} *`}
+            label={t('catalog.editor.price')}
+            required
             hint={t('catalog.editor.priceHint')}
             value={form.price}
             onChange={set('price')}
             error={errors.price}
             inputMode="decimal"
-            aria-required="true"
             autoComplete="off"
           />
-          <Select label={`${t('catalog.editor.category')} *`} aria-required="true" value={form.categoryId} onChange={set('categoryId')} error={errors.categoryId}>
+          <Select label={t('catalog.editor.category')} required value={form.categoryId} onChange={set('categoryId')} error={errors.categoryId}>
             <option value="">{t('catalog.editor.categoryPlaceholder')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -145,22 +145,15 @@ function ItemForm({ item, categories, defaultCategoryId }) {
         <ImageField value={form.image} onChange={(image) => setForm((f) => ({ ...f, image }))} onBusyChange={setUploading} disabled={!online} />
         {errors.image && <p role="alert" className="text-sm text-danger">{errors.image}</p>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-base text-text">{t('catalog.editor.availability')}</span>
-          <Switch
-            checked={form.isAvailable}
-            onChange={(isAvailable) => setForm((f) => ({ ...f, isAvailable }))}
-            name={t('catalog.editor.availability')}
-            onLabel={t('catalog.items.available')}
-            offLabel={t('catalog.items.soldOut')}
-          />
-        </div>
-        {!isNew && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-base text-text">{t('catalog.editor.visible')}</span>
-            <Switch checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} name={t('catalog.editor.visible')} onLabel={t('catalog.on')} offLabel={t('catalog.off')} />
-          </div>
-        )}
+        <Switch
+          layout="row"
+          checked={form.isAvailable}
+          onChange={(isAvailable) => setForm((f) => ({ ...f, isAvailable }))}
+          label={t('catalog.editor.availability')}
+          onLabel={t('catalog.items.available')}
+          offLabel={t('catalog.items.soldOut')}
+        />
+        {!isNew && <Switch layout="row" checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} label={t('catalog.editor.visible')} />}
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <Link to="/admin/menu" className={buttonClass({ variant: 'secondary' })}>

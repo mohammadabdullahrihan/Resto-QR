@@ -48,7 +48,14 @@
     "stay": "থাকুন",
     "leave": "বের হয়ে যান",
     "notifications": "বিজ্ঞপ্তি",
-    "dismiss": "সরিয়ে দিন"
+    "dismiss": "সরিয়ে দিন",
+    "logoutUnsentTitle": "সাইন আউট করবেন?",
+    "logoutUnsentBody": "এই ডিভাইসে এখনো {{count}}টি কাজ সার্ভারে পাঠানো হয়নি। এখন সাইন আউট করলে সেগুলো হারিয়ে যাবে।",
+    "logoutAnyway": "তবুও সাইন আউট",
+    "on": "চালু",
+    "off": "বন্ধ",
+    "requiredLegend": "* চিহ্নিত ঘর পূরণ করা আবশ্যক",
+    "skipToContent": "মূল অংশে যান"
   },
   "auth": {
     "signIn": "সাইন ইন",
@@ -59,7 +66,12 @@
     "tabPin": "পিন দিয়ে",
     "restaurantCode": "রেস্টুরেন্ট কোড",
     "pin": "পিন",
-    "submit": "প্রবেশ করুন"
+    "submit": "প্রবেশ করুন",
+    "emailRequired": "ইমেইল লিখুন",
+    "emailInvalid": "সঠিক ইমেইল লিখুন, যেমন name@example.com",
+    "passwordRequired": "পাসওয়ার্ড লিখুন",
+    "restaurantRequired": "রেস্টুরেন্ট কোড লিখুন",
+    "pinInvalid": "৪ থেকে ৬ সংখ্যার পিন লিখুন"
   },
   "roles": {
     "waiter": "ওয়েটার",
@@ -78,7 +90,8 @@
     "super": "সুপার অ্যাডমিন",
     "comingSoon": "এই অংশ পরবর্তী সপ্তাহে তৈরি হবে।",
     "forbidden": "এই পাতায় আপনার প্রবেশাধিকার নেই",
-    "notFound": "পাতাটি পাওয়া যায়নি"
+    "notFound": "পাতাটি পাওয়া যায়নি",
+    "notFoundBody": "লিংকটি ঠিক আছে কি না দেখুন, অথবা হোমে ফিরে যান।"
   },
   "offline": {
     "offline": "অফলাইন",

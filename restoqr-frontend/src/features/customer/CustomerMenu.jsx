@@ -9,7 +9,7 @@ import { linesOf, useCartStore } from '../../stores/cartStore.js';
 import { useLastOrder } from './api.js';
 import { useCustomer } from './context.js';
 import { clearLastOrderId, getLastOrderId } from './session.js';
-import { estimate, localName, resolveLine, thumbUrl, useOnline } from './util.js';
+import { descriptionLang, estimate, localDescription, localName, nameLang, resolveLine, thumbUrl, useOnline } from './util.js';
 
 // The sheet is only needed after the first tap, so it is its own chunk (loaded in the background once the menu is up).
 const loadSheet = () => import('./ItemSheet.jsx');
@@ -22,9 +22,10 @@ const EAGER_IMAGES = 4; // the first rows load at once (LCP); the rest wait unti
 function ItemRow({ item, index, inCart, onOpen }) {
   const { t, i18n } = useTranslation();
   const name = localName(item, i18n.language);
+  const description = localDescription(item);
   const soldOut = !item.isAvailable;
   return (
-    <li>
+    <li className="scroll-mb-strip">
       <Card as="button" type="button" interactive disabled={soldOut} className="disabled:cursor-not-allowed" onClick={() => onOpen(item)}>
         <span className="flex items-start gap-3">
           {item.image && (
@@ -41,8 +42,14 @@ function ItemRow({ item, index, inCart, onOpen }) {
             </span>
           )}
           <span className="block min-w-0 flex-1">
-            <span className="block text-lg font-medium">{name}</span>
-            {item.descriptionBn && <span className="line-clamp-2 block text-sm text-text-2">{item.descriptionBn}</span>}
+            <span lang={nameLang(item, i18n.language)} className="block break-words text-lg font-medium">
+              {name}
+            </span>
+            {description && (
+              <span lang={descriptionLang(i18n.language)} className="line-clamp-2 block break-words text-sm text-text-2">
+                {description}
+              </span>
+            )}
             <span className="mt-1 flex flex-wrap items-center gap-2">
               <Money paisa={item.price} className="text-base font-bold" />
               {item.variants.length > 0 && <span className="text-sm text-text-2">{t('customer.menu.fromPrice')}</span>}
@@ -127,8 +134,9 @@ export default function CustomerMenu() {
   return (
     <div className="flex flex-1 flex-col">
       {categories.length > 0 && (
-        <nav aria-label={t('customer.menu.categories')} className="sticky top-12 z-header border-b border-border bg-surface">
-          <ul className="flex gap-2 overflow-x-auto px-4 py-1">
+        <nav aria-label={t('customer.menu.categories')} className="sticky top-customer-header z-header border-b border-border bg-surface">
+          {/* -my-1 py-2: the scroller clips its own overflow, so it carries extra padding for the focus ring (no horizontal bleed: that would scroll the page) */}
+          <ul className="-my-1 flex gap-2 overflow-x-auto px-4 py-2">
             {categories.map((c) => (
               <li key={c.id} className="shrink-0">
                 <button
@@ -145,7 +153,7 @@ export default function CustomerMenu() {
         </nav>
       )}
 
-      <div className="flex-1 space-y-4 p-4">
+      <div className="flex-1 space-y-4 p-4 pb-strip">
         {offline && (
           <Banner tone="warning">
             <span className="flex items-start gap-2">
@@ -183,13 +191,14 @@ export default function CustomerMenu() {
         )}
       </div>
 
-      <div className="sticky bottom-0 z-sticky pb-safe">
+      {/* The strip floats over the list: it lets taps through except on its own buttons, and the list keeps bottom padding / scroll margin so a focused row is never hidden under it. */}
+      <div className="pointer-events-none sticky bottom-0 z-sticky pb-safe">
         <div className="flex flex-col items-end gap-2 p-4">
           <Suspense fallback={null}>
-            <CallButton type="waiter" className="elevate-md" />
+            <CallButton type="waiter" className="pointer-events-auto elevate-md" />
           </Suspense>
           {itemCount > 0 && (
-            <Link to={`${base}/cart`} className={buttonClass({ size: 'lg', className: 'w-full justify-between elevate-md' })}>
+            <Link to={`${base}/cart`} className={buttonClass({ size: 'lg', className: 'pointer-events-auto w-full justify-between elevate-md' })}>
               <span>{t('customer.menu.viewCart')}</span>
               <span className="flex items-center gap-2">
                 {totals && <Money paisa={totals.total} />}

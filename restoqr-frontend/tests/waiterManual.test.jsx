@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
 import { menuRoutes, setOnline } from './waiterFixtures.js';
@@ -51,6 +51,31 @@ describe('W3 manual order', () => {
     fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
     await screen.findByText('inbox page');
     expect(api.calls('POST /orders')[0].body).toMatchObject({ tableId: 't1', tableNote: 'জন্মদিন', items: [{ menuItemId: 'm3', variantId: 'v1', qty: 1, note: 'বরফ ছাড়া' }] });
+  });
+
+  test('removing a cart line: inline undo + toast, focus goes to the next row (or the cart heading when it was the last), undo restores it', async () => {
+    mockApi({ ...menuRoutes });
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: /বিরিয়ানি/ }));
+    fireEvent.click(screen.getByRole('button', { name: /কোক/ }));
+    const rows = () => document.querySelectorAll('li[data-line-key]');
+    expect(rows()).toHaveLength(2);
+
+    fireEvent.click(within(rows()[0]).getByRole('button', { name: 'সরান' })); // first line, qty 1: minus is "remove"
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].contains(document.activeElement)).toBe(true); // the next row took the focus
+    expect(screen.getAllByRole('button', { name: 'ফিরিয়ে আনুন' })).toHaveLength(2);
+
+    fireEvent.click(document.querySelector('[data-undo]'));
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]).toHaveTextContent('বিরিয়ানি');
+    expect(rows()[0].contains(document.activeElement)).toBe(true);
+
+    // remove both: the last removal leaves the focus on the cart heading, not on <body>
+    fireEvent.click(within(rows()[0]).getByRole('button', { name: 'সরান' }));
+    fireEvent.click(within(rows()[0]).getByRole('button', { name: 'সরান' }));
+    expect(rows()).toHaveLength(0);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'অর্ডার' }));
   });
 
   test('send stays disabled until a table and an item are chosen', async () => {

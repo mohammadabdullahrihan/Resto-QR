@@ -45,9 +45,10 @@ export default defineConfig({
             // neither leak nor replay a token. These plugin functions are inlined into the generated worker,
             // so they must not reference anything outside themselves.
             urlPattern: ({ url, request }) => request.method === 'GET' && /^\/api\/v1\/public\/r\/[^/]+\/t\/[^/]+$/.test(url.pathname),
-            handler: 'StaleWhileRevalidate',
+            handler: 'NetworkFirst', // fresh table token / revoked QR when online; the cached copy only when the network is slow or down
             options: {
               cacheName: 'menu-json',
+              networkTimeoutSeconds: 4,
               expiration: { maxEntries: 5, maxAgeSeconds: 7 * 86400 },
               cacheableResponse: { statuses: [200] },
               plugins: [
@@ -70,7 +71,7 @@ export default defineConfig({
           {
             urlPattern: ({ url }) => url.hostname === 'res.cloudinary.com',
             handler: 'CacheFirst',
-            options: { cacheName: 'menu-images', expiration: { maxEntries: 120, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [0, 200] } },
+            options: { cacheName: 'menu-images', expiration: { maxEntries: 60, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [0, 200] } },
           },
         ],
       },

@@ -1,6 +1,8 @@
-import { publicApi, refreshSession } from './api.js';
+import { endSessionEpoch, publicApi, refreshSession } from './api.js';
 import { useAuthStore } from '../stores/authStore.js';
-import { queryClient } from './queryClient.js';
+import { wipeLocalState } from './wipe.js';
+
+const LOGOUT_PENDING = 'rq.logoutPending';
 
 const post = (path, body) => publicApi(path, { method: 'POST', body });
 
@@ -16,7 +18,10 @@ async function authedPost(path, body) {
     try {
       await refreshSession();
     } catch (refreshErr) {
-      if (refreshErr?.code !== 'NETWORK') useAuthStore.getState().clear();
+      if (refreshErr?.code !== 'NETWORK') {
+        useAuthStore.getState().clear();
+        wipeLocalState();
+      }
       throw refreshErr;
     }
     return call();
@@ -65,19 +70,54 @@ export async function pinLogin(restaurantSlug, pin) {
   return session.user;
 }
 
+/**
+ * How many queued/failed offline rows would be lost by signing out. Tries to send them first when online, so the
+ * normal answer is 0. Loaded on demand: Dexie stays out of the customer bundle.
+ */
+export async function unsentWork() {
+  try {
+    const [{ db }, { flush }] = await Promise.all([import('./offlineDb.js'), import('./syncQueue.js')]);
+    if (navigator.onLine) await flush().catch(() => {});
+    return await db.outbox.count();
+  } catch {
+    return 0;
+  }
+}
+
 export async function logout() {
-  await post('/auth/logout').catch(() => {});
+  endSessionEpoch();
+  // The refresh cookie is httpOnly, so only the server can end it. If we are offline the logout is remembered and
+  // retried (next start / when back online): until then the cookie must not bring the previous user back.
+  try {
+    await post('/auth/logout');
+    localStorage.removeItem(LOGOUT_PENDING);
+  } catch {
+    localStorage.setItem(LOGOUT_PENDING, '1'); // a flag, not a secret
+  }
   useAuthStore.getState().clear();
-  queryClient.clear(); // nothing from this user's session may be shown to the next one
-  // Loaded on demand so socket.io and Dexie stay out of the customer bundle. Cached menu and queued
-  // work belong to one restaurant, so both are cleared on logout (04 §5.9).
-  const [{ disconnectSocket }, { db }] = await Promise.all([import('./socket.js'), import('./offlineDb.js')]);
-  disconnectSocket();
-  await Promise.all([db.menuCache.clear(), db.outbox.clear()]).catch(() => {});
+  await wipeLocalState({ outbox: true });
+}
+
+/** Retry a logout that could not reach the server. True when nothing is pending any more. */
+export async function flushPendingLogout() {
+  if (!localStorage.getItem(LOGOUT_PENDING)) return true;
+  try {
+    await post('/auth/logout');
+    localStorage.removeItem(LOGOUT_PENDING);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Called once on startup: restore the session from the refresh cookie, if there is one. */
 export async function bootstrapSession() {
+  if (!(await flushPendingLogout())) {
+    // The previous user signed out while offline and the server still has their session: do not resurrect it.
+    useAuthStore.getState().clear();
+    window.addEventListener('online', () => flushPendingLogout(), { once: true });
+    return;
+  }
   try {
     await refreshSession();
   } catch {
@@ -86,12 +126,4 @@ export async function bootstrapSession() {
   }
 }
 
-// Where each role lands after sign-in.
-export const HOME_BY_ROLE = {
-  waiter: '/staff/waiter',
-  kitchen: '/staff/kitchen',
-  cashier: '/staff/cashier',
-  manager: '/admin',
-  owner: '/admin',
-  superadmin: '/super',
-};
+export { HOME_BY_ROLE } from './nav.js'; // moved to nav.js so the entry bundle does not need all of auth.js

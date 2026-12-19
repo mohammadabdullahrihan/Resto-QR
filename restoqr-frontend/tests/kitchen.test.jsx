@@ -9,6 +9,10 @@ import { useSocketStore } from '../src/stores/socketStore.js';
 import { useAuthStore } from '../src/stores/authStore.js';
 import { ToastViewport } from '../src/components/ui/index.js';
 import { apiError, mockApi, renderScreen } from './helpers/render.jsx';
+import { makeSocket } from './waiterFixtures.js';
+
+const socket = vi.hoisted(() => ({ current: null }));
+vi.mock('../src/lib/socket.js', () => ({ getSocket: () => socket.current, connectSocket: () => socket.current, disconnectSocket: () => {} }));
 
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const order = (id, no, status, extra = {}) => ({
@@ -31,6 +35,9 @@ vi.setConfig({ testTimeout: 20_000 }); // first test of a file also loads the ar
 const kitchen = { role: 'kitchen' };
 // A column's accessible name is its title plus the ticket count.
 const col = (title) => screen.getByRole('region', { name: new RegExp(`^${title}`) });
+beforeEach(() => {
+  socket.current = makeSocket();
+});
 afterEach(() => {
   queryClient.clear();
   vi.restoreAllMocks();
@@ -75,6 +82,47 @@ describe('K1 kitchen board', () => {
     const warn = screen.getByRole('article', { name: /#6/ });
     expect(warn).toHaveClass('border-timer-warn');
     expect(warn).not.toHaveClass('animate-late');
+  });
+
+  test('timer levels never rely on colour: ok is a solid edge, warn is dashed with an icon and "may be late", late is a thick border with words', async () => {
+    mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'preparing', { confirmedAt: ago(2) }), order('o2', 6, 'preparing', { confirmedAt: ago(9) }), order('o3', 7, 'preparing', { confirmedAt: ago(20) })], nextCursor: null } });
+    renderScreen(<KitchenHome />, { user: kitchen });
+    const ok = await screen.findByRole('article', { name: /#5/ });
+    const warn = screen.getByRole('article', { name: /#6/ });
+    const late = screen.getByRole('article', { name: /#7/ });
+    expect(ok).toHaveClass('border-l-8', 'border-timer-ok');
+    expect(ok).not.toHaveClass('border-dashed');
+    expect(within(ok).queryByText('দেরি হতে পারে')).not.toBeInTheDocument();
+    expect(warn).toHaveClass('border-dashed', 'border-timer-warn');
+    expect(within(warn).getByText('দেরি হতে পারে')).toBeInTheDocument();
+    expect(warn.querySelector('svg')).not.toBeNull();
+    expect(late).toHaveClass('border-4', 'border-timer-late');
+    expect(within(late).getByText('দেরি হচ্ছে')).toBeInTheDocument();
+  });
+
+  test('a new (just confirmed) ticket carries a visible "new" chip, not only an animation; started tickets do not', async () => {
+    mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'confirmed'), order('o2', 6, 'preparing')], nextCursor: null } });
+    renderScreen(<KitchenHome />, { user: kitchen });
+    const fresh = await screen.findByRole('article', { name: /#5/ });
+    expect(within(fresh).getByTestId('fresh-chip')).toHaveTextContent('নতুন');
+    expect(within(screen.getByRole('article', { name: /#6/ })).queryByTestId('fresh-chip')).not.toBeInTheDocument();
+  });
+
+  test('an order:confirmed event is announced in a live region ("New order #N")', async () => {
+    mockApi({ 'GET /kitchen/orders': { items: [], nextCursor: null } });
+    renderScreen(<KitchenHome />, { user: kitchen });
+    await screen.findByText('কোনো অর্ডার নেই');
+    act(() => socket.current.trigger('order:confirmed', { id: 'o9', orderNo: 42, tableLabel: '3', items: [] }));
+    const live = screen.getAllByRole('status').find((el) => el.className.includes('sr-only'));
+    expect(live).toHaveTextContent('নতুন অর্ডার #42');
+  });
+
+  test('no connection and nothing cached: "no internet" with Retry, no endless skeleton', async () => {
+    mockApi({ 'GET /kitchen/orders': () => { throw new Error('offline'); } });
+    renderScreen(<KitchenHome />, { user: kitchen });
+    expect(await screen.findByText('ইন্টারনেট সংযোগ নেই')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
   test('"start cooking" sends the status change, moves the ticket at once and confirms with a toast', async () => {
@@ -146,7 +194,7 @@ describe('K1 kitchen board', () => {
     let fail = true;
     mockApi({ 'GET /kitchen/orders': () => (fail ? apiError(500, 'INTERNAL') : { items: [order('o1', 11, 'confirmed')], nextCursor: null }) });
     renderScreen(<KitchenHome />, { user: kitchen });
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await screen.findByText(/কিছু একটা ভুল হয়েছে/)).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' }));
     expect(await screen.findByRole('article', { name: /#11/ })).toBeInTheDocument();

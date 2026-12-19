@@ -8,8 +8,8 @@ const VARIANTS = {
   ghost: 'text-text-2 hover:bg-surface-2',
   danger: 'bg-danger text-danger-contrast hover:opacity-90',
 };
-const SIZES = { md: 'h-11 px-4 text-base', lg: 'h-12 px-5 text-lg', kds: 'h-16 px-6 text-kds' };
-const ICON_SIZES = { md: 'size-11', lg: 'size-12', kds: 'size-16' };
+const SIZES = { md: 'h-11 staff:h-12 px-4 text-base', lg: 'h-12 px-5 text-lg', kds: 'h-16 px-6 text-kds' };
+const ICON_SIZES = { md: 'size-11 staff:size-12', lg: 'size-12', kds: 'size-16' };
 
 /** The class string, so a router <Link> can look exactly like a button. */
 export const buttonClass = ({ variant = 'primary', size = 'md', icon = false, className } = {}) =>

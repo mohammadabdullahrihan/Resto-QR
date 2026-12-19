@@ -113,7 +113,34 @@ describe('C1 menu', () => {
     mockApi({ [ENTRY]: entryBody() });
     renderCustomer();
     expect((await screen.findAllByText('Kacchi Biryani')).length).toBeGreaterThan(0);
-    expect(screen.getByText('তেহারি')).toBeInTheDocument(); // no nameEn: falls back to the stored Bangla
+    const fallback = screen.getByText('তেহারি'); // no nameEn: falls back to the stored Bangla ...
+    expect(fallback).toHaveAttribute('lang', 'bn'); // ... and is marked so a screen reader switches voice
+    expect(screen.getAllByText('খাসির মাংস দিয়ে')[0]).toHaveAttribute('lang', 'bn'); // the description is only stored in Bangla
+    expect(screen.getAllByText('Kacchi Biryani')[0]).not.toHaveAttribute('lang');
+  });
+
+  test('the header wraps instead of truncating and publishes its height for the sticky chip row', async () => {
+    mockApi({ [ENTRY]: entryBody({ restaurant: { name: 'একটি খুব লম্বা নামের রেস্টুরেন্ট এবং কাবাব হাউস' } }) });
+    const { container } = renderCustomer();
+    await screen.findByText('কাচ্চি বিরিয়ানি');
+    const header = container.querySelector('header');
+    expect(header.className).toContain('min-h-12');
+    expect(header.className).toContain('flex-wrap');
+    expect(header.className).not.toMatch(/(^|\s)h-12(\s|$)/);
+    expect(screen.getByText(/লম্বা নামের/).className).toContain('break-words');
+    expect(header.parentElement.style.getPropertyValue('--customer-header-h')).toMatch(/px$/);
+    expect(screen.getByRole('navigation', { name: 'মেনুর বিভাগ' }).className).toContain('top-customer-header');
+  });
+
+  test('the bottom strip lets taps through except on its own buttons, and rows keep clear of it', async () => {
+    useCartStore.getState().load('t1');
+    useCartStore.getState().add({ menuItemId: 'i1', qty: 1, name: 'x' });
+    mockApi({ [ENTRY]: entryBody() });
+    renderCustomer();
+    const cart = await screen.findByRole('link', { name: /কার্ট দেখুন/ });
+    expect(cart.className).toContain('pointer-events-auto');
+    expect(cart.closest('.pointer-events-none')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /কাচ্চি বিরিয়ানি/ }).closest('li').className).toContain('scroll-mb-strip');
   });
 
   test('a link to the last order of this table shows its status', async () => {
@@ -136,13 +163,17 @@ describe('C-ERR and failures', () => {
     renderCustomer();
     expect(await screen.findByText('এই QR কোডটি কাজ করছে না')).toBeInTheDocument();
     expect(screen.getByText(/QR আবার স্ক্যান করুন/)).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'আবার চেষ্টা করুন' })).not.toBeInTheDocument();
+    // The card is the page: a <main> with the headline as h1, and the reader can still switch language.
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'এই QR কোডটি কাজ করছে না' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument();
   });
 
   test('a suspended restaurant shows an "unavailable" card without details', async () => {
     mockApi({ [ENTRY]: apiError(403, 'ACCOUNT_SUSPENDED') });
     renderCustomer();
-    expect(await screen.findByText('এই রেস্টুরেন্ট এখন অর্ডার নিচ্ছে না')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'এই রেস্টুরেন্ট এখন অর্ডার নিচ্ছে না' })).toBeInTheDocument();
   });
 
   test('a server error offers retry and recovers', async () => {

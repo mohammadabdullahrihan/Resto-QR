@@ -85,6 +85,7 @@ export const useOrderBrief = (id) =>
 export function useDecideRefund() {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: 0, // PINs / temporary passwords must not linger in the mutation cache
     mutationFn: ({ id, decision, approverId, pin, note }) =>
       api(`/refunds/${id}/${decision === 'approved' ? 'approve' : 'deny'}`, { method: 'PATCH', body: { approverId, pin, ...(note && { note }) } }).then((r) => r.refund),
     onSettled: () => {
@@ -105,6 +106,7 @@ export const useUserDirectory = () =>
 function useUserMutation(fn) {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: 0, // PINs / temporary passwords must not linger in the mutation cache
     mutationFn: fn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['users'] });

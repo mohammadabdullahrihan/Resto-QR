@@ -1,8 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { computeTotals } from '../../lib/pricing.js';
 
-/** Item/category name in the UI language; Bangla is the stored source, English only when the owner filled it in. */
-export const localName = (obj, lng) => (lng === 'en' && obj.nameEn) || obj.nameBn;
+export { localName } from '../../lib/format.js';
+
+/** `lang` for text that fell back to Bangla inside an English UI (so a screen reader switches voice); undefined when it already matches. */
+export const nameLang = (obj, lng) => (lng === 'en' && !obj.nameEn ? 'bn' : undefined);
+
+/** The description: the API only stores Bangla (descriptionBn), so an English UI shows it as-is, marked lang="bn". */
+export const localDescription = (obj) => obj.descriptionBn || null;
+export const descriptionLang = (lng) => (lng === 'en' ? 'bn' : undefined);
 
 /** Cloudinary delivery transform for a 4:3 thumbnail; any other host is used as given. */
 export function thumbUrl(url, width = 400, height = 300) {

@@ -44,6 +44,26 @@ describe('W4 tables & calls', () => {
     expect(screen.getByRole('button', { name: /^5/ })).toHaveTextContent('খালি');
   });
 
+  test('sessions failed to load: tiles say "status unknown" (dashed), never "free"', async () => {
+    mockApi({ 'GET /tables': { items: tables }, 'GET /sessions': apiError(500, 'INTERNAL'), 'GET /calls': { items: calls } });
+    open();
+    const t6 = await screen.findByRole('button', { name: /^6/ });
+    expect(t6).toHaveTextContent('অবস্থা জানা যায়নি');
+    expect(t6).toHaveClass('border-dashed');
+    expect(t6).not.toHaveTextContent('খালি');
+    expect(screen.getByRole('button', { name: /^5/ })).toHaveTextContent('ওয়েটার ডাকছে'); // a call is a fact even without sessions
+    expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeInTheDocument();
+  });
+
+  test('while the sessions are still loading there are no tiles (a skeleton, not a wall of "free")', async () => {
+    mockApi({ 'GET /tables': { items: tables }, 'GET /sessions': () => new Promise(() => {}), 'GET /calls': { items: [] } });
+    open();
+    await screen.findByRole('heading', { name: 'টেবিল' });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('button', { name: /^6/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /খালি/ })).not.toBeInTheDocument();
+  });
+
   test('acknowledging a call removes it', async () => {
     let list = calls;
     const api = mockApi({

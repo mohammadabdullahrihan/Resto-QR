@@ -1,5 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { db } from './offlineDb.js';
+import { useAuthStore } from '../stores/authStore.js';
+
+// Rows are stamped with the user who queued them: after a forced sign-out another person may use this device, and
+// their token must never send (and be blamed for) someone else's order. Unstamped legacy rows stay sendable.
+const owner = () => useAuthStore.getState().user?.id ?? null;
 
 const MAX_BACKOFF_MS = 5 * 60_000;
 const listeners = new Set();
@@ -20,7 +25,7 @@ export function registerSenders(map) {
 
 export async function enqueue(type, payload) {
   const clientId = crypto.randomUUID();
-  await db.outbox.add({ type, payload, clientId, status: 'pending', attempts: 0, nextTryAt: 0, createdAt: Date.now() });
+  await db.outbox.add({ type, payload, clientId, ownerId: owner(), status: 'pending', attempts: 0, nextTryAt: 0, createdAt: Date.now() });
   await refreshCount();
   flush();
   return clientId;
@@ -40,7 +45,8 @@ async function runPass() {
   try {
     const items = await db.outbox.where('status').equals('pending').sortBy('createdAt');
     for (const item of items) {
-      if (item.nextTryAt > Date.now()) continue;
+      if (item.nextTryAt > Date.now()) break; // FIFO: a later row must never overtake one that is backing off
+      if (item.ownerId && item.ownerId !== owner()) continue; // belongs to another user: wait for them to sign back in
       const send = senders[item.type];
       if (!send) continue;
       try {

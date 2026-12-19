@@ -50,6 +50,7 @@
   "sideEffects": [
     "**/*.css",
     "./src/i18n/index.js",
-    "./src/main.jsx"
+    "./src/main.jsx",
+    "./src/features/kitchen/api.js"
   ]
 }

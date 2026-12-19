@@ -14,14 +14,16 @@ export default function BillOrders({ orders, selectable, deselected, onToggle })
             <Card className={o.billable || o.status === 'paid' ? '' : 'bg-surface-2'}>
               <div className="flex flex-wrap items-center gap-2">
                 {payable && (
-                  <input
-                    type="checkbox"
-                    id={`pay-${o.id}`}
-                    className="size-6 accent-primary"
-                    checked={!deselected.has(o.id)}
-                    onChange={() => onToggle(o.id)}
-                    aria-label={t('cashier.bill.select', { orderNo: o.orderNo })}
-                  />
+                  <label className="-ml-2 flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md focus-within:ring-2 focus-within:ring-focus">
+                    <input
+                      type="checkbox"
+                      id={`pay-${o.id}`}
+                      className="size-6 accent-primary"
+                      checked={!deselected.has(o.id)}
+                      onChange={() => onToggle(o.id)}
+                      aria-label={t('cashier.bill.select', { orderNo: o.orderNo })}
+                    />
+                  </label>
                 )}
                 <p className="text-lg font-bold">{t('cashier.bill.order', { orderNo: o.orderNo })}</p>
                 <StatusChip status={o.status} />

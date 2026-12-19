@@ -4,10 +4,9 @@ import PageHeader from '../../../components/PageHeader.jsx';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { computeTotals, percentToBasisPoints } from '../../../lib/pricing.js';
-import { Banner, Button, Card, Input, Money, Skeleton, toast } from '../../../components/ui/index.js';
+import { Banner, Button, Card, Input, Money, Skeleton, Switch, toast } from '../../../components/ui/index.js';
 import { useRestaurant, useUpdateRestaurant } from './api.js';
 import { QueryError } from './parts.jsx';
-import Switch from './Switch.jsx';
 
 // A sample bill for the "what will a customer pay" preview: ৳1,000.00 in paisa. Display only: the server prices every order.
 const SAMPLE_SUBTOTAL = 100_000;
@@ -137,12 +136,13 @@ function SettingsForm({ restaurant }) {
       <Card className="space-y-3">
         <h2 className="text-xl font-bold">{t('ops.settings.ordering')}</h2>
         <Switch
+          layout="row"
           checked={form.ordersEnabled}
           onChange={set('ordersEnabled')}
           label={t('ops.settings.ordersEnabled')}
           hint={form.ordersEnabled ? t('ops.settings.ordersEnabledOn') : t('ops.settings.ordersEnabledOff')}
         />
-        <Switch checked={form.requireWaiterConfirm} onChange={set('requireWaiterConfirm')} label={t('ops.settings.requireWaiterConfirm')} hint={t('ops.settings.requireWaiterConfirmHint')} />
+        <Switch layout="row" checked={form.requireWaiterConfirm} onChange={set('requireWaiterConfirm')} label={t('ops.settings.requireWaiterConfirm')} hint={t('ops.settings.requireWaiterConfirmHint')} />
       </Card>
 
       {formError && <Banner tone="danger">{formError}</Banner>}

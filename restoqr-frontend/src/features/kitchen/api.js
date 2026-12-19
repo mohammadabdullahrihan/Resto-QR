@@ -19,6 +19,10 @@ const POLL_WHEN_SOCKET_DOWN_MS = 15_000;
 export function useKitchenOrders() {
   const socketDown = useSocketStore((s) => s.status === 'down');
   return useQuery({
+    // Run from the cache when there is one, fail fast when there is not: a cold start with no connection shows
+    // "no internet" instead of a skeleton that never ends (offline = no retries; it refetches on reconnect).
+    networkMode: 'offlineFirst',
+    ...(navigator.onLine ? {} : { retry: false }),
     queryKey: KEY,
     queryFn: () => api('/kitchen/orders?limit=200').then((r) => r.items.filter((o) => COOKING.includes(o.status))),
     refetchInterval: socketDown ? POLL_WHEN_SOCKET_DOWN_MS : false,
@@ -59,7 +63,8 @@ registerSenders({
     try {
       await putStatus(id, status);
     } catch (err) {
-      if (!(err?.status >= 400 && err?.status < 500)) throw err;
+      // Only "the server moved on" answers drop the move; auth, timeout and rate-limit answers must be retried.
+      if (![400, 404, 409].includes(err?.status)) throw err;
     }
     useMoves.getState().drop(id);
     queryClient.invalidateQueries({ queryKey: ['kitchen'] });

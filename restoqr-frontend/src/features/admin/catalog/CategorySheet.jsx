@@ -1,9 +1,8 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, ConfirmDialog, Input, Sheet, toast } from '../../../components/ui/index.js';
+import { Banner, Button, ConfirmDialog, Input, Sheet, Switch, toast } from '../../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../../lib/errors.js';
 import { useDeleteCategory, useSaveCategory } from './api.js';
-import Switch from './Switch.jsx';
 
 /** Add or edit one category (A1). Mount it only while open: it starts from `category` every time. */
 export default function CategorySheet({ category, online, onClose, onSaved, onDeleted }) {
@@ -87,16 +86,7 @@ export default function CategorySheet({ category, online, onClose, onSaved, onDe
           {formError && <Banner tone="danger">{formError}</Banner>}
           <Input label={t('catalog.category.nameBn')} value={form.nameBn} onChange={set('nameBn')} error={errors.nameBn} maxLength={60} autoComplete="off" data-autofocus />
           <Input label={t('catalog.category.nameEn')} value={form.nameEn} onChange={set('nameEn')} error={errors.nameEn} maxLength={60} autoComplete="off" />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-base text-text">{t('catalog.category.active')}</span>
-            <Switch
-              checked={form.isActive}
-              onChange={(isActive) => setForm((f) => ({ ...f, isActive }))}
-              name={t('catalog.category.active')}
-              onLabel={t('catalog.on')}
-              offLabel={t('catalog.off')}
-            />
-          </div>
+          <Switch layout="row" checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} label={t('catalog.category.active')} />
         </form>
       </Sheet>
       <ConfirmDialog

@@ -110,7 +110,9 @@
       "cancelBody": "You can cancel until the waiter confirms it.",
       "cancelYes": "Cancel order",
       "cancelNo": "No, keep it",
-      "cancelled": "Order cancelled"
+      "cancelled": "Order cancelled",
+      "stepDone": "done",
+      "stepPending": "not yet"
     }
   }
 }

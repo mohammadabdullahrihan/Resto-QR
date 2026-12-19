@@ -1,14 +1,12 @@
 import { Suspense } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Skeleton } from '../components/ui/index.js';
+import { LoadingStatus, Skeleton } from '../components/ui/index.js';
 
 export function Fallback() {
-  const { t } = useTranslation();
   return (
-    <div role="status" aria-label={t('common.loading')} className="space-y-3 p-6">
+    <LoadingStatus className="space-y-3 p-6">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-24 w-full" />
-    </div>
+    </LoadingStatus>
   );
 }
 

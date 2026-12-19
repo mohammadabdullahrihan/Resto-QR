@@ -56,7 +56,7 @@ describe('W1 inbox', () => {
       'GET /orders': () => (++calls === 1 ? apiError(500, 'INTERNAL') : { items: [order()] }),
     });
     open();
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await screen.findByText(/কিছু একটা ভুল হয়েছে/)).toBeInTheDocument();
     expect(screen.queryByText('INTERNAL')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' }));
     expect(await screen.findByText('টেবিল 5')).toBeInTheDocument();
@@ -72,6 +72,15 @@ describe('W1 inbox', () => {
     await act(() => client.invalidateQueries({ queryKey: ['orders'] }));
     const card = (await screen.findByText('টেবিল 6')).closest('div.animate-new-order');
     expect(card).not.toBeNull();
+    // the highlight is also plain text with an icon, not only an animation
+    expect(within(card).getByTestId('fresh-chip')).toHaveTextContent('নতুন');
+  });
+
+  test('no connection and nothing cached: a "no internet" banner, not an empty inbox and not a skeleton', async () => {
+    mockApi({ 'GET /tables': { items: tables }, 'GET /calls': { items: [] }, 'GET /orders': () => { throw new Error('offline'); } });
+    open();
+    expect(await screen.findByText(/ইন্টারনেট সংযোগ নেই/)).toBeInTheDocument();
+    expect(screen.queryByText('কোনো নতুন অর্ডার নেই')).not.toBeInTheDocument();
   });
 
   test('"ongoing" shows statuses and lets a waiter mark a ready order served', async () => {

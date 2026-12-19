@@ -1,4 +1,4 @@
-import { AlertTriangle, Check } from 'lucide-react';
+import { AlertTriangle, Check, Hourglass, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, cx } from '../../components/ui/index.js';
 import { elapsedSeconds, mmss } from '../../lib/format.js';
@@ -7,11 +7,12 @@ import { elapsedSeconds, mmss } from '../../lib/format.js';
 const WARN_AFTER_S = 8 * 60;
 const LATE_AFTER_S = 15 * 60;
 
-// Whole class names so Tailwind can see them.
+// Whole class names so Tailwind can see them. The edge differs by more than colour: ok is a solid bar, warn a dashed
+// bar, late a thick border all round (03 §1.4: never colour alone). Icon + words go with the timer (see below).
 const TONES = {
-  ok: { border: 'border-timer-ok', text: 'text-timer-ok' },
-  warn: { border: 'border-timer-warn', text: 'text-timer-warn' },
-  late: { border: 'border-timer-late', text: 'text-timer-late' },
+  ok: { border: 'border-l-8 border-timer-ok', text: 'text-timer-ok', Icon: null, word: null },
+  warn: { border: 'border-l-8 border-dashed border-timer-warn', text: 'text-timer-warn', Icon: Hourglass, word: 'kitchen.mayBeLate' },
+  late: { border: 'border-4 border-timer-late', text: 'text-timer-late', Icon: AlertTriangle, word: 'kitchen.late' },
 };
 
 const toneFor = (seconds) => (seconds >= LATE_AFTER_S ? 'late' : seconds >= WARN_AFTER_S ? 'warn' : 'ok');
@@ -22,6 +23,7 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
   const seconds = elapsedSeconds(order.confirmedAt ?? order.placedAt, now);
   const tone = toneFor(seconds);
   const late = tone === 'late';
+  const { Icon: ToneIcon, word } = TONES[tone];
   const action = { confirmed: ['start', 'startAria'], preparing: ['ready', 'readyAria'] }[order.status];
   const canTick = online && order.status !== 'ready';
 
@@ -29,7 +31,7 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
     <article
       aria-label={t('kitchen.ticket', { orderNo: order.orderNo })}
       className={cx(
-        'rounded-lg border-l-8 bg-kds-ticket p-4 text-on-board',
+        'rounded-lg bg-kds-ticket p-4 text-on-board',
         TONES[tone].border,
         late && 'animate-late',
         order.status === 'confirmed' && 'animate-new-order',
@@ -37,14 +39,24 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
     >
       <header className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="text-kds-lg font-bold tabular-nums">{t('kitchen.orderNo', { orderNo: order.orderNo })}</span>
+        {order.status === 'confirmed' && (
+          <span data-testid="fresh-chip" className="inline-flex items-center gap-2 rounded-full border-2 border-on-board px-3 text-lg font-bold">
+            <Sparkles aria-hidden="true" className="size-6" />
+            {t('kitchen.new')}
+          </span>
+        )}
         {order.tableLabel && <span className="text-kds font-medium">{t('kitchen.table', { label: order.tableLabel })}</span>}
         <span className={cx('ml-auto flex items-center gap-2 text-kds font-bold tabular-nums', TONES[tone].text)}>
-          {late && <AlertTriangle aria-hidden="true" className="size-6" />}
+          {ToneIcon && <ToneIcon aria-hidden="true" className="size-6" />}
           <span aria-hidden="true">{mmss(seconds)}</span>
           <span className="sr-only">{t('kitchen.elapsed', { time: mmss(seconds) })}</span>
         </span>
       </header>
-      {late && <p className={cx('mt-1 text-lg font-medium', TONES.late.text)}>{t('kitchen.late')}</p>}
+      {word && (
+        <p data-level={tone} className={cx('mt-1 text-lg font-medium', TONES[tone].text)}>
+          {t(word)}
+        </p>
+      )}
 
       <ul className="mt-3 space-y-3">
         {order.items.map((item) => {

@@ -2,7 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { publicApi } from '../../lib/api.js';
 import { isNetworkError, errorCode } from '../../lib/errors.js';
 import { useCustomer } from './context.js';
-import { clearMenuCache, clearSessionToken, getSessionToken, readMenuCache, setSessionToken, writeMenuCache } from './session.js';
+import { useCartStore } from '../../stores/cartStore.js';
+import { clearMenuCache, clearSessionToken, getSessionToken, readMenuCache, setLastOrderId, setSessionToken, writeMenuCache } from './session.js';
 
 // Query keys start with the area ('menu', 'orders') as the conventions ask. The customer calls only the
 // public endpoints (docs/api.md): the entry, /public/orders and /public/calls, all under the table token.
@@ -63,9 +64,17 @@ export function useTableRequest() {
   };
 }
 
-export function usePlaceOrder() {
+export function usePlaceOrder(tableId) {
   const request = useTableRequest();
-  return useMutation({ mutationFn: (body) => request('/public/orders', { method: 'POST', body }).then((r) => r.order) });
+  return useMutation({
+    mutationFn: (body) => request('/public/orders', { method: 'POST', body }).then((r) => r.order),
+    // Runs even if the page was left while the request was in flight (per-call callbacks do not): the order exists
+    // on the server, so the cart must be emptied or a re-send of an edited cart would create a second order.
+    onSuccess: (order) => {
+      setLastOrderId(tableId, order.id);
+      useCartStore.getState().clear();
+    },
+  });
 }
 
 /** One order of this table. Polls every 10 s unless a live socket is delivering updates (`live`) or the order is finished. */

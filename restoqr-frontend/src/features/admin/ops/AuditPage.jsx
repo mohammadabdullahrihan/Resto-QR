@@ -30,7 +30,7 @@ function Details({ row, onClose }) {
       {value == null ? (
         <p className="text-text-2">{t('ops.audit.none')}</p>
       ) : (
-        <pre dir="ltr" className="overflow-x-auto rounded-md bg-surface-2 p-3 text-caption text-text">
+        <pre dir="ltr" tabIndex={0} role="region" aria-label={t('ops.audit.jsonLabel', { title })} className="overflow-x-auto rounded-md bg-surface-2 p-3 text-caption text-text">
           {json(value)}
         </pre>
       )}
@@ -85,7 +85,11 @@ export default function AuditPage() {
       key: 'details',
       header: t('ops.audit.col.details'),
       render: (r) => (
-        <Button variant="ghost" onClick={() => setOpen(r)}>
+        <Button
+          variant="ghost"
+          aria-label={t('ops.audit.viewLabel', { action: t(`ops.audit.actions.${r.action}`, { defaultValue: r.action }), time: formatDateTime(r.createdAt) })}
+          onClick={() => setOpen(r)}
+        >
           {t('ops.audit.view')}
         </Button>
       ),

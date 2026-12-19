@@ -14,6 +14,12 @@ export const ACTIVE_STATUSES = ['confirmed', 'preparing', 'ready'];
 // While the live socket is down the lists poll, so a waiter still sees new orders (the strip tells them why).
 const useFallbackPoll = () => useSocketStore((s) => s.status === 'down');
 
+// Live lists run from the cache when there is one and fail fast when there is not (a cold start with no connection
+// must show "no internet", not a skeleton that never ends): while the device is offline a failure is not retried, and
+// the list refetches when the connection returns. Screens read `fetchStatus === 'paused'` / a NETWORK error to show the
+// banner (QueryBoundary).
+const offlineFirst = () => ({ networkMode: 'offlineFirst', ...(navigator.onLine ? {} : { retry: false }) });
+
 // ---- orders -------------------------------------------------------------------------------------
 
 /** Orders in the given statuses, oldest first (the server sorts work queues that way). */
@@ -21,6 +27,7 @@ export function useOrders(statuses, { enabled = true } = {}) {
   const status = statuses.join(',');
   const poll = useFallbackPoll();
   return useQuery({
+    ...offlineFirst(),
     queryKey: ['orders', 'list', status],
     enabled,
     refetchInterval: poll ? 15_000 : false,
@@ -30,6 +37,7 @@ export function useOrders(statuses, { enabled = true } = {}) {
 
 export function useOrder(id) {
   return useQuery({
+    ...offlineFirst(),
     queryKey: ['orders', 'detail', id],
     queryFn: ({ signal }) => api(`/orders/${id}`, { signal }).then((d) => d.order),
   });
@@ -157,6 +165,7 @@ export function useTableLabels() {
 export function useCalls(status = 'open') {
   const poll = useFallbackPoll();
   return useQuery({
+    ...offlineFirst(),
     queryKey: ['calls', 'list', status],
     refetchInterval: poll ? 15_000 : false,
     queryFn: ({ signal }) => api(`/calls?status=${status}`, { signal }).then((d) => d.items),
@@ -184,6 +193,7 @@ export function useHandleCall() {
 export function useSessions() {
   const poll = useFallbackPoll();
   return useQuery({
+    ...offlineFirst(),
     queryKey: ['sessions', 'list'],
     refetchInterval: poll ? 15_000 : false,
     queryFn: ({ signal }) => api('/sessions', { signal }).then((d) => d.items),
@@ -193,6 +203,7 @@ export function useSessions() {
 /** One session with all its orders (the bill view lists every order, flagged billable or not). */
 export function useSession(id) {
   return useQuery({
+    ...offlineFirst(),
     queryKey: ['sessions', 'detail', id],
     enabled: !!id,
     queryFn: ({ signal }) => api(`/sessions/${id}`, { signal }),

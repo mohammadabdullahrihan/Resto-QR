@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Ban, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, cx, EmptyState, Input, Money } from '../../components/ui/index.js';
+import { localName } from '../../lib/format.js';
 
 const unit = (item, variant) => Math.max(0, item.price + (variant?.priceDelta ?? 0));
 
@@ -10,7 +11,8 @@ const unit = (item, variant) => Math.max(0, item.price + (variant?.priceDelta ??
  * `onPick(item, variant?)`. Sold-out items are listed but cannot be picked (the server would refuse them).
  */
 export default function MenuPicker({ menu, onPick }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lng = i18n.language;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
 
@@ -42,7 +44,7 @@ export default function MenuPicker({ menu, onPick }) {
         </button>
         {categories.map((c) => (
           <button key={c.id} type="button" aria-pressed={category === c.id} className={chip(category === c.id)} onClick={() => setCategory(c.id)}>
-            {c.nameBn}
+            {localName(c, lng)}
           </button>
         ))}
       </div>
@@ -60,7 +62,7 @@ export default function MenuPicker({ menu, onPick }) {
                   onClick={() => onPick(item)}
                   className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="flex-1 text-base font-medium">{item.nameBn}</span>
+                  <span className="flex-1 text-base font-medium">{localName(item, lng)}</span>
                   {!item.isAvailable && <SoldOut />}
                   <Money paisa={item.price} className="text-text-2" />
                   <Plus aria-hidden="true" className="size-5 text-primary" />
@@ -68,10 +70,10 @@ export default function MenuPicker({ menu, onPick }) {
               ) : (
                 <div className="px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 text-base font-medium">{item.nameBn}</span>
+                    <span className="flex-1 text-base font-medium">{localName(item, lng)}</span>
                     {!item.isAvailable && <SoldOut />}
                   </div>
-                  <div role="group" aria-label={item.nameBn} className="mt-2 flex flex-wrap gap-2">
+                  <div role="group" aria-label={localName(item, lng)} className="mt-2 flex flex-wrap gap-2">
                     {item.variants.map((v) => (
                       <Button key={v.id} variant="secondary" size="lg" disabled={!item.isAvailable} onClick={() => onPick(item, v)}>
                         {v.name}

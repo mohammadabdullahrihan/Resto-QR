@@ -36,10 +36,15 @@ function fetchBundle(area, lng) {
     if (!load) throw new Error(`no locale file for area "${area}" (${lng})`);
     requests.set(
       key,
-      load().then((json) => {
-        i18n.addResourceBundle(lng, 'translation', json, true, true);
-        done.add(key);
-      }),
+      load()
+        .then((json) => {
+          i18n.addResourceBundle(lng, 'translation', json, true, true);
+          done.add(key);
+        })
+        .catch((err) => {
+          requests.delete(key); // a failed fetch (flaky network, stale chunk after a deploy) must be retryable
+          throw err;
+        }),
     );
   }
   return requests.get(key);
@@ -59,9 +64,14 @@ export const i18nReady = loadAreas(...CORE);
 
 /** Switch language: fetch everything already requested for it first, so the screen never flashes raw keys. */
 export async function setLanguage(lng) {
-  activeLangs.add(lng);
-  await Promise.all([...wantedAreas].map((n) => fetchBundle(n, lng)));
+  try {
+    await Promise.all([...wantedAreas].map((n) => fetchBundle(n, lng)));
+  } catch (err) {
+    return false; // stay in the current language; the caller tells the user
+  }
+  activeLangs.add(lng); // only once its strings exist, so a failed switch never leaves areas "not loaded"
   await i18n.changeLanguage(lng);
+  return true;
 }
 
 /** Tests: register every area in every language, synchronously usable afterwards. */

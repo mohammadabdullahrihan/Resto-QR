@@ -6,6 +6,7 @@ import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { useSoundStore, vibrate } from '../../lib/waiterSound.js';
 import { registerWaiterSenders } from '../../lib/waiterSenders.js';
+import { useOrders } from './api.js';
 import QueuePanel from './QueuePanel.jsx';
 import SoundToggle from './SoundToggle.jsx';
 
@@ -15,6 +16,10 @@ const LINKS = [
   { to: '/staff/waiter/new', key: 'newOrder' },
 ];
 
+// A new-order toast must not vanish while the waiter is busy elsewhere: it stays until dismissed. (The toast store
+// has no "forever"; the largest delay setTimeout accepts is ~24 days, longer than any shift.)
+const UNTIL_DISMISSED = 2 ** 31 - 1;
+
 /**
  * Shell of the waiter app (/staff/waiter/*): section links, the sound control, the offline-queue panel and the
  * alerts for new orders and calls (they must work on every waiter screen, not only the inbox).
@@ -22,6 +27,8 @@ const LINKS = [
 export default function WaiterLayout() {
   const { t } = useTranslation();
   const soundOn = useSoundStore((s) => s.enabled);
+  // Same query as the inbox's "new" tab, so it costs nothing extra; the count rides on the Inbox link on every waiter screen.
+  const placedCount = useOrders(['placed']).data?.length ?? 0;
 
   useEffect(() => {
     registerWaiterSenders(); // how queued 'order' and 'status' rows reach the server
@@ -44,7 +51,7 @@ export default function WaiterLayout() {
     (p) => {
       useSoundStore.getState().notify();
       vibrate();
-      toast.info(t('waiter.alerts.newOrder', { table: p?.tableLabel ?? '—' }));
+      toast.info(t('waiter.alerts.newOrder', { table: p?.tableLabel ?? '—' }), { duration: UNTIL_DISMISSED });
     },
     [t],
   );
@@ -72,12 +79,20 @@ export default function WaiterLayout() {
               }
             >
               {t(`waiter.nav.${l.key}`)}
+              {l.key === 'inbox' && placedCount > 0 && (
+                <span className="ml-2 rounded-full bg-primary px-2 text-caption text-primary-text" data-testid="inbox-badge">
+                  {placedCount}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
         <div className="ml-auto">
           <SoundToggle />
         </div>
+        <p role="status" className="sr-only">
+          {placedCount > 0 ? t('waiter.alerts.newCount', { count: placedCount }) : ''}
+        </p>
       </div>
       <QueuePanel />
       <Outlet />

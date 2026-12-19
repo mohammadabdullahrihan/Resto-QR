@@ -113,10 +113,16 @@ function RecoveryCodes({ codes, onContinue }) {
   return (
     <div className="space-y-4">
       <Banner tone="warning">{t('auth.enroll.recoveryWarning')}</Banner>
-      <ul aria-label={t('auth.enroll.recoveryList')} dir="ltr" className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface p-4">
+      {/* data-print-codes: printing shows only this list, black on white, two columns, large (index.css). */}
+      <ul
+        data-print-codes
+        aria-label={t('auth.enroll.recoveryList')}
+        dir="ltr"
+        className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface p-4 print:gap-4 print:p-0"
+      >
         {codes.map((c) => (
-          <li key={c}>
-            <code className="select-all text-lg font-medium">{c}</code>
+          <li key={c} className="print:break-inside-avoid">
+            <code className="select-all text-lg font-medium print:text-2xl">{c}</code>
           </li>
         ))}
       </ul>

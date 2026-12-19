@@ -18,3 +18,13 @@ const BY_ROLE = {
 };
 
 export const appsFor = (role) => (BY_ROLE[role] ?? []).map((k) => APPS[k]);
+
+// Where each role lands after sign-in.
+export const HOME_BY_ROLE = {
+  waiter: '/staff/waiter',
+  kitchen: '/staff/kitchen',
+  cashier: '/staff/cashier',
+  manager: '/admin',
+  owner: '/admin',
+  superadmin: '/super',
+};

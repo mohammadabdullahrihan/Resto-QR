@@ -21,7 +21,8 @@ export function connectSocket() {
   return s;
 }
 
+// The instance is kept (only disconnected): screens subscribe to it with useSocketEvent, and those listeners must
+// survive a sign-out/offline/reconnect cycle instead of staying attached to an abandoned instance.
 export function disconnectSocket() {
   socket?.disconnect();
-  socket = null;
 }

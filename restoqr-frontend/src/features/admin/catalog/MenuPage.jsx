@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Money, SkeletonList, toast } from '../../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Money, SkeletonList, Switch, toast } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { useCategories, useDeleteItem, useMenuItems, useReorderCategories, useSaveCategory, useSetAvailability } from './api.js';
 import CategorySheet from './CategorySheet.jsx';
-import Switch from './Switch.jsx';
 import Thumb from './Thumb.jsx';
 
 function ItemRow({ item, online, onDelete }) {
@@ -19,7 +18,7 @@ function ItemRow({ item, online, onDelete }) {
       <Card className="flex flex-wrap items-center gap-3 p-3">
         <Thumb image={item.image} size={128} className="size-16" />
         <div className="min-w-0 flex-1">
-          <Link to={`/admin/menu/items/${item.id}`} className="block min-h-11 truncate text-lg font-medium text-text hover:underline">
+          <Link to={`/admin/menu/items/${item.id}`} className="block min-h-11 line-clamp-2 break-words text-lg font-medium text-text hover:underline">
             {item.nameBn}
           </Link>
           <p className="flex flex-wrap items-center gap-2 text-sm text-text-2">
@@ -32,7 +31,8 @@ function ItemRow({ item, online, onDelete }) {
           disabled={!online}
           busy={setAvailability.isPending}
           onChange={(isAvailable) => setAvailability.mutate({ id: item.id, isAvailable })}
-          name={t('catalog.items.availabilityName', { name: item.nameBn })}
+          label={t('catalog.items.availabilityName', { name: item.nameBn })}
+          hideLabel
           onLabel={t('catalog.items.available')}
           offLabel={t('catalog.items.soldOut')}
         />
@@ -56,10 +56,10 @@ function CategoryRow({ category, count, selected, index, total, online, busy, on
           onClick={() => onSelect(category.id)}
           className="flex min-h-12 w-full items-center justify-between gap-2 rounded-md px-2 text-left hover:bg-surface-2"
         >
-          <span className="min-w-0 truncate text-base font-medium text-text">{category.nameBn}</span>
+          <span className="min-w-0 line-clamp-2 break-words text-base font-medium text-text">{category.nameBn}</span>
           <span className="shrink-0 text-sm text-text-2">{t('catalog.menu.itemCount', { count })}</span>
         </button>
-        <div className="mt-1 flex flex-wrap items-center gap-1">
+        <div className="mt-1 flex flex-wrap items-center gap-2">
           <Button variant="ghost" icon disabled={!online || busy || index === 0} aria-label={t('catalog.menu.moveUp', { name: category.nameBn })} onClick={() => onMove(category.id, -1)}>
             <ArrowUp aria-hidden="true" className="size-5" />
           </Button>
@@ -77,9 +77,8 @@ function CategoryRow({ category, count, selected, index, total, online, busy, on
             onChange={(isActive) =>
               save.mutate({ id: category.id, isActive }, { onError: (err) => toast.error(errorMessage(t, err)) })
             }
-            name={t('catalog.menu.categoryActiveName', { name: category.nameBn })}
-            onLabel={t('catalog.on')}
-            offLabel={t('catalog.off')}
+            label={t('catalog.menu.categoryActiveName', { name: category.nameBn })}
+            hideLabel
           />
         </div>
       </Card>
@@ -224,7 +223,7 @@ export default function MenuPage() {
 
             <div className="md:col-span-2">
               <div className="mb-3 flex flex-wrap items-center gap-3">
-                <h2 className="min-w-0 flex-1 truncate text-xl font-bold">{selected?.nameBn}</h2>
+                <h2 className="min-w-0 flex-1 line-clamp-2 break-words text-xl font-bold">{selected?.nameBn}</h2>
                 {online ? (
                   <Link to={`/admin/menu/items/new?categoryId=${selected.id}`} className={buttonClass({})}>
                     <Plus aria-hidden="true" className="size-5" />

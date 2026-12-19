@@ -48,7 +48,14 @@
     "stay": "Stay",
     "leave": "Leave",
     "notifications": "Notifications",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "logoutUnsentTitle": "Sign out?",
+    "logoutUnsentBody": "{{count}} item(s) on this device have not reached the server yet. Signing out now will lose them.",
+    "logoutAnyway": "Sign out anyway",
+    "on": "On",
+    "off": "Off",
+    "requiredLegend": "Fields marked * are required",
+    "skipToContent": "Skip to content"
   },
   "auth": {
     "signIn": "Sign in",
@@ -59,7 +66,12 @@
     "tabPin": "With PIN",
     "restaurantCode": "Restaurant code",
     "pin": "PIN",
-    "submit": "Sign in"
+    "submit": "Sign in",
+    "emailRequired": "Enter your email",
+    "emailInvalid": "Enter a valid email, like name@example.com",
+    "passwordRequired": "Enter your password",
+    "restaurantRequired": "Enter the restaurant code",
+    "pinInvalid": "Enter a PIN of 4 to 6 digits"
   },
   "roles": {
     "waiter": "Waiter",
@@ -78,7 +90,8 @@
     "super": "Super admin",
     "comingSoon": "This section is built in a later week.",
     "forbidden": "You do not have access to this page",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "notFoundBody": "Check the link, or go back home."
   },
   "offline": {
     "offline": "Offline",

@@ -1,7 +1,5 @@
 {
   "catalog": {
-    "on": "On",
-    "off": "Off",
     "menu": {
       "title": "Menu",
       "addCategory": "Add category",

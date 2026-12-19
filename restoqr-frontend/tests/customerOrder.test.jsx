@@ -34,7 +34,9 @@ describe('C4 tracking', () => {
     renderCustomer(URL_O1);
     expect(await screen.findByText('ওয়েটার যাচাই করছেন')).toBeInTheDocument();
     expect(screen.getByText('অর্ডার #12')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'অর্ডারের অগ্রগতি' })).toBeInTheDocument();
+    const steps = within(screen.getByRole('list', { name: 'অর্ডারের অগ্রগতি' })).getAllByRole('listitem');
+    expect(steps[0]).toHaveTextContent('সম্পন্ন'); // done / pending are spoken, not only drawn as icons
+    expect(steps[1]).toHaveTextContent('বাকি');
     expect(screen.getByText('কাচ্চি বিরিয়ানি')).toBeInTheDocument();
     expect(screen.getByText('৳575')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'বাতিল করুন' })).toBeInTheDocument();

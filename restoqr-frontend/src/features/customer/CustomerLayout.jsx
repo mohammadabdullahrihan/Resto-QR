@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
@@ -7,14 +7,37 @@ import { errorCode } from '../../lib/errors.js';
 import { useCartStore } from '../../stores/cartStore.js';
 import { useEntry } from './api.js';
 import { CustomerContext } from './context.js';
-import { InvalidQr, LoadFailed, Unavailable } from './ErrorCards.jsx';
 import { clearSessionToken } from './session.js';
 import { indexMenu } from './util.js';
 
+// Error cards only exist when something went wrong: keep them (and the language toggle they carry) out of the first load.
+const InvalidQr = lazy(() => import('./ErrorCards.jsx').then((m) => ({ default: m.InvalidQr })));
+const Unavailable = lazy(() => import('./ErrorCards.jsx').then((m) => ({ default: m.Unavailable })));
+const LoadFailed = lazy(() => import('./ErrorCards.jsx').then((m) => ({ default: m.LoadFailed })));
+
 function Header({ restaurant, table }) {
   const { t } = useTranslation();
+  const ref = useRef(null);
+
+  // The header wraps (long restaurant name, 200% zoom, large text), so its height is not a constant. The sticky chip row
+  // and the scroll offsets read it from --customer-header-h on the page wrapper (index.css: top-customer-header).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+    if (!el || !host) return undefined;
+    const publish = () => host.style.setProperty('--customer-header-h', `${el.offsetHeight}px`);
+    publish();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      host.style.removeProperty('--customer-header-h');
+    };
+  }, []);
+
   return (
-    <header className="sticky top-0 z-header flex h-12 items-center gap-2 border-b border-border bg-surface px-4">
+    <header ref={ref} className="sticky top-0 z-header flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-4 py-1">
       {restaurant.logo && (
         <img
           src={restaurant.logo.url}
@@ -25,7 +48,7 @@ function Header({ restaurant, table }) {
           className="size-8 shrink-0 rounded-md object-contain"
         />
       )}
-      <p className="min-w-0 flex-1 truncate text-lg font-medium">{restaurant.name}</p>
+      <p className="min-w-0 grow break-words text-lg font-medium">{restaurant.name}</p>
       <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1 text-sm font-medium text-text">{t('customer.table', { label: table.label })}</span>
       <LanguageToggle />
     </header>
@@ -35,13 +58,15 @@ function Header({ restaurant, table }) {
 function PageSkeleton() {
   const { t } = useTranslation();
   return (
-    <div role="status" aria-label={t('common.loading')}>
-      <Skeleton className="h-12 w-full rounded-none" />
-      <div className="space-y-3 p-4">
-        <Skeleton className="h-11 w-full" />
-        <SkeletonList rows={5} rowClassName="h-24" />
+    <main className="p-4">
+      <div role="status" aria-label={t('common.loading')}>
+        <Skeleton className="h-12 w-full rounded-none" />
+        <div className="space-y-3 p-4">
+          <Skeleton className="h-11 w-full" />
+          <SkeletonList rows={5} rowClassName="h-24" />
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -104,5 +129,5 @@ export default function CustomerLayout() {
       </CustomerContext.Provider>
     );
   }
-  return <div className="p-4">{body}</div>;
+  return <Suspense fallback={<PageSkeleton />}>{body}</Suspense>;
 }

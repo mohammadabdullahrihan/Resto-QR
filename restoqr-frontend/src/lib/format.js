@@ -28,3 +28,6 @@ export function mmss(totalSeconds) {
   const pad = (n) => String(n).padStart(2, '0');
   return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${pad(m)}:${pad(s % 60)}`;
 }
+
+/** Item/category name in the UI language; Bangla is the stored source, English only when the owner filled it in. */
+export const localName = (obj, lng) => (lng === 'en' && obj.nameEn) || obj.nameBn;

@@ -3,6 +3,7 @@ import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
 import { renderRoutes } from './catalogRender.jsx';
 import MenuPage from '../src/features/admin/catalog/MenuPage.jsx';
 import { catalogRoutes } from '../src/features/admin/catalog/routes.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 // The first screen of a file loads lazily and CI machines are shared: give async queries room.
 configure({ asyncUtilTimeout: 5000 });
@@ -56,7 +57,7 @@ describe('A1 menu list', () => {
     mockApi(base({ 'PATCH /menu/items/:id/availability': apiError(500, 'INTERNAL') }));
     show();
     fireEvent.click(await screen.findByRole('switch', { name: /বিরিয়ানি/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await findPageAlert()).toHaveTextContent('কিছু একটা ভুল হয়েছে');
     await waitFor(() => expect(screen.getByRole('switch', { name: /বিরিয়ানি/ })).toHaveAttribute('aria-checked', 'true'));
   });
 
@@ -100,7 +101,7 @@ describe('A1 menu list', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'ভাত এডিট করুন' }));
     fireEvent.click(await screen.findByRole('button', { name: 'ক্যাটাগরি মুছুন' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'মুছুন' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('এই ক্যাটাগরিতে আইটেম আছে');
+    expect(await findPageAlert()).toHaveTextContent('এই ক্যাটাগরিতে আইটেম আছে');
   });
 
   test('deleting an item asks first; an item used in orders is only hidden', async () => {
@@ -117,7 +118,7 @@ describe('A1 menu list', () => {
     let fail = true;
     mockApi({ 'GET /menu/categories': () => (fail ? apiError(500, 'INTERNAL') : { items: cats }), 'GET /menu/items': { items } });
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await findPageAlert()).toHaveTextContent('কিছু একটা ভুল হয়েছে');
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' }));
     expect(await screen.findByText('বিরিয়ানি')).toBeInTheDocument();

@@ -32,7 +32,8 @@
       "service": "সার্ভিস চার্জ ({{percent}}%)",
       "alreadyPaid": "আগেই পরিশোধ হয়েছে",
       "payable": "এখন নিতে হবে",
-      "print": "বিল প্রিন্ট"
+      "print": "বিল প্রিন্ট",
+      "restaurantFailed": "বিলের হেডার লোড হয়নি — প্রিন্টের আগে আবার চেষ্টা করুন"
     },
     "methods": {
       "cash": "ক্যাশ",
@@ -60,6 +61,7 @@
     "refund": {
       "section": "পেমেন্ট ও রিফান্ড",
       "paymentTitle": "পেমেন্ট ({{method}})",
+      "paymentTitleAny": "পেমেন্ট",
       "refundedSoFar": "ফেরত হয়েছে {{amount}}",
       "ask": "রিফান্ড চাই",
       "askFor": "অর্ডার #{{orderNo}} এর রিফান্ড চাই",

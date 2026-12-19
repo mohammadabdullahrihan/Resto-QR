@@ -5,7 +5,9 @@
     "alerts": {
       "newOrder": "New order — table {{table}}",
       "waiterCall": "Table {{table}} is calling the waiter",
-      "billCall": "Table {{table}} wants the bill"
+      "billCall": "Table {{table}} wants the bill",
+      "newCount_one": "{{count}} new order",
+      "newCount_other": "{{count}} new orders"
     },
     "age": { "warn": "Waiting", "late": "Very late" },
     "inbox": {
@@ -19,6 +21,7 @@
     "order": {
       "table": "Table {{label}}",
       "no": "#{{no}}",
+      "new": "New",
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
       "source": { "qr": "QR", "waiter": "Waiter", "marketplace": "Marketplace" }
@@ -44,6 +47,8 @@
       "added": "{{name}} added",
       "done": "Done",
       "removed": "{{name}} removed",
+      "undoBar": "{{name}} removed — undo if it was a mistake",
+      "listHeading": "Order items",
       "confirm": "Confirm",
       "reject": "Reject",
       "confirmed": "Order #{{no}} confirmed",
@@ -102,7 +107,7 @@
       "noOrders": "No orders at this table right now",
       "orders_one": "1 order",
       "orders_other": "{{count}} orders",
-      "state": { "free": "Free", "occupied": "Has orders", "call": "Calling waiter", "bill": "Bill requested" }
+      "state": { "free": "Free", "occupied": "Has orders", "call": "Calling waiter", "bill": "Bill requested", "unknown": "Status unknown" }
     }
   }
 }

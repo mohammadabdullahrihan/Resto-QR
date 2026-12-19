@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
-import { line, menuRoutes, order, setOnline } from './waiterFixtures.js';
+import { line, menuItem, menuRoutes, order, setOnline } from './waiterFixtures.js';
+import i18n from '../src/i18n/index.js';
 import OrderReview from '../src/features/waiter/OrderReview.jsx';
 
 const user = { role: 'waiter' };
@@ -93,8 +94,67 @@ describe('W2 order review', () => {
     expect(screen.queryByText('কোক')).not.toBeInTheDocument();
     expect(await screen.findByText('কোক সরানো হয়েছে')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'সরান' })).not.toBeInTheDocument(); // one line left
-    fireEvent.click(screen.getByRole('button', { name: 'ফিরিয়ে আনুন' }));
+    fireEvent.click(document.querySelector('[data-undo]')); // the inline undo next to the list (the toast has its own)
     expect(await screen.findByText('কোক')).toBeInTheDocument();
+  });
+
+  test('removing a line: undo is offered inline AND in the toast, focus moves to the next row, undo puts focus back on the restored row', async () => {
+    const o = order({ items: [line({ qty: 1 }), line({ id: 'i2', menuItemId: 'm2', name: 'কোক', qty: 1, unitPrice: 4000 })] });
+    mockApi(routes({}, o));
+    open();
+    await screen.findByText('কোক');
+    fireEvent.click(screen.getAllByRole('button', { name: 'সরান' })[0]); // remove the first line
+    expect(screen.queryByText('বিরিয়ানি সরানো হয়েছে — ভুল হলে ফিরিয়ে আনুন')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'ফিরিয়ে আনুন' })).toHaveLength(2); // toast + inline bar
+    const cokeRow = screen.getByText('কোক').closest('li');
+    expect(cokeRow.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement.tagName).toBe('BUTTON');
+
+    fireEvent.click(document.querySelector('[data-undo]'));
+    const rows = screen.getAllByRole('listitem').filter((li) => li.hasAttribute('data-line-key'));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('বিরিয়ানি');
+    expect(rows[0].contains(document.activeElement)).toBe(true);
+    expect(document.querySelector('[data-undo]')).toBeNull(); // the bar is gone once used
+  });
+
+  test('the inline undo goes away by itself after about 8 seconds', async () => {
+    const o = order({ items: [line({ qty: 1 }), line({ id: 'i2', menuItemId: 'm2', name: 'কোক', qty: 1, unitPrice: 4000 })] });
+    mockApi(routes({}, o));
+    open();
+    await screen.findByText('কোক');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.click(screen.getAllByRole('button', { name: 'সরান' })[0]);
+      expect(document.querySelector('[data-undo]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(7000));
+      expect(document.querySelector('[data-undo]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(1500));
+      expect(document.querySelector('[data-undo]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('item names follow the interface language and fall back to Bangla', async () => {
+    const o = order({ items: [line({ qty: 2 }), line({ id: 'i3', menuItemId: 'm3', name: 'লাচ্ছি', variant: null, qty: 1 })] });
+    mockApi(routes({ 'GET /menu/items': { items: [menuItem(), menuItem({ id: 'm3', nameBn: 'লাচ্ছি', nameEn: undefined })] } }, o));
+    await i18n.changeLanguage('en');
+    try {
+      renderScreen(screenUi, { route: '/staff/waiter/orders/o1', user, language: 'en' });
+      expect(await screen.findByText('Biryani')).toBeInTheDocument(); // nameEn from the menu
+      expect(screen.getByText('লাচ্ছি')).toBeInTheDocument(); // no English name: Bangla, not blank
+      expect(screen.queryByText('বিরিয়ানি')).not.toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('bn');
+    }
+  });
+
+  test('no connection on a cold start: says so with Retry instead of a skeleton that never ends', async () => {
+    mockApi({ ...menuRoutes, 'GET /orders/:id': () => { throw new Error('offline'); } });
+    open();
+    expect(await screen.findByText('ইন্টারনেট সংযোগ নেই')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeInTheDocument();
   });
 
   test('reject needs a reason, sends it, and returns to the inbox', async () => {

@@ -4,14 +4,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Printer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, Money, SkeletonList, toast } from '../../components/ui/index.js';
-import { errorCode, errorMessage } from '../../lib/errors.js';
+import { Banner, Button, buttonClass, Card, cx, Money, SkeletonList, toast } from '../../components/ui/index.js';
+import { errorCode, errorMessage, isNetworkError } from '../../lib/errors.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import BillOrders from './BillOrders.jsx';
 import PaymentForm from './PaymentForm.jsx';
 import PrintableBill from './PrintableBill.jsx';
 import PaymentRefunds from './Refunds.jsx';
-import { paymentsOf, rememberPayment, startBill, useRestaurant, useSessionBill } from './api.js';
+import { paymentsOf, refundTargets, rememberPayment, startBill, useRestaurant, useSessionBill } from './api.js';
 
 const HOME = '/staff/cashier';
 
@@ -54,9 +54,16 @@ export default function SessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, online, attempt, qc]);
 
+  // Rendered by every branch below, including the loading and failed ones: offline is the first thing to say.
+  const offlineBanner = !online && <Banner tone="warning">{t('cashier.offlineBanner')}</Banner>;
+  const loadFailed = bill.isError ? (
+    <Banner tone={isNetworkError(bill.error) ? 'warning' : 'danger'}>{errorMessage(t, bill.error)}</Banner>
+  ) : null;
+
   if (bill.isPending) {
     return (
-      <section className="mx-auto max-w-3xl">
+      <section className="mx-auto max-w-3xl space-y-4">
+        {offlineBanner}
         <SkeletonList rows={4} rowClassName="h-24" />
       </section>
     );
@@ -64,7 +71,8 @@ export default function SessionPage() {
   if (bill.isError && !bill.data) {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
-        <Banner tone="danger">{errorMessage(t, bill.error)}</Banner>
+        {offlineBanner}
+        {loadFailed}
         <div className="flex gap-2">
           <Button onClick={() => bill.refetch()}>{t('common.retry')}</Button>
           <Link to={HOME} className={buttonClass({ variant: 'secondary' })}>
@@ -83,6 +91,7 @@ export default function SessionPage() {
   const billed = b.orders.filter((o) => o.billable);
   const vat = billed[0]?.vatPercent ?? restaurant.data?.vatPercent ?? 0;
   const service = billed[0]?.serviceChargePercent ?? restaurant.data?.serviceChargePercent ?? 0;
+  const targets = refundTargets(paidOrders, payments); // from the paid orders' own paymentId, on any device
   const refreshBill = () => qc.invalidateQueries({ queryKey: ['sessions'] });
 
   function toggle(orderId) {
@@ -116,7 +125,7 @@ export default function SessionPage() {
               {t('cashier.bill.backToList')}
             </Link>
             {printable.length > 0 && (
-              <Button variant="secondary" size="lg" onClick={print}>
+              <Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>
                 <Printer aria-hidden="true" className="size-5" />
                 {t('cashier.bill.print')}
               </Button>
@@ -125,9 +134,14 @@ export default function SessionPage() {
         }
       />
 
-      {!online && <Banner tone="warning">{t('cashier.offlineBanner')}</Banner>}
+      {offlineBanner}
+      {restaurant.isError && (
+        <Banner tone="warning" action={<Button variant="secondary" onClick={() => restaurant.refetch()}>{t('common.retry')}</Button>}>
+          {t('cashier.bill.restaurantFailed')}
+        </Banner>
+      )}
       {bill.isError && (
-        <Banner tone="danger" action={<Button variant="secondary" onClick={() => bill.refetch()}>{t('common.retry')}</Button>}>
+        <Banner tone={isNetworkError(bill.error) ? 'warning' : 'danger'} action={<Button variant="secondary" onClick={() => bill.refetch()}>{t('common.retry')}</Button>}>
           {errorMessage(t, bill.error)}
         </Banner>
       )}
@@ -141,7 +155,7 @@ export default function SessionPage() {
       )}
       {closed && <Banner tone="info">{t('cashier.bill.closed')}</Banner>}
       {receipt && (
-        <Banner tone="success" action={<Button variant="secondary" size="lg" onClick={print}>{t('cashier.pay.printReceipt')}</Button>}>
+        <Banner tone="success" action={<Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>{t('cashier.pay.printReceipt')}</Button>}>
           <p className="font-medium">{t('cashier.pay.success')}</p>
           {receipt.payment.change != null && receipt.payment.change > 0 && (
             <p>
@@ -155,12 +169,14 @@ export default function SessionPage() {
       <BillOrders orders={b.orders} selectable={!closed && !receipt} deselected={deselected} onToggle={toggle} />
 
       {billed.length > 0 && (
-        <Card as="section" aria-label={t('cashier.bill.totals')} className="space-y-1">
-          <p className="flex"><span className="flex-1">{t('common.subtotal')}</span><Money paisa={b.subtotal} /></p>
-          <p className="flex"><span className="flex-1">{t('cashier.bill.vat', { percent: vat })}</span><Money paisa={b.vat} /></p>
-          <p className="flex"><span className="flex-1">{t('cashier.bill.service', { percent: service })}</span><Money paisa={b.serviceCharge} /></p>
-          <p className="flex border-t border-border pt-2 text-xl font-bold"><span className="flex-1">{t('common.total')}</span><Money paisa={b.total} /></p>
-          {b.paid > 0 && <p className="flex text-text-2"><span className="flex-1">{t('cashier.bill.alreadyPaid')}</span><Money paisa={b.paid} /></p>}
+        <Card as="section" aria-label={t('cashier.bill.totals')}>
+          <dl className="flex flex-col gap-2">
+            <TotalRow label={t('common.subtotal')} paisa={b.subtotal} />
+            <TotalRow label={t('cashier.bill.vat', { percent: vat })} paisa={b.vat} />
+            <TotalRow label={t('cashier.bill.service', { percent: service })} paisa={b.serviceCharge} />
+            <TotalRow label={t('common.total')} paisa={b.total} className="border-t border-border pt-2 text-xl font-bold" />
+            {b.paid > 0 && <TotalRow label={t('cashier.bill.alreadyPaid')} paisa={b.paid} className="text-text-2" />}
+          </dl>
         </Card>
       )}
 
@@ -198,16 +214,27 @@ export default function SessionPage() {
         </Link>
       )}
 
-      {payments.length > 0 && (
+      {targets.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-xl font-bold">{t('cashier.refund.section')}</h2>
-          {payments.map((p) => (
-            <PaymentRefunds key={p.id} payment={p} orders={paidOrders.filter((o) => p.orderIds.includes(o.id))} online={online} />
+          {targets.map(({ payment, orders }) => (
+            <PaymentRefunds key={payment.id} payment={payment} orders={orders} online={online} />
           ))}
         </div>
       )}
 
       <PrintableBill restaurant={restaurant.data} tableLabel={session.tableLabel} orders={printable} payment={receipt?.payment} />
     </section>
+  );
+}
+
+function TotalRow({ label, paisa, className }) {
+  return (
+    <div className={cx('flex gap-2', className)}>
+      <dt className="flex-1">{label}</dt>
+      <dd>
+        <Money paisa={paisa} />
+      </dd>
+    </div>
   );
 }

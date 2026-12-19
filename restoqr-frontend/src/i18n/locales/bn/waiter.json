@@ -5,7 +5,9 @@
     "alerts": {
       "newOrder": "নতুন অর্ডার — টেবিল {{table}}",
       "waiterCall": "টেবিল {{table}} ওয়েটার ডাকছে",
-      "billCall": "টেবিল {{table}} বিল চাইছে"
+      "billCall": "টেবিল {{table}} বিল চাইছে",
+      "newCount_one": "{{count}}টি নতুন অর্ডার",
+      "newCount_other": "{{count}}টি নতুন অর্ডার"
     },
     "age": { "warn": "অপেক্ষা বাড়ছে", "late": "অনেক দেরি" },
     "inbox": {
@@ -19,6 +21,7 @@
     "order": {
       "table": "টেবিল {{label}}",
       "no": "#{{no}}",
+      "new": "নতুন",
       "items_one": "{{count}}টি আইটেম",
       "items_other": "{{count}}টি আইটেম",
       "source": { "qr": "QR", "waiter": "ওয়েটার", "marketplace": "মার্কেটপ্লেস" }
@@ -44,6 +47,8 @@
       "added": "{{name}} যোগ হয়েছে",
       "done": "হয়েছে",
       "removed": "{{name}} সরানো হয়েছে",
+      "undoBar": "{{name}} সরানো হয়েছে — ভুল হলে ফিরিয়ে আনুন",
+      "listHeading": "অর্ডারের আইটেম",
       "confirm": "কনফার্ম",
       "reject": "রিজেক্ট",
       "confirmed": "অর্ডার #{{no}} কনফার্ম হয়েছে",
@@ -102,7 +107,7 @@
       "noOrders": "এই টেবিলে এখন কোনো অর্ডার নেই",
       "orders_one": "১টি অর্ডার",
       "orders_other": "{{count}}টি অর্ডার",
-      "state": { "free": "খালি", "occupied": "অর্ডার চলছে", "call": "ওয়েটার ডাকছে", "bill": "বিল চাইছে" }
+      "state": { "free": "খালি", "occupied": "অর্ডার চলছে", "call": "ওয়েটার ডাকছে", "bill": "বিল চাইছে", "unknown": "অবস্থা জানা যায়নি" }
     }
   }
 }

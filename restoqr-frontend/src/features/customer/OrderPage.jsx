@@ -53,7 +53,10 @@ function Timeline({ order }) {
         return (
           <li key={step} aria-current={i === reached ? 'step' : undefined} className={`flex items-center gap-3 ${done ? 'text-text' : 'text-text-2'}`}>
             {done ? <Check aria-hidden="true" className="size-5 shrink-0 text-success" /> : <Circle aria-hidden="true" className="size-5 shrink-0" />}
-            <span className={`flex-1 text-base ${i === reached ? 'font-bold' : ''}`}>{t(`customer.order.step.${step}`)}</span>
+            <span className={`flex-1 text-base ${i === reached ? 'font-bold' : ''}`}>
+              {t(`customer.order.step.${step}`)}
+              <span className="sr-only"> {t(done ? 'customer.order.stepDone' : 'customer.order.stepPending')}</span>
+            </span>
             {done && at && <span className="text-sm tabular-nums text-text-2">{formatTime(at)}</span>}
           </li>
         );

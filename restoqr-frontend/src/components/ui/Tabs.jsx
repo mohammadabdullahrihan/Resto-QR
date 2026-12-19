@@ -5,9 +5,13 @@ import { tabId, panelId } from './tabIds.js';
 /**
  * Segmented tabs (03 §7.5): role=tablist, roving tabindex, ←/→/Home/End to move.
  * `tabs` = [{ id, label, badge? }]. The caller renders the panel (give it role="tabpanel" and
- * aria-labelledby={tabId(id)}), or uses <TabPanel>.
+ * aria-labelledby={tabId(id)}), or uses <TabPanel>. Panels are mounted lazily, so only the SELECTED tab
+ * carries aria-controls. `size`: md = 44 px (48 px inside StaffLayout), lg = 48 px always.
+ * The row scrolls sideways when the tabs do not fit; its 4 px padding keeps the focus ring from being clipped.
  */
-export default function Tabs({ tabs, value, onChange, label, className }) {
+const SIZES = { md: 'min-h-11 staff:min-h-12', lg: 'min-h-12' };
+
+export default function Tabs({ tabs, value, onChange, label, size = 'md', className }) {
   const refs = useRef({});
 
   function onKeyDown(e, index) {
@@ -20,33 +24,36 @@ export default function Tabs({ tabs, value, onChange, label, className }) {
   }
 
   return (
-    <div role="tablist" aria-label={label} className={cx('flex rounded-lg bg-surface-2 p-1', className)}>
-      {tabs.map((tab, i) => {
-        const selected = tab.id === value;
-        return (
-          <button
-            key={tab.id}
-            ref={(el) => (refs.current[tab.id] = el)}
-            id={tabId(tab.id)}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            aria-controls={panelId(tab.id)}
-            tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(tab.id)}
-            onKeyDown={(e) => onKeyDown(e, i)}
-            className={cx(
-              'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-3 text-base font-medium transition-colors duration-fast',
-              selected ? 'bg-surface text-text elevate-sm' : 'text-text-2 hover:text-text',
-            )}
-          >
-            {tab.label}
-            {tab.badge ? (
-              <span className="rounded-full bg-primary px-2 text-caption text-primary-text">{tab.badge}</span>
-            ) : null}
-          </button>
-        );
-      })}
+    <div className={cx('-m-1 overflow-x-auto p-1', className)}>
+      <div role="tablist" aria-label={label} className="flex w-full min-w-max rounded-lg bg-surface-2 p-1">
+        {tabs.map((tab, i) => {
+          const selected = tab.id === value;
+          return (
+            <button
+              key={tab.id}
+              ref={(el) => (refs.current[tab.id] = el)}
+              id={tabId(tab.id)}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={selected ? panelId(tab.id) : undefined}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(tab.id)}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              className={cx(
+                'flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-base font-medium transition-colors duration-fast',
+                SIZES[size],
+                selected ? 'bg-surface text-text elevate-sm' : 'text-text-2 hover:text-text',
+              )}
+            >
+              {tab.label}
+              {tab.badge ? (
+                <span className="rounded-full bg-primary px-2 text-caption text-primary-text">{tab.badge}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

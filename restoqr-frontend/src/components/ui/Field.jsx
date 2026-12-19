@@ -4,16 +4,22 @@ import { cx } from './cx.js';
 
 const CONTROL =
   'block w-full rounded-md border border-border-strong bg-surface px-3 text-text placeholder:text-text-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus/25 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 aria-invalid:border-danger read-only:border-transparent read-only:bg-transparent';
-const HEIGHT = { md: 'h-11', lg: 'h-12' };
+const HEIGHT = { md: 'h-11 staff:h-12', lg: 'h-12' };
 
-/** Label above (never a placeholder-as-label), helper text, and an error with icon (03 §7.2). */
-export function FieldShell({ id, label, hint, error, children }) {
+/**
+ * Label above (never a placeholder-as-label), helper text, and an error with icon (03 §7.2).
+ * `required` adds a visual " *" (hidden from screen readers, which get aria-required instead); show the
+ * `common.requiredLegend` line once per form. Never type a literal " *" into a label.
+ */
+export function FieldShell({ id, label, hint, error, required = false, children }) {
   return (
     <div className="block">
       {label && (
-        <label htmlFor={id} className="mb-1 block text-sm font-medium text-text">
-          {label}
-        </label>
+        // The " *" sits beside the <label>, not inside it, so the control's accessible name stays the plain label.
+        <div className="mb-1 text-sm font-medium text-text">
+          <label htmlFor={id}>{label}</label>
+          {required && <span aria-hidden="true"> *</span>}
+        </div>
       )}
       {children}
       {hint && !error && (
@@ -33,14 +39,16 @@ export function FieldShell({ id, label, hint, error, children }) {
 
 const describe = (id, hint, error) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-export const Input = forwardRef(function Input({ label, hint, error, size = 'md', className, id: idProp, ...rest }, ref) {
+export const Input = forwardRef(function Input({ label, hint, error, required = false, size = 'md', className, id: idProp, ...rest }, ref) {
   const auto = useId();
   const id = idProp ?? auto;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
       <input
         ref={ref}
         id={id}
+        required={required || undefined}
+        aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describe(id, hint, error)}
         className={cx(CONTROL, HEIGHT[size], className)}
@@ -50,15 +58,17 @@ export const Input = forwardRef(function Input({ label, hint, error, size = 'md'
   );
 });
 
-export const Textarea = forwardRef(function Textarea({ label, hint, error, rows = 3, className, id: idProp, ...rest }, ref) {
+export const Textarea = forwardRef(function Textarea({ label, hint, error, required = false, rows = 3, className, id: idProp, ...rest }, ref) {
   const auto = useId();
   const id = idProp ?? auto;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
       <textarea
         ref={ref}
         id={id}
         rows={rows}
+        required={required || undefined}
+        aria-required={required || undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={describe(id, hint, error)}
         className={cx(CONTROL, 'py-2', className)}
@@ -68,15 +78,17 @@ export const Textarea = forwardRef(function Textarea({ label, hint, error, rows 
   );
 });
 
-export const Select = forwardRef(function Select({ label, hint, error, size = 'md', className, id: idProp, children, ...rest }, ref) {
+export const Select = forwardRef(function Select({ label, hint, error, required = false, size = 'md', className, id: idProp, children, ...rest }, ref) {
   const auto = useId();
   const id = idProp ?? auto;
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
       <div className="relative">
         <select
           ref={ref}
           id={id}
+          required={required || undefined}
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describe(id, hint, error)}
           className={cx(CONTROL, HEIGHT[size], 'appearance-none pr-10', className)}

@@ -1,3 +1,4 @@
+import { wipeLocalState } from './wipe.js';
 import { useAuthStore } from '../stores/authStore.js';
 import i18n from '../i18n/index.js';
 import { toast } from '../components/ui/toastStore.js';
@@ -43,10 +44,18 @@ async function send(path, { method = 'GET', body, token, signal } = {}) {
 // One in-flight refresh shared by all callers, so parallel 401s trigger a single rotation
 // (refresh tokens are single-use; two simultaneous refreshes would look like token theft).
 let refreshing = null;
+// Bumped on logout: a refresh that was already in flight must not sign the user back in when it lands.
+let epoch = 0;
+export const endSessionEpoch = () => {
+  epoch += 1;
+  refreshing = null;
+};
 export function refreshSession() {
+  const started = epoch;
   refreshing ??= send('/auth/refresh', { method: 'POST' })
     .then(parse)
     .then((data) => {
+      if (started !== epoch) throw new ApiError(401, 'UNAUTHORIZED', 'Signed out');
       useAuthStore.getState().setSession(data);
       return data;
     })
@@ -81,7 +90,10 @@ export async function api(path, options = {}) {
       }
       const hadSession = useAuthStore.getState().status !== 'anonymous';
       useAuthStore.getState().clear();
-      if (hadSession) toast.error(i18n.t('app.sessionEnded'));
+      if (hadSession) {
+        wipeLocalState(); // the next person on this device must not see this user's cached data
+        toast.error(i18n.t('app.sessionEnded'));
+      }
     }
   }
   const data = await parse(res).catch((err) => {

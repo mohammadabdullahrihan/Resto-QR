@@ -2,6 +2,7 @@ import { configure, fireEvent, screen, waitFor, within } from '@testing-library/
 import i18n from '../src/i18n/index.js';
 import RefundsPage from '../src/features/admin/ops/RefundsPage.jsx';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 // Dialogs, keypads and several requests make these screens slow on a busy machine: give async waits room.
 configure({ asyncUtilTimeout: 5000 });
@@ -112,7 +113,7 @@ describe('Refund approvals (A5)', () => {
     let fail = true;
     api({ 'GET /refunds': () => (fail ? apiError(500, 'INTERNAL') : { items: [], nextCursor: null }) });
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent(t('errors.INTERNAL'));
+    expect(await findPageAlert()).toHaveTextContent(t('errors.INTERNAL'));
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: t('common.retry') }));
     expect(await screen.findByText(t('ops.refunds.empty.requested'))).toBeInTheDocument();

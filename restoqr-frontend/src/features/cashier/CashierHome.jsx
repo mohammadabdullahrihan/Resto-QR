@@ -4,7 +4,7 @@ import { Receipt, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
 import { Banner, Button, Card, EmptyState, Input, Money, SkeletonList, cx } from '../../components/ui/index.js';
-import { errorMessage } from '../../lib/errors.js';
+import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { elapsedSeconds } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
@@ -44,7 +44,7 @@ export default function CashierHome() {
       </div>
 
       {query.isError && (
-        <Banner tone="danger" className="mb-4" action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
+        <Banner tone={isNetworkError(query.error) ? 'warning' : 'danger'} className="mb-4" action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
           {errorMessage(t, query.error)}
         </Banner>
       )}

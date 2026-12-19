@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Money, Sheet, Stepper, Textarea } from '../../components/ui/index.js';
 import { LIMITS } from '../../lib/pricing.js';
-import { localName, thumbUrl } from './util.js';
+import { descriptionLang, localDescription, localName, nameLang, thumbUrl } from './util.js';
 
 /**
  * C2: the item sheet (lazy chunk: it is only needed after the first tap). Image, description, variant radios,
@@ -15,6 +15,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
   const [qty, setQty] = useState(1);
   const [note, setNote] = useState('');
   const name = localName(item, i18n.language);
+  const description = localDescription(item);
   const variant = item.variants.find((v) => v.id === variantId) ?? null;
   const unit = item.price + (variant?.priceDelta ?? 0);
   const blocked = !item.isAvailable || !canOrder;
@@ -23,7 +24,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
     <Sheet
       open
       onClose={onClose}
-      title={name}
+      title={<span lang={nameLang(item, i18n.language)}>{name}</span>}
       footer={
         <Button size="lg" className="w-full" disabled={blocked || unit < 1} onClick={() => onAdd({ menuItemId: item.id, variantId, qty, note, name: item.nameBn })}>
           {t('customer.item.add')} · <Money paisa={unit * qty} />
@@ -36,7 +37,11 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
             <img src={thumbUrl(item.image.url, 800, 600)} alt={name} width={item.image.width ?? 800} height={item.image.height ?? 600} decoding="async" className="size-full object-cover" />
           </div>
         )}
-        {item.descriptionBn && <p className="text-text-2">{item.descriptionBn}</p>}
+        {description && (
+          <p lang={descriptionLang(i18n.language)} className="break-words text-text-2">
+            {description}
+          </p>
+        )}
         {!item.isAvailable && <Banner tone="warning">{t('customer.item.soldOutNote')}</Banner>}
         {item.isAvailable && !canOrder && <Banner tone="warning">{t('customer.item.cannotOrder')}</Banner>}
 

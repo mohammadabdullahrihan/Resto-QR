@@ -1,8 +1,10 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter, Link, Navigate } from 'react-router-dom';
 import { lazy } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SearchX } from 'lucide-react';
+import { EmptyState, buttonClass } from '../components/ui/index.js';
 import { useAuthStore } from '../stores/authStore.js';
-import { HOME_BY_ROLE } from '../lib/auth.js';
+import { HOME_BY_ROLE } from '../lib/nav.js';
 import { Fallback, page } from './lazyPage.jsx';
 import { authRoutes } from '../features/auth/routes.jsx';
 import { customerRoutes } from '../features/customer/routes.jsx';
@@ -26,7 +28,20 @@ function RootRedirect() {
 
 function NotFound() {
   const { t } = useTranslation();
-  return <p className="p-8 text-center text-text-2">{t('pages.notFound')}</p>;
+  return (
+    <EmptyState
+      page
+      as="h1"
+      icon={SearchX}
+      title={t('pages.notFound')}
+      body={t('pages.notFoundBody')}
+      action={
+        <Link to="/" className={buttonClass({ variant: 'secondary' })}>
+          {t('common.home')}
+        </Link>
+      }
+    />
+  );
 }
 
 export const router = createBrowserRouter([

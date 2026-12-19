@@ -42,7 +42,18 @@ export function useStaffSocket() {
       setStatus('live');
       queryClient.invalidateQueries(); // backfill
     };
-    const onDisconnect = () => setStatus('down');
+    const onDisconnect = async (reason) => {
+      setStatus('down');
+      // The server ends every staff socket when its access token expires (~15 min). socket.io does not reconnect
+      // after a server-initiated disconnect, so refresh the token and connect again ourselves.
+      if (reason !== 'io server disconnect') return;
+      try {
+        await refreshSession();
+        socket.connect();
+      } catch (err) {
+        if (err?.code !== 'NETWORK') useAuthStore.getState().clear(); // the session is really gone
+      }
+    };
     const onError = async (err) => {
       setStatus('down');
       if (err?.message !== 'UNAUTHORIZED' || refreshedOnce) {
@@ -53,8 +64,9 @@ export function useStaffSocket() {
       try {
         await refreshSession();
         socket.connect();
-      } catch {
-        // refreshSession's failure path already signs the user out (api.js); a network failure just retries below.
+      } catch (err) {
+        // A refresh the server refused means the session is over; a network failure just retries on the next trigger.
+        if (err?.code !== 'NETWORK') useAuthStore.getState().clear();
       }
     };
     const handlers = Object.entries(INVALIDATES).map(([event, keys]) => {

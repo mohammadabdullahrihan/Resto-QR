@@ -99,7 +99,7 @@ describe('X1 open tables', () => {
     let fail = true;
     mockApi({ 'GET /sessions': () => (fail ? apiError(500, 'INTERNAL') : { items: sessions }) });
     renderScreen(<CashierHome />, { user: cashier });
-    expect(await screen.findByRole('alert')).toHaveTextContent('কিছু একটা ভুল হয়েছে');
+    expect(await screen.findByText(/কিছু একটা ভুল হয়েছে/)).toBeInTheDocument();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' }));
     expect(await screen.findByRole('link', { name: /T5/ })).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('X2 bill and payment', () => {
     expect(await screen.findByText('বিলের চেয়ে কম টাকা')).toBeInTheDocument();
     expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText('ক্যাশ নেওয়া হয়েছে'), { target: { value: '300' } });
-    expect(screen.getByRole('status')).toHaveTextContent('৳85'); // 300 - 215
+    expect(screen.getByText('ফেরত দিন').closest('p')).toHaveTextContent('৳85'); // 300 - 215
     fireEvent.click(submit);
 
     await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(1));
@@ -193,7 +193,7 @@ describe('X2 bill and payment', () => {
     await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
     fireEvent.click(screen.getByRole('button', { name: 'ঠিক টাকা' }));
     fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ইন্টারনেট সংযোগ নেই');
+    expect(await screen.findByText(/ইন্টারনেট সংযোগ নেই/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
     await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(2));
@@ -305,7 +305,7 @@ describe('X2 bill and payment', () => {
   test('a failed load shows the message with retry and a way back', async () => {
     mockApi({ 'GET /sessions/s1': apiError(404, 'NOT_FOUND'), 'POST /sessions/s1/bill': apiError(404, 'NOT_FOUND'), 'GET /restaurant': RESTAURANT });
     openSession();
-    expect(await screen.findByRole('alert')).toHaveTextContent('পাওয়া যায়নি');
+    expect(await screen.findByText(/পাওয়া যায়নি/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'টেবিলের তালিকা' })).toBeInTheDocument();
   });
@@ -327,7 +327,7 @@ describe('X2 refunds', () => {
     let refunds = [];
     const served = order('o1', 7, 'served');
     const api = mockApi({
-      'GET /sessions/s1': () => sessionBody(paid ? [order('o1', 7, 'paid')] : [served], paid ? { status: 'closed', due: [] } : {}),
+      'GET /sessions/s1': () => sessionBody(paid ? [order('o1', 7, 'paid', { paymentId: 'p1' })] : [served], paid ? { status: 'closed', due: [] } : {}),
       'POST /sessions/s1/bill': sessionBody([served]),
       'GET /restaurant': RESTAURANT,
       'POST /payments': () => {
@@ -419,6 +419,142 @@ describe('X2 refunds', () => {
     }
     expect(screen.getByRole('dialog', { name: 'রিফান্ড অনুমোদন' })).toBeInTheDocument();
     expect(api.calls('PATCH /refunds/r1/approve')).toHaveLength(0);
+  });
+});
+
+describe('X2 refunds from any device and per-order caps', () => {
+  const paid = (id, no, extra = {}) => order(id, no, 'paid', { paymentId: 'p1', ...extra });
+  // Another table order is still unpaid, so the session is still open for billing (a closed session sends the cashier home).
+  const closedBody = (orders) => sessionBody(orders, { status: 'billing', due: [] });
+  const refundRow = (id, orderId, amount, status) => ({ id, paymentId: 'p1', orderId, amount, status, reasonCode: 'wrong_item' });
+  const mockPaidSession = (refunds = [], extra = {}) =>
+    mockApi({
+      'GET /sessions/s1': closedBody([paid('o1', 7), paid('o2', 8)]),
+      'POST /sessions/s1/bill': closedBody([paid('o1', 7), paid('o2', 8)]),
+      'GET /restaurant': RESTAURANT,
+      'GET /refunds': { items: refunds, nextCursor: null },
+      'POST /refunds': (_u, _i, body) => [201, { refund: { id: 'rn', ...body, status: 'requested' } }],
+      ...extra,
+    });
+
+  test('a second device (nothing in sessionStorage) can still raise a refund: the paid order carries its paymentId', async () => {
+    sessionStorage.clear();
+    const api = mockPaidSession();
+    openSession();
+    fireEvent.click(await screen.findByRole('button', { name: 'অর্ডার #7 এর রিফান্ড চাই' }));
+    const dialog = await screen.findByRole('dialog', { name: 'রিফান্ডের অনুরোধ' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'অনুরোধ পাঠান' }));
+    await waitFor(() => expect(api.calls('POST /refunds')).toHaveLength(1));
+    expect(api.calls('POST /refunds')[0].body).toMatchObject({ paymentId: 'p1', orderId: 'o1', amount: 21500 });
+    expect(api.calls('GET /refunds')[0].query.paymentId).toBe('p1');
+  });
+
+  test('the cap is per ORDER: its total minus refunds already asked/approved on it, within what the payment has left', async () => {
+    // o1: 215 total, 150 already requested -> 65 left. o2 untouched -> 215. Payment 430, approved so far 0.
+    mockPaidSession([refundRow('r1', 'o1', 15000, 'requested'), refundRow('r0', 'o1', 500, 'denied')]);
+    openSession();
+    fireEvent.click(await screen.findByRole('button', { name: 'অর্ডার #7 এর রিফান্ড চাই' }));
+    const dialog = await screen.findByRole('dialog', { name: 'রিফান্ডের অনুরোধ' });
+    expect(within(dialog).getByLabelText('রিফান্ডের পরিমাণ (টাকা)')).toHaveValue('65.00'); // the denied one does not count
+    fireEvent.change(within(dialog).getByLabelText('রিফান্ডের পরিমাণ (টাকা)'), { target: { value: '66' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'অনুরোধ পাঠান' }));
+    expect(await within(dialog).findByText(/১ টাকা থেকে সর্বোচ্চ ৳65/)).toBeInTheDocument();
+  });
+
+  test('the payment\'s remaining amount still limits an order, and a fully refunded order cannot be asked again', async () => {
+    // Payment 430. Approved: o1 full 215 + 150 of o2 -> payment left 65, o2 left min(65, 65) = 65; o1 left 0.
+    mockPaidSession([refundRow('r1', 'o1', 21500, 'approved'), refundRow('r2', 'o2', 15000, 'approved')]);
+    openSession();
+    const askO1 = await screen.findByRole('button', { name: 'অর্ডার #7 এর রিফান্ড চাই' });
+    await waitFor(() => expect(askO1).toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'অর্ডার #8 এর রিফান্ড চাই' }));
+    const dialog = await screen.findByRole('dialog', { name: 'রিফান্ডের অনুরোধ' });
+    expect(within(dialog).getByLabelText('রিফান্ডের পরিমাণ (টাকা)')).toHaveValue('65.00');
+  });
+
+  test('with no paymentId on the order, the payment remembered on this device is the fallback', async () => {
+    sessionStorage.setItem('rq.cashier.payments', JSON.stringify({ s1: [{ id: 'p1', method: 'cash', amount: 21500, orderIds: ['o1'] }] }));
+    mockApi({
+      'GET /sessions/s1': closedBody([order('o1', 7, 'paid')]),
+      'POST /sessions/s1/bill': closedBody([order('o1', 7, 'paid')]),
+      'GET /restaurant': RESTAURANT,
+      'GET /refunds': { items: [], nextCursor: null },
+    });
+    openSession();
+    expect(await screen.findByRole('button', { name: 'অর্ডার #7 এর রিফান্ড চাই' })).toBeEnabled();
+    expect(screen.getByText('পেমেন্ট (ক্যাশ)')).toBeInTheDocument();
+  });
+});
+
+describe('X2 hit areas, states and offline', () => {
+  const served = order('o1', 7, 'served');
+  const base = (extra = {}) => ({ 'GET /sessions/s1': sessionBody([served]), 'POST /sessions/s1/bill': sessionBody([served]), 'GET /restaurant': RESTAURANT, ...extra });
+
+  test('the pay checkbox sits in a 48 px label (the whole square is the hit area)', async () => {
+    mockApi(base());
+    openSession();
+    const box = await screen.findByRole('checkbox');
+    expect(box.closest('label')).toHaveClass('size-12');
+    fireEvent.click(box.closest('label'));
+    expect(box).not.toBeChecked(); // a click on the label toggles it
+  });
+
+  test('the selected payment method has a check icon and a thick primary border, not only a tint', async () => {
+    mockApi(base());
+    openSession();
+    const cash = (await screen.findByRole('radio', { name: 'ক্যাশ' })).closest('label');
+    expect(cash).toHaveClass('border-2', 'border-primary');
+    expect(cash.querySelector('svg')).not.toBeNull();
+    const bkash = screen.getByRole('radio', { name: 'বিকাশ' }).closest('label');
+    expect(bkash).not.toHaveClass('border-primary');
+    expect(bkash.querySelector('svg')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'বিকাশ' }));
+    expect(bkash).toHaveClass('border-primary');
+    expect(bkash.querySelector('svg')).not.toBeNull();
+  });
+
+  test('the totals are a definition list (term / amount pairs)', async () => {
+    mockApi(base());
+    openSession();
+    const totals = await screen.findByRole('region', { name: 'বিলের হিসাব' });
+    const list = totals.querySelector('dl');
+    expect(list).not.toBeNull();
+    expect(list).toHaveClass('gap-2');
+    expect(list.querySelectorAll('dt')).toHaveLength(4);
+    expect(list.querySelectorAll('dd')).toHaveLength(4);
+  });
+
+  test('Print stays disabled until the restaurant (bill header) has loaded', async () => {
+    let release;
+    mockApi(base({ 'GET /restaurant': () => new Promise((resolve) => (release = () => resolve(RESTAURANT))) }));
+    openSession();
+    const print = await screen.findByRole('button', { name: 'বিল প্রিন্ট' });
+    expect(print).toBeDisabled();
+    release();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'বিল প্রিন্ট' })).toBeEnabled());
+  });
+
+  test('a restaurant that fails to load explains why printing is off and offers Retry', async () => {
+    mockApi(base({ 'GET /restaurant': apiError(500, 'INTERNAL') }));
+    openSession();
+    expect(await screen.findByText(/বিলের হেডার লোড হয়নি/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'বিল প্রিন্ট' })).toBeDisabled();
+  });
+
+  test('offline cold start: the "needs internet" banner is there even though the bill never loaded', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mockApi({ 'GET /sessions/s1': () => { throw new Error('offline'); }, 'GET /restaurant': () => { throw new Error('offline'); } });
+    openSession();
+    expect(await screen.findByText('বিলিং-এর জন্য ইন্টারনেট দরকার')).toBeInTheDocument();
+    expect(await screen.findByText(/ইন্টারনেট সংযোগ নেই/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeInTheDocument();
+  });
+
+  test('the bill list: a network failure is a warning "no internet" with Retry', async () => {
+    mockApi({ 'GET /sessions': () => { throw new Error('offline'); } });
+    renderScreen(<CashierHome />, { user: cashier });
+    expect(await screen.findByText(/ইন্টারনেট সংযোগ নেই/)).toBeInTheDocument();
+    expect(screen.queryByText('কোনো খোলা টেবিল নেই')).not.toBeInTheDocument();
   });
 });
 

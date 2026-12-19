@@ -25,6 +25,7 @@ export const useRestaurant = (id) => useQuery({ queryKey: superKeys.one(id), que
 export function useCreateRestaurant() {
   const qc = useQueryClient();
   return useMutation({
+    gcTime: 0, // the temporary password in the response must not linger in the mutation cache
     mutationFn: (body) => api('/super/restaurants', { method: 'POST', body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: superKeys.list }),
   });

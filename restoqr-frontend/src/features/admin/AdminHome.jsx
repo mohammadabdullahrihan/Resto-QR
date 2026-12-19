@@ -40,9 +40,16 @@ const countText = (count, more) => (more ? `${count}+` : String(count));
 
 /** One headline number: skeleton while loading, a dash when its query failed, optionally a link. */
 function Stat({ label, query, to, tone, children }) {
+  const { t } = useTranslation();
   let value = children;
   if (query.isPending) value = <Skeleton className="h-8 w-24" />;
-  else if (query.isError) value = <span aria-hidden="true">{'\u2014'}</span>;
+  else if (query.isError)
+    value = (
+      <>
+        <span aria-hidden="true">{'\u2014'}</span>
+        <span className="sr-only">{t('ops.dashboard.unavailable')}</span>
+      </>
+    );
   const body = (
     <>
       <p className="text-sm text-text-2">{label}</p>

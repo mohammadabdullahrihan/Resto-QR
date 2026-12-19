@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCheck, QrCode, UserRound } from 'lucide-react';
+import { CheckCheck, QrCode, Sparkles, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, cx, Money, StatusChip } from '../../components/ui/index.js';
 import { elapsedSeconds } from '../../lib/format.js';
@@ -27,6 +27,12 @@ export default function OrderCard({ order, tableLabel, now, fresh = false, showS
             <SourceIcon aria-hidden="true" className="size-4" />
             {t(`waiter.order.source.${order.source}`, { defaultValue: order.source })}
           </span>
+          {fresh && (
+            <span data-testid="fresh-chip" className="inline-flex items-center gap-1 rounded-full bg-info-bg px-2 text-caption font-medium text-info">
+              <Sparkles aria-hidden="true" className="size-4" />
+              {t('waiter.order.new')}
+            </span>
+          )}
           <span className="ml-auto flex items-center gap-2">
             {showStatus && <StatusChip status={order.status} />}
             <OrderAge seconds={seconds} plain={showStatus} />

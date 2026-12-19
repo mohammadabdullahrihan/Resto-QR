@@ -32,7 +32,8 @@
       "service": "Service charge ({{percent}}%)",
       "alreadyPaid": "Already paid",
       "payable": "To collect now",
-      "print": "Print bill"
+      "print": "Print bill",
+      "restaurantFailed": "Bill header could not load — retry before printing"
     },
     "methods": {
       "cash": "Cash",
@@ -60,6 +61,7 @@
     "refund": {
       "section": "Payments and refunds",
       "paymentTitle": "Payment ({{method}})",
+      "paymentTitleAny": "Payment",
       "refundedSoFar": "Refunded {{amount}}",
       "ask": "Request refund",
       "askFor": "Request a refund for order #{{orderNo}}",

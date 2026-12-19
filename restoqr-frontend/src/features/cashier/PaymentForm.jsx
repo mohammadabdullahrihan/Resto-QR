@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Card, Input, Money, cx } from '../../components/ui/index.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
@@ -76,11 +77,12 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
             <label
               key={m}
               className={cx(
-                'flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-md px-3 text-base font-medium focus-within:ring-2 focus-within:ring-focus',
-                method === m ? 'bg-surface text-text elevate-sm' : 'text-text-2 hover:text-text',
+                'flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border-2 px-3 text-base font-medium focus-within:ring-2 focus-within:ring-focus',
+                method === m ? 'border-primary bg-surface text-text elevate-sm' : 'border-transparent text-text-2 hover:text-text',
               )}
             >
               <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setErrors({}); setBanner(null); }} className="sr-only" />
+              {method === m && <Check aria-hidden="true" className="size-5" />}
               {t(`cashier.methods.${m}`)}
             </label>
           ))}

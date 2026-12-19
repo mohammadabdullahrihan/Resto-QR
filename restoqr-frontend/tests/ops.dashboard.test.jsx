@@ -4,6 +4,7 @@ import AdminHome from '../src/features/admin/AdminHome.jsx';
 import * as socketModule from '../src/lib/socket.js';
 import { dhakaDate } from '../src/lib/format.js';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
+import { findPageAlert } from './opsPageAlert.js';
 
 // The socket itself is faked: tests push events through it.
 vi.mock('../src/lib/socket.js', () => {
@@ -75,9 +76,12 @@ describe('Admin dashboard (A0)', () => {
     let fail = true;
     const fetch = api({ 'GET /reports/sales': () => (fail ? apiError(500, 'INTERNAL') : SALES) });
     show();
-    expect(await screen.findByRole('alert')).toHaveTextContent(t('errors.INTERNAL'));
+    expect(await findPageAlert()).toHaveTextContent(t('errors.INTERNAL'));
     expect(await screen.findByText(t('ops.dashboard.byStatus'))).toBeInTheDocument();
     expect(screen.queryByText('৳12,500')).not.toBeInTheDocument();
+    // a failed stat is a visible dash with spoken text, never an empty or silent cell
+    expect(screen.getAllByText(t('ops.dashboard.unavailable'))[0]).toHaveClass('sr-only');
+    expect(screen.getAllByText('\u2014').length).toBeGreaterThan(0);
 
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: t('common.retry') }));

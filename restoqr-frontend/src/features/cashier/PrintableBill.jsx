@@ -7,6 +7,8 @@ import { sum } from './constants.js';
  * The plain bill that `window.print()` sends to the printer (docs/02 X2). Invisible on screen; the print rules
  * at the end of index.css hide everything else while this element is on the page. Totals are the sums of the
  * orders' own server-computed amounts: nothing is recalculated here.
+ * Width: `w-full w-receipt` = at most the receipt column (22 rem). The paper size itself cannot be set per element
+ * (`@page` is global), so the printer's own page setup decides it.
  */
 export default function PrintableBill({ restaurant, tableLabel, orders, payment }) {
   const { t } = useTranslation();
@@ -14,7 +16,7 @@ export default function PrintableBill({ restaurant, tableLabel, orders, payment 
   const vat = orders[0].vatPercent;
   const service = orders[0].serviceChargePercent;
   return (
-    <div data-print-bill className="hidden w-receipt print:block">
+    <div data-print-bill className="hidden w-full w-receipt print:block">
       <h2 className="text-center text-xl font-bold">{restaurant?.name}</h2>
       <p className="text-center">
         {t('cashier.print.table', { label: tableLabel ?? '' })} · {formatDateTime(payment?.paidAt ?? new Date().toISOString())}

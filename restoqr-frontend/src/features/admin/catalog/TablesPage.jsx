@@ -62,7 +62,7 @@ export default function TablesPage() {
       key: 'actions',
       header: t('catalog.tables.actions'),
       render: (r) => (
-        <div className="flex flex-wrap gap-1 py-1">
+        <div className="flex flex-wrap gap-2 py-1">
           <Button variant="secondary" disabled={!online} aria-label={t('catalog.tables.editFor', { label: r.label })} onClick={() => setSheet({ table: r })}>
             {t('common.edit')}
           </Button>

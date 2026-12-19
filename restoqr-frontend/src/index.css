@@ -238,6 +238,10 @@
 @utility w-customer { max-width: 30rem; }
 @utility w-form { max-width: 45rem; }
 
+/* Staff density (03 §7, touch targets): StaffLayout sets data-density="staff" on its root (and on <body> while mounted,
+   so portalled dialogs and sheets match too). `staff:h-12` etc. then lift the kit's 44 px controls to 48 px. */
+@custom-variant staff (&:where([data-density='staff'], [data-density='staff'] *));
+
 /* ---- 5. Base ------------------------------------------------------------------------------- */
 @layer base {
   *,
@@ -250,6 +254,12 @@
   body,
   #root {
     min-height: 100%;
+  }
+
+  /* Keyboard focus and anchor jumps land clear of the sticky header (top) and bottom action bars (bottom). */
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 10rem;
   }
 
   body {
@@ -286,39 +296,111 @@
 }
 
 /* Motion is opt-in: nothing animates for people who asked for less (03 §5). */
+/* The highlight starts at a tint and settles on the element's own background (no end state is forced). */
+@keyframes rq-highlight {
+  from { background-color: var(--warning-bg); }
+}
+@keyframes rq-shimmer {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@keyframes rq-pulse-border {
+  50% { border-color: transparent; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes rq-highlight {
-    from { background-color: var(--warning-bg); }
-    to { background-color: transparent; }
-  }
-  @keyframes rq-shimmer {
-    from { opacity: 0.55; }
-    to { opacity: 1; }
-  }
-  @keyframes rq-pulse-border {
-    50% { border-color: transparent; }
-  }
   .animate-new-order { animation: rq-highlight 1.2s var(--ease-standard) 1; }
   .animate-shimmer { animation: rq-shimmer 1s ease-in-out infinite alternate; }
-  .animate-late { animation: rq-pulse-border 1.2s ease-in-out infinite; }
+  /* Icon and text already carry the late state, so the pulse stops after a few beats. */
+  .animate-late { animation: rq-pulse-border 1.2s ease-in-out 5; }
+}
+/* Reduced motion: a colour cue only (no movement, no fade), held for a moment, then gone. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-new-order { animation: rq-highlight 1.5s step-end 1; }
+}
+
+/* Print: whatever the on-screen theme (dark, kitchen board), paper gets black on white so recovery codes,
+   bills and QR sheets stay legible. Placed after the dark block so it wins at equal specificity. */
+@media print {
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #ffffff;
+    --border: #000000;
+    --border-strong: #000000;
+    --text: #000000;
+    --text-2: #000000;
+    --text-3: #000000;
+    --primary: #000000;
+    --primary-hover: #000000;
+    --primary-text: #ffffff;
+    --focus: #000000;
+    --success: #000000;
+    --success-bg: #ffffff;
+    --warning: #000000;
+    --warning-bg: #ffffff;
+    --danger: #000000;
+    --danger-bg: #ffffff;
+    --danger-contrast: #ffffff;
+    --info: #000000;
+    --info-bg: #ffffff;
+    --overlay: transparent;
+    --elevation-sm: none;
+    --elevation-md: none;
+    --status-placed-fg: #000000;
+    --status-placed-bg: #ffffff;
+    --status-confirmed-fg: #000000;
+    --status-confirmed-bg: #ffffff;
+    --status-preparing-fg: #000000;
+    --status-preparing-bg: #ffffff;
+    --status-ready-fg: #000000;
+    --status-ready-bg: #ffffff;
+    --status-served-fg: #000000;
+    --status-served-bg: #ffffff;
+    --status-paid-fg: #000000;
+    --status-paid-bg: #ffffff;
+    --status-rejected-fg: #000000;
+    --status-rejected-bg: #ffffff;
+    --status-cancelled-fg: #000000;
+    --status-cancelled-bg: #ffffff;
+    --kds-board: #ffffff;
+    --kds-ticket: #ffffff;
+    --kds-note-bg: #ffffff;
+    --kds-note-fg: #000000;
+    --timer-ok: #000000;
+    --timer-warn: #000000;
+    --timer-late: #000000;
+    --on-board: #000000;
+  }
 }
 
 /* --- area utilities --- */
 
-/* admin catalog (A4 QR print sheet): a card is 90 mm tall so three rows fit one A4 page; the QR is 44 mm. */
+/* admin catalog (A4 QR print sheet): @page A4 with 8 mm margins (194 x 281 mm usable); a card is 88 mm tall so three rows fit one page; the QR is 44 mm. */
 @utility qr-box { width: 44mm; height: 44mm; }
 @utility qr-card {
-  @media print { height: 90mm; }
+  @media print { height: 88mm; }
+}
+@media print {
+  @page { size: A4; margin: 8mm; }
 }
 /* When the QR sheet is on screen, printing drops the app chrome (staff header, admin nav) and forces black on white. */
 @media print {
   body:has(.qr-sheet) header,
-  body:has(.qr-sheet) nav { display: none; }
+  body:has(.qr-sheet) nav,
+  body:has(.qr-sheet) .z-toast { display: none; }
+  body:has(.qr-sheet) main { padding: 0; }
   .qr-sheet, .qr-sheet * { color: black !important; border-color: black !important; box-shadow: none !important; background: transparent !important; }
 }
 
-/* customer menu: scrolling to a category lands below the sticky header (48 px) and category chips (48 px). */
-@utility scroll-mt-chips { scroll-margin-top: 6rem; }
+/* customer menu: the header may wrap (long names, 200% zoom), so CustomerLayout publishes its real height as --customer-header-h
+   on the page wrapper; the sticky chip row sits under it and a jump lands below both (chips row = 3rem).
+   scroll-mb-strip keeps a focused row clear of the sticky bottom strip (call button + cart bar, up to ~9rem tall). */
+@utility top-customer-header { top: var(--customer-header-h, 3rem); }
+@utility scroll-mt-chips { scroll-margin-top: calc(var(--customer-header-h, 3rem) + 3rem); }
+@utility scroll-mb-strip { scroll-margin-bottom: 10rem; }
+@utility pb-strip { padding-bottom: 8rem; }
 
 /* cashier (X2 printable bill): receipt-width column; printing shows only the bill (staff header, nav, toasts and the rest of the screen drop out). */
 @utility w-receipt { max-width: 22rem; }
@@ -328,4 +410,12 @@
   body:has([data-print-bill]) .z-toast { display: none; }
   section:has(> [data-print-bill]) > :not([data-print-bill]) { display: none; }
   [data-print-bill] { color: black; background: white; }
+}
+
+/* auth (2FA recovery codes): printing keeps only the code list, black on white, so the paper copy is legible whatever the theme. */
+@media print {
+  body:has([data-print-codes]) header,
+  body:has([data-print-codes]) nav,
+  body:has([data-print-codes]) .z-toast { display: none; }
+  [data-print-codes], [data-print-codes] * { color: black; background: white; border-color: black; }
 }

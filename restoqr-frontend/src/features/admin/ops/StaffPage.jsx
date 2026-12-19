@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, UserPlus, Users } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
@@ -57,6 +57,12 @@ function PinField({ role, value, onChange, error, optional = false }) {
 function SecretSheet({ secret, onDone }) {
   const { t } = useTranslation();
   const [nudge, setNudge] = useState(false);
+  const doneRef = useRef(null);
+
+  // Closing (X, Esc, scrim) does not discard the secret: tell the owner to copy it first and put focus on 'Done'.
+  useEffect(() => {
+    if (nudge) doneRef.current?.focus();
+  }, [nudge]);
 
   async function copy() {
     try {
@@ -79,13 +85,18 @@ function SecretSheet({ secret, onDone }) {
             <Copy aria-hidden="true" className="size-5" />
             {t('ops.staff.copy')}
           </Button>
-          <Button data-autofocus onClick={onDone}>
+          <Button ref={doneRef} data-autofocus onClick={onDone}>
             {t('ops.staff.secret.done')}
           </Button>
         </>
       }
     >
       <Banner tone={nudge ? 'danger' : 'warning'}>{t('ops.staff.secret.once')}</Banner>
+      {nudge && (
+        <p role="alert" className="mt-3 text-base font-medium text-danger">
+          {t('ops.staff.secret.copyFirst')}
+        </p>
+      )}
       <dl className="mt-4 space-y-3">
         <div>
           <dt className="text-sm text-text-2">{t('ops.staff.col.name')}</dt>
@@ -330,7 +341,7 @@ export default function StaffPage() {
       key: 'actions',
       header: t('ops.staff.col.actions'),
       render: (u) => (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-2">
           {usesPin(u.role) && u.isActive && (
             <Button variant="ghost" disabled={!online} onClick={() => setResetting(u)}>
               {PIN_ROLES.includes(u.role) ? t('ops.staff.resetPin') : t('ops.staff.setApprovalPin')}

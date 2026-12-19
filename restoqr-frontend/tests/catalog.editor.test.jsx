@@ -182,8 +182,8 @@ describe('A2 image upload', () => {
     open();
     await screen.findByLabelText(/নাম \(বাংলা\)/);
     pick(photo());
-    expect(await screen.findByRole('status')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'মেনু সেভ করুন' })).toBeDisabled();
+    // (the toast viewport keeps an empty status region mounted, so wait on the Save button itself)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'মেনু সেভ করুন' })).toBeDisabled());
     await waitFor(() => expect(screen.getByRole('button', { name: 'মেনু সেভ করুন' })).not.toBeDisabled());
   });
 

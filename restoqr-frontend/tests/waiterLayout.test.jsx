@@ -109,6 +109,41 @@ describe('waiter shell', () => {
     expect(oscillators).toHaveBeenCalled();
   });
 
+  test('the Inbox link carries a live count of orders waiting for a waiter, and a hidden status line announces it', async () => {
+    const placed = (id) => ({ id, orderNo: 1, tableId: 't1', status: 'placed', source: 'qr', items: [], total: 0, placedAt: new Date().toISOString() });
+    mockApi({ ...base, 'GET /orders': { items: [placed('a'), placed('b'), placed('c')] } });
+    mount();
+    const badge = await screen.findByTestId('inbox-badge');
+    expect(badge).toHaveTextContent('3');
+    expect(badge.closest('a')).toHaveAttribute('href', '/staff/waiter');
+    const status = screen.getAllByRole('status').find((el) => el.className.includes('sr-only'));
+    expect(status).toHaveTextContent('3টি নতুন অর্ডার');
+  });
+
+  test('no badge and an empty status line when nothing is waiting', async () => {
+    mockApi(base);
+    mount();
+    await screen.findByRole('navigation', { name: 'ওয়েটার মেনু' });
+    expect(screen.queryByTestId('inbox-badge')).not.toBeInTheDocument();
+  });
+
+  test('a new-order toast stays until it is dismissed (no 4 s auto-dismiss)', async () => {
+    mockApi(base);
+    mount();
+    await screen.findByRole('navigation', { name: 'ওয়েটার মেনু' });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      act(() => socket.current.trigger('order:new', { id: 'n1', tableLabel: '5' }));
+      expect(screen.getByText('নতুন অর্ডার — টেবিল 5')).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(10 * 60_000));
+      expect(screen.getByText('নতুন অর্ডার — টেবিল 5')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'সরিয়ে দিন' }));
+      expect(screen.queryByText('নতুন অর্ডার — টেবিল 5')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('a call toast appears for waiter and bill calls', async () => {
     mockApi(base);
     mount();

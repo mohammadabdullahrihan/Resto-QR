@@ -7,20 +7,61 @@ import { cx } from './cx.js';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+const visible = (el) => {
+  if (el.closest('[hidden],[inert]')) return false;
+  const style = getComputedStyle(el);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+};
+
+/** Keep Tab inside `node`; if focus has drifted out (its element was removed, focus fell to <body>) pull it back in. */
+function trapTab(e, node) {
+  const items = [...node.querySelectorAll(FOCUSABLE)].filter(visible);
+  if (!items.length) {
+    e.preventDefault();
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!node.contains(active)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  } else if (e.shiftKey && (active === first || active === node)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 /**
  * Bottom sheet (phones) / centred dialog (variant="dialog"), 03 §7.7: scrim, role=dialog +
  * aria-modal + aria-labelledby, focus moves in and is trapped, Esc and the scrim ask to close,
- * focus returns to what opened it. With `dirty`, closing first asks "leave without saving?".
+ * focus returns to what opened it. With `dirty`, closing first asks "leave without saving?"; while that
+ * prompt is open it owns focus (starts on Stay), Tab, and Esc (which only dismisses the prompt).
  */
 export default function Sheet({ open, onClose, title, children, footer, variant = 'sheet', dirty = false, className }) {
   const { t } = useTranslation();
   const titleId = useId();
+  const promptId = useId();
   const panel = useRef(null);
+  const prompt = useRef(null);
+  const stay = useRef(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
 
   const requestClose = () => (dirty ? setConfirmLeave(true) : onClose());
-  // The key handler lives in an effect, so it reads the latest props through an Effect Event.
-  const onEscape = useEffectEvent(() => requestClose());
+  // The key handler lives in an effect, so it reads the latest props and state through an Effect Event.
+  const onKeyEvent = useEffectEvent((e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      if (confirmLeave) setConfirmLeave(false);
+      else requestClose();
+      return;
+    }
+    const node = confirmLeave ? prompt.current : panel.current;
+    if (e.key === 'Tab' && node) trapTab(e, node);
+  });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -30,28 +71,7 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
     const node = panel.current;
     (node?.querySelector('[data-autofocus]') ?? node?.querySelector(FOCUSABLE) ?? node)?.focus();
 
-    function onKey(e) {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onEscape();
-        return;
-      }
-      if (e.key !== 'Tab' || !node) return;
-      const items = [...node.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
-      if (!items.length) {
-        e.preventDefault();
-        return;
-      }
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === node)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
+    const onKey = (e) => onKeyEvent(e);
     document.addEventListener('keydown', onKey, true);
     return () => {
       document.removeEventListener('keydown', onKey, true);
@@ -60,6 +80,17 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
       setConfirmLeave(false);
     };
   }, [open]);
+
+  // The "leave without saving?" prompt takes focus on Stay; closing it hands focus back to where it was.
+  useEffect(() => {
+    if (!confirmLeave) return undefined;
+    const before = document.activeElement;
+    const dialog = panel.current;
+    stay.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement && dialog?.contains(before)) before.focus();
+    };
+  }, [confirmLeave]);
 
   if (!open) return null;
 
@@ -81,7 +112,7 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
           )}
         >
           {isSheet && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
-          <div className="flex items-start gap-2 px-4 pt-4">
+          <div inert={confirmLeave || undefined} className="flex items-start gap-2 px-4 pt-4">
             <h2 id={titleId} className="flex-1 text-xl font-bold">
               {title}
             </h2>
@@ -89,16 +120,31 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
               <X aria-hidden="true" className="size-5" />
             </Button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>
-          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>}
+          <div inert={confirmLeave || undefined} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+            {children}
+          </div>
+          {footer && (
+            <div inert={confirmLeave || undefined} className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
+              {footer}
+            </div>
+          )}
 
           {confirmLeave && (
-            <div role="alertdialog" aria-modal="true" aria-label={t('common.unsavedTitle')} className="absolute inset-0 z-modal flex items-center justify-center rounded-xl bg-overlay p-4">
+            <div
+              ref={prompt}
+              role="alertdialog"
+              aria-modal="true"
+              aria-label={t('common.unsavedTitle')}
+              aria-describedby={promptId}
+              className="absolute inset-0 z-modal flex items-center justify-center rounded-xl bg-overlay p-4"
+            >
               <div className="w-full rounded-lg bg-surface p-4 elevate-md">
                 <p className="text-lg font-medium">{t('common.unsavedTitle')}</p>
-                <p className="mt-1 text-text-2">{t('common.unsavedBody')}</p>
+                <p id={promptId} className="mt-1 text-text-2">
+                  {t('common.unsavedBody')}
+                </p>
                 <div className="mt-4 flex justify-end gap-2">
-                  <Button variant="secondary" data-autofocus onClick={() => setConfirmLeave(false)}>
+                  <Button ref={stay} variant="secondary" onClick={() => setConfirmLeave(false)}>
                     {t('common.stay')}
                   </Button>
                   <Button variant="danger" onClick={onClose}>

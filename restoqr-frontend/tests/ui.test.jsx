@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '../src/i18n/index.js';
-import { Banner, Button, ConfirmDialog, DataTable, EmptyState, Input, Money, Select, Sheet, Stepper, StatusChip, Tabs, Textarea, ToastViewport, toast, useToastStore } from '../src/components/ui/index.js';
+import { Banner, Button, ConfirmDialog, DataTable, EmptyState, Input, Money, Select, Sheet, Stepper, StatusChip, Switch, Tabs, Textarea, ToastViewport, toast, useToastStore } from '../src/components/ui/index.js';
 
 describe('Button', () => {
   test('runs onClick, and stays inert while loading with the label kept and aria-busy set', () => {
@@ -61,6 +61,13 @@ describe('Input / Textarea / Select', () => {
     expect(screen.getByLabelText('Note')).toBeInTheDocument();
     expect(screen.getByLabelText('Role')).toHaveValue('b');
   });
+
+  test('required shows a decorative asterisk beside the label and sets aria-required', () => {
+    render(<Input label="Name" required />);
+    const input = screen.getByLabelText('Name'); // the accessible name stays the plain label
+    expect(input).toHaveAttribute('aria-required', 'true');
+    expect(screen.getByText('*', { exact: false })).toHaveAttribute('aria-hidden', 'true');
+  });
 });
 
 describe('StatusChip', () => {
@@ -91,6 +98,15 @@ describe('Tabs', () => {
     fireEvent.keyDown(tab('A'), { key: 'ArrowLeft' });
     expect(tab('C')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('3')).toBeInTheDocument();
+  });
+
+  test('only the selected tab points at its panel (panels are mounted lazily); size lg is 48 px', () => {
+    const { rerender } = render(<Harness />);
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveAttribute('aria-controls', 'panel-a');
+    expect(screen.getByRole('tab', { name: /^B/ })).not.toHaveAttribute('aria-controls');
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveClass('min-h-11');
+    rerender(<Tabs label="x" size="lg" value="a" onChange={() => {}} tabs={[{ id: 'a', label: 'A' }]} />);
+    expect(screen.getByRole('tab', { name: 'A' })).toHaveClass('min-h-12');
   });
 });
 
@@ -163,6 +179,40 @@ describe('Sheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  test('Tab pulls focus back in when it has drifted out of the dialog (the focused element was removed)', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByText('open'));
+    const dialog = screen.getByRole('dialog');
+    const field = within(dialog).getByRole('textbox');
+    field.focus();
+    field.blur(); // focus falls to <body>, as when the focused element is removed
+    expect(document.body).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(dialog).toContainElement(document.activeElement);
+    document.activeElement.blur();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(dialog).toContainElement(document.activeElement);
+    expect(document.activeElement).toHaveTextContent('Save');
+  });
+
+  test('the leave-without-saving prompt takes focus on Stay, traps Tab, and Esc closes only the prompt', () => {
+    render(<Harness dirty />);
+    fireEvent.click(screen.getByText('open'));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    const prompt = screen.getByRole('alertdialog');
+    const stay = within(prompt).getByRole('button', { name: /থাকুন|Stay/ });
+    const leave = within(prompt).getByRole('button', { name: /বের হয়ে যান|Leave/ });
+    expect(stay).toHaveFocus();
+    leave.focus();
+    fireEvent.keyDown(document, { key: 'Tab' }); // last -> wraps to first, inside the prompt
+    expect(stay).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(leave).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Edit item' })).toBeInTheDocument();
+  });
+
   test('ConfirmDialog calls the right handler', () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
@@ -181,7 +231,7 @@ describe('Toast', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  test('success is a status, error is an alert; auto-dismiss times are 4 s / 6 s / 5 s with an action', () => {
+  test('success is a status, error is an alert; auto-dismiss times are 4 s / 6 s / 8 s with an action', () => {
     render(<ToastViewport />);
     act(() => {
       toast.success('saved');
@@ -193,10 +243,51 @@ describe('Toast', () => {
     act(() => vi.advanceTimersByTime(4100));
     expect(screen.queryByText('saved')).not.toBeInTheDocument();
     expect(screen.getByText('failed')).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(1000)); // 5.1 s: the undo toast is gone
-    expect(screen.queryByText('removed')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1000)); // 5.1 s: the undo toast is still there (it needs time to be used)
+    expect(screen.getByText('removed')).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(1000)); // 6.1 s: the error is gone
     expect(screen.queryByText('failed')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(2000)); // 8.1 s: the undo toast is gone
+    expect(screen.queryByText('removed')).not.toBeInTheDocument();
+  });
+
+  test('both live regions are mounted before any toast, so the first message is announced', () => {
+    render(<ToastViewport />);
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+    act(() => {
+      toast.error('failed');
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('failed');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('the timer pauses while the pointer is over a toast or focus is inside it, and resumes afterwards', () => {
+    render(<ToastViewport />);
+    act(() => {
+      toast.success('saved');
+    });
+    const item = screen.getByText('saved').parentElement;
+    act(() => vi.advanceTimersByTime(3000));
+    fireEvent.pointerEnter(item);
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByText('saved')).toBeInTheDocument();
+    fireEvent.pointerLeave(item);
+    act(() => vi.advanceTimersByTime(900));
+    expect(screen.getByText('saved')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.queryByText('saved')).not.toBeInTheDocument();
+
+    act(() => {
+      toast.info('focus me');
+    });
+    const dismiss = screen.getByRole('button', { name: /সরিয়ে দিন|Dismiss/ });
+    act(() => dismiss.focus());
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByText('focus me')).toBeInTheDocument();
+    act(() => dismiss.blur());
+    act(() => vi.advanceTimersByTime(4100));
+    expect(screen.queryByText('focus me')).not.toBeInTheDocument();
   });
 
   test('shows at most three and the action runs then dismisses', () => {
@@ -235,7 +326,7 @@ describe('Banner / EmptyState / Money', () => {
         <Money paisa={1250000} />
       </>,
     );
-    expect(screen.getByText('Nothing here')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Nothing here' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
     expect(screen.getByText('৳120')).toBeInTheDocument();
     expect(screen.getByText('৳12,500')).toBeInTheDocument();
@@ -263,9 +354,35 @@ describe('DataTable', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     rerender(<DataTable columns={columns} rows={[]} empty={<p>no rows</p>} />);
     expect(screen.getByText('no rows')).toBeInTheDocument();
-    const onRowClick = vi.fn();
-    rerender(<DataTable columns={columns} rows={rows} onRowClick={onRowClick} />);
-    fireEvent.click(screen.getByText('Dal'));
-    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
+    rerender(<DataTable columns={columns} rows={[]} />); // the default empty state is visible text, never nothing
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/[\u0980-\u09FF]|Nothing found/);
+  });
+
+  test('has no sticky header (the scrolling wrapper would defeat it) and rows are not click targets', () => {
+    render(<DataTable columns={columns} rows={rows} />);
+    expect(screen.getByRole('columnheader', { name: 'Total' })).not.toHaveClass('sticky');
+    expect(screen.getByText('Dal').closest('tr')).not.toHaveAttribute('tabindex');
+  });
+});
+
+describe('Switch', () => {
+  test('is a switch whose accessible name includes the on/off word, and toggles', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Switch label="Open for orders" onLabel="On" offLabel="Off" checked={false} onChange={onChange} />);
+    const sw = screen.getByRole('switch', { name: 'Open for orders Off' });
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(sw);
+    expect(onChange).toHaveBeenCalledWith(true);
+    rerender(<Switch label="Open for orders" onLabel="On" offLabel="Off" checked onChange={onChange} />);
+    expect(screen.getByRole('switch', { name: 'Open for orders On' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('busy ignores clicks; hint describes it; hideLabel keeps the label for screen readers only', () => {
+    const onChange = vi.fn();
+    render(<Switch label="Soup" hideLabel hint="Shown on the menu" onLabel="On" offLabel="Off" checked busy onChange={onChange} />);
+    const sw = screen.getByRole('switch', { name: 'Soup On' });
+    expect(sw).toHaveAccessibleDescription('Shown on the menu');
+    fireEvent.click(sw);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
