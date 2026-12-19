@@ -83,7 +83,7 @@ RestoQR/
 │  │  │                 sessions · payments · refunds · reports · uploads · audit · calls
 │  │  ├─ middleware/    auth.js ✔ (authenticate, requireRole) · tableAuth.js · validate.js ✔ · sanitize.js ✔
 │  │  │                 rateLimit.js ✔ · errorHandler.js ✔
-│  │  ├─ sockets/       index.js ✔ (+ events.js constants)
+│  │  ├─ sockets/       index.js ✔ · events.js ✔ (constants) · emit.js ✔
 │  │  ├─ jobs/          sessionIdle.js · orphanImages.js (node-cron-free: plain setInterval in server.js)
 │  │  ├─ scripts/       seed.js ✔
 │  │  ├─ utils/         errors.js ✔ · logger.js ✔ · tenantContext.js ✔ · money.js ✔ · pricing.js ✔ · time.js ✔
@@ -177,7 +177,7 @@ RestoQR/
 
 ## 6. Realtime protocol
 
-- Auth: `io(url,{auth: cb => cb({token})})` — staff: access JWT; customer: table JWT (`typ:'table'`). Middleware verifies and attaches `socket.data.user` / `socket.data.table`.
+- Auth: `io(url,{auth: cb => cb({token})})` — staff: access JWT; customer: table JWT (`typ:'table'`). Middleware verifies the token and re-checks the account in the database (inactive user, changed role, suspended restaurant, rotated QR or inactive table are all refused; limited sessions cannot connect), then sets `socket.data.who`. Revocation (suspend restaurant, deactivate user, reset PIN, change role, rotate QR, deactivate table) also disconnects the live sockets (`sockets/emit.js` `drop*`). Event/room names live only in `sockets/events.js`; emits go through `emitSafe` after commit and never fail the request.
 - Rooms (server-assigned only — clients never choose rooms): `r:{restaurantId}:waiters`, `r:{restaurantId}:kitchen`, `r:{restaurantId}:table:{tableId}`, `r:{restaurantId}:all` (restaurant-wide events: `menu:updated`, `settings:updated`; every staff role joins it).
 - Events (server → client). Payloads are **minimal DTOs**, never full documents with internal fields:
   | Event | Room(s) | Payload |

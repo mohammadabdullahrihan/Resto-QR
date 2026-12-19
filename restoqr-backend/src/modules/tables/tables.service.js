@@ -2,6 +2,7 @@ import { TableSession } from '../../models/TableSession.js';
 import { Table, newQrToken } from '../../models/Table.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { conflict, notFound } from '../../utils/errors.js';
+import { dropTable } from '../../sockets/emit.js';
 
 const dupLabel = () => conflict('A table with this label already exists', 'DUPLICATE');
 const isDuplicateKey = (e) => e?.code === 11000;
@@ -40,6 +41,7 @@ export async function updateTable(req, id, input) {
     if (isDuplicateKey(e)) throw dupLabel();
     throw e;
   }
+  if (!t.isActive) dropTable(req.user.restaurantId, t._id);
   await record(req, 'table.update', t, before, snap(t));
   return t;
 }
@@ -51,6 +53,7 @@ export async function rotateQr(req, id) {
   t.qrToken = newQrToken();
   t.qrRotatedAt = new Date();
   await t.save();
+  dropTable(req.user.restaurantId, t._id); // customers of the old QR are disconnected
   await record(req, 'table.qr_rotate', t);
   return t;
 }
@@ -68,6 +71,7 @@ export async function deleteTable(req, id) {
   } else {
     await t.deleteOne();
   }
+  dropTable(req.user.restaurantId, t._id);
   await record(req, 'table.update', t, before, { ...snap(t), deleted: !kept });
   return { kept };
 }

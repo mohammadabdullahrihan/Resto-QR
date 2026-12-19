@@ -9,6 +9,7 @@ import { hashSecret } from '../auth/auth.service.js';
 import { runUnscoped, runWithTenant } from '../../utils/tenantContext.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { invalidateRestaurant } from '../../utils/accountGuard.js';
+import { dropRestaurant } from '../../sockets/emit.js';
 
 const duplicate = (path, message) => conflict(message, 'DUPLICATE');
 
@@ -109,5 +110,6 @@ export async function setSuspended(actor, id, suspended, ip) {
     await RefreshToken.updateMany({ userId: { $in: staff.map((u) => u._id) }, revokedAt: null }, { revokedAt: new Date() });
   }
   invalidateRestaurant(restaurant._id);
+  if (suspended) dropRestaurant(restaurant._id); // live screens stop receiving events at once
   return restaurant;
 }

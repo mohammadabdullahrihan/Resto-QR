@@ -1,19 +1,12 @@
 import { Call } from '../../models/Call.js';
 import { Table } from '../../models/Table.js';
-import { emitToRoom } from '../../sockets/index.js';
+import { emitSafe } from '../../sockets/emit.js';
+import { EVENTS, ROOMS } from '../../sockets/events.js';
 import { getTenantId } from '../../utils/tenantContext.js';
 import { AppError, notFound } from '../../utils/errors.js';
-import { logger } from '../../utils/logger.js';
 
 export const COOLDOWN_MS = 60_000;
 
-const safeEmit = (...args) => {
-  try {
-    emitToRoom(...args);
-  } catch (err) {
-    logger.warn({ err: err.message }, 'socket emit failed');
-  }
-};
 
 /**
  * A customer calls the waiter or asks for the bill. One call per (table, type) per minute: the
@@ -30,7 +23,7 @@ export async function placeCall(tableId, type) {
   }
 
   const call = await Call.create({ tableId: table._id, type });
-  safeEmit(getTenantId(), 'waiters', 'call:new', { id: String(call._id), tableId: String(table._id), tableLabel: table.label, type, at: call.createdAt });
+  emitSafe(getTenantId(), ROOMS.WAITERS, EVENTS.CALL_NEW, { id: String(call._id), tableId: String(table._id), tableLabel: table.label, type, at: call.createdAt });
   return { call, table };
 }
 
@@ -45,7 +38,7 @@ export async function listCalls({ status = 'open', limit }) {
 /** Mark a call handled. Idempotent: if two waiters tap at once the first one stays the handler. */
 export async function handleCall(req, id) {
   const won = await Call.findOneAndUpdate({ _id: id, status: 'open' }, { $set: { status: 'handled', handledBy: req.user.id, handledAt: new Date() } }, { returnDocument: 'after' });
-  if (won) safeEmit(req.user.restaurantId, 'waiters', 'call:handled', { id: String(won._id) });
+  if (won) emitSafe(req.user.restaurantId, ROOMS.WAITERS, EVENTS.CALL_HANDLED, { id: String(won._id) });
   const call = won ?? (await Call.findById(id));
   if (!call) throw notFound();
   const table = await Table.findById(call.tableId).select('label');

@@ -7,6 +7,7 @@ import { hashSecret } from '../auth/auth.service.js';
 import { generateTemporaryPassword } from '../super/super.service.js';
 import { revokeAllForUser } from '../auth/tokens.js';
 import { invalidateUser } from '../../utils/accountGuard.js';
+import { dropUser } from '../../sockets/emit.js';
 import { badRequest, conflict, notFound } from '../../utils/errors.js';
 
 // Staff sign in either with email + password (owner/manager/cashier) or a PIN (waiter/kitchen).
@@ -106,6 +107,7 @@ export async function updateUser(req, id, input) {
   if (user.role !== before.role) {
     await revokeAllForUser(user._id); // new role => sign in again
     invalidateUser(user._id);
+    dropUser(user._id);
   }
   await record(req, 'user.update', user, before, { name: user.name, email: user.email ?? null, role: user.role });
   return getUser(user._id);
@@ -123,6 +125,7 @@ export async function resetPin(req, id, pinValue) {
   await user.save();
   await revokeAllForUser(user._id);
   invalidateUser(user._id);
+  dropUser(user._id);
   await record(req, 'user.pin_reset', user);
   return getUser(user._id);
 }
@@ -139,6 +142,7 @@ export async function setActive(req, id, active) {
     if (!active) await revokeAllForUser(user._id);
   });
   invalidateUser(user._id);
+  if (!active) dropUser(user._id);
   await record(req, active ? 'user.update' : 'user.deactivate', user, { isActive: !active }, { isActive: active });
   return getUser(user._id);
 }

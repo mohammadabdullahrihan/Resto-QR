@@ -1,42 +1,71 @@
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
-import { verifyAccessToken } from '../modules/auth/tokens.js';
+import { verifyAccessToken, verifyTableToken } from '../modules/auth/tokens.js';
+import { checkAccount } from '../utils/accountGuard.js';
+import { loadTableSession } from '../middleware/tableAuth.js';
+import { ROOMS } from './events.js';
 import { logger } from '../utils/logger.js';
 
 // Role -> rooms a staff socket may join. Rooms are namespaced by restaurantId so one
-// restaurant can never receive another's events.
-// Every staff member also joins `all`, for restaurant-wide events such as settings:updated.
+// restaurant can never receive another's events. Every staff member also joins `all`, for
+// restaurant-wide events such as settings:updated. Customers join ONLY their own table's room.
 const ROLE_ROOMS = {
-  waiter: ['waiters'],
-  kitchen: ['kitchen'],
-  cashier: ['waiters'],
-  manager: ['waiters', 'kitchen'],
-  owner: ['waiters', 'kitchen'],
+  waiter: [ROOMS.WAITERS],
+  kitchen: [ROOMS.KITCHEN],
+  cashier: [ROOMS.WAITERS],
+  manager: [ROOMS.WAITERS, ROOMS.KITCHEN],
+  owner: [ROOMS.WAITERS, ROOMS.KITCHEN],
 };
 
-export const roomsForRole = (role) => (role in ROLE_ROOMS ? [...ROLE_ROOMS[role], 'all'] : []);
+export const roomsForRole = (role) => (role in ROLE_ROOMS ? [...ROLE_ROOMS[role], ROOMS.ALL] : []);
+
+const roomName = (restaurantId, room) => `r:${restaurantId}:${room}`;
 
 let io;
+
+/** Staff: a normal (non-limited) access token of an active user of an active restaurant. */
+async function authStaff(token) {
+  const p = verifyAccessToken(token);
+  if (!p.restaurantId) throw new Error('NO_TENANT');
+  if (p.lim) throw new Error('UNAUTHORIZED'); // limited session (temporary password / 2FA not done)
+  if ((await checkAccount(p.sub, p.restaurantId, p.role)) !== 'ok') throw new Error('UNAUTHORIZED');
+  return { kind: 'staff', userId: String(p.sub), role: p.role, restaurantId: String(p.restaurantId) };
+}
+
+/** Customer: a table-session token whose table is still active and whose QR was not rotated. */
+async function authTable(token) {
+  const p = verifyTableToken(token);
+  if (!(await loadTableSession(p))) throw new Error('UNAUTHORIZED');
+  return { kind: 'table', tableId: String(p.tableId), restaurantId: String(p.restaurantId) };
+}
 
 export function initSockets(httpServer) {
   io = new Server(httpServer, { cors: { origin: env.CLIENT_ORIGINS, credentials: true } });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
+    const token = socket.handshake.auth?.token ?? '';
     try {
-      const payload = verifyAccessToken(socket.handshake.auth?.token ?? '');
-      if (!payload.restaurantId) return next(new Error('NO_TENANT'));
-      socket.data.user = { id: payload.sub, role: payload.role, restaurantId: payload.restaurantId };
+      let who;
+      try {
+        who = await authStaff(token);
+      } catch (staffErr) {
+        if (staffErr.message === 'NO_TENANT') throw staffErr;
+        who = await authTable(token); // not a (valid) staff token: maybe a customer's table token
+      }
+      socket.data.who = who;
       return next();
-    } catch {
-      return next(new Error('UNAUTHORIZED'));
+    } catch (err) {
+      return next(new Error(err.message === 'NO_TENANT' ? 'NO_TENANT' : 'UNAUTHORIZED'));
     }
-    // TODO(week 4): customer table-session tokens -> r:{restaurantId}:table:{tableId}
   });
 
   io.on('connection', (socket) => {
-    const { restaurantId, role } = socket.data.user;
-    for (const room of roomsForRole(role)) socket.join(`r:${restaurantId}:${room}`);
-    logger.debug({ role, restaurantId }, 'socket connected');
+    const who = socket.data.who;
+    const rooms = who.kind === 'staff' ? roomsForRole(who.role) : [ROOMS.table(who.tableId)];
+    for (const room of rooms) socket.join(roomName(who.restaurantId, room));
+    socket.join(`rest:${who.restaurantId}`); // every socket of the restaurant, used only to drop them on suspension
+    if (who.kind === 'staff') socket.join(`u:${who.userId}`);
+    logger.debug({ kind: who.kind, role: who.role, restaurantId: who.restaurantId }, 'socket connected');
   });
 
   return io;
@@ -45,5 +74,8 @@ export function initSockets(httpServer) {
 export const getIo = () => io;
 
 /** Emit to a restaurant-scoped room, e.g. emitToRoom(restaurantId, 'waiters', 'order:new', order). */
-export const emitToRoom = (restaurantId, room, event, payload) =>
-  io?.to(`r:${restaurantId}:${room}`).emit(event, payload);
+export const emitToRoom = (restaurantId, room, event, payload) => io?.to(roomName(restaurantId, room)).emit(event, payload);
+
+export const disconnectRestaurant = (restaurantId) => io?.in(`rest:${restaurantId}`).disconnectSockets(true);
+export const disconnectRoom = (restaurantId, room) => io?.in(roomName(restaurantId, room)).disconnectSockets(true);
+export const disconnectUser = (userId) => io?.in(`u:${userId}`).disconnectSockets(true);
