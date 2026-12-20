@@ -20,6 +20,7 @@
       "orders_one": "{{count}} order",
       "orders_other": "{{count}} orders",
       "age": "for {{minutes}} min",
+      "ageHours": "for {{hours}} h {{minutes}} min",
       "table": "Table {{label}}",
       "unknownTable": "Table"
     },
@@ -118,6 +119,7 @@
       "title": "Close this table without payment?",
       "body": "Every unpaid order of this table will be cancelled and {{total}} written off. This cannot be undone. Only do this for a party that has left.",
       "confirm": "Yes, close it",
+      "blocked": "Some orders are still being cooked or served. Serve or cancel them first.",
       "done": "Table closed"
     }
   }

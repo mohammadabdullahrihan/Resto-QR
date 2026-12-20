@@ -18,6 +18,9 @@ const CHIP = {
 };
 
 /** X1: the tables that still owe money. Tap one to open its bill. */
+/** "45 মিনিট ধরে", and from an hour on "২ ঘণ্টা ১০ মিনিট ধরে" (a table open since yesterday must not read "১১০১ মিনিট"). */
+const ageLabel = (t, minutes) => (minutes >= 60 ? t('cashier.list.ageHours', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }) : t('cashier.list.age', { minutes }));
+
 export default function CashierHome() {
   const { t } = useTranslation();
   const online = useOnline();
@@ -66,7 +69,7 @@ export default function CashierHome() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xl font-bold">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</p>
                   <p className="text-text-2">
-                    {t('cashier.list.orders', { count: s.orderCount })} · {t('cashier.list.age', { minutes: Math.floor(elapsedSeconds(s.openedAt, now) / 60) })}
+                    {t('cashier.list.orders', { count: s.orderCount })} · {ageLabel(t, Math.floor(elapsedSeconds(s.openedAt, now) / 60))}
                   </p>
                 </div>
                 <div className="text-right">

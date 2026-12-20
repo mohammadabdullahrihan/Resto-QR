@@ -1,15 +1,28 @@
 // Dates and times are shown in Asia/Dhaka with Western digits in both languages (03 §4: unambiguous
 // for cashiers and the kitchen). No date library: Intl is enough (04 §1 forbids moment/dayjs).
+import i18n from '../i18n/index.js';
+
 const TZ = 'Asia/Dhaka';
-const make = (opts) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour12: false, ...opts });
-const time = make({ hour: '2-digit', minute: '2-digit' });
-const dateTime = make({ day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-const day = make({ day: '2-digit', month: 'short', year: 'numeric' });
+const make = (locale, opts) => new Intl.DateTimeFormat(locale, { timeZone: TZ, hour12: false, ...opts });
+const time = make('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 
+// The month is written in the interface language ("২০ ডিসেম্বর" in Bangla, "20 Dec" in English); the digits stay Western (`-u-nu-latn`).
+const cache = new Map();
+const localised = (kind) => {
+  const locale = i18n.language === 'en' ? 'en-GB' : 'bn-BD-u-nu-latn';
+  const key = `${kind}|${locale}`;
+  if (!cache.has(key)) {
+    // Bangla short months are clumsy abbreviations with a comma ("ডিসে,"), so Bangla gets the full month name.
+    const month = locale === 'en-GB' ? 'short' : 'long';
+    cache.set(key, make(locale, kind === 'day' ? { day: '2-digit', month, year: 'numeric' } : { day: '2-digit', month, hour: '2-digit', minute: '2-digit' }));
+  }
+  return cache.get(key);
+};
+
 export const formatTime = (iso) => (iso ? time.format(new Date(iso)) : '');
-export const formatDateTime = (iso) => (iso ? dateTime.format(new Date(iso)) : '');
-export const formatDay = (iso) => (iso ? day.format(new Date(iso)) : '');
+export const formatDateTime = (iso) => (iso ? localised('dateTime').format(new Date(iso)) : '');
+export const formatDay = (iso) => (iso ? localised('day').format(new Date(iso)) : '');
 /** 'YYYY-MM-DD' of an instant in Dhaka: what the reports API expects for `from`/`to`. */
 export const dhakaDate = (when = Date.now()) => dayKey.format(new Date(when));
 export const addDays = (isoDay, n) => {

@@ -77,11 +77,13 @@ if (!fs.existsSync(envFile)) {
 }
 const beEnv = readEnv(envFile);
 if (beEnv.NODE_ENV === 'production' || process.env.NODE_ENV === 'production') fail('NODE_ENV is production. This command is for local development only.');
-// The seeds create accounts with known passwords, so they must only ever touch a database on this machine.
-const mongoUri = process.env.MONGODB_URI || beEnv.MONGODB_URI || 'mongodb://127.0.0.1:27017/restoqr';
-const mongoHosts = (mongoUri.match(/^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/)?.[1] ?? '').split(',').map((h) => h.replace(/:\d+$/, '').replace(/^\[|\]$/g, ''));
-if (!mongoHosts.length || !mongoHosts.every((h) => ['127.0.0.1', 'localhost', '::1'].includes(h)) || mongoUri.startsWith('mongodb+srv')) {
-  fail('MONGODB_URI does not point at this machine. `npm run dev` seeds demo accounts with known passwords, so it refuses to run against a shared or hosted database (use restoqr-backend directly for that).');
+// The seeds create accounts with known passwords, so they must only ever touch a database on this machine. The API and the seeds
+// therefore always get THIS machine's database (the one started below), whatever restoqr-backend/.env says: that file may hold the
+// address of a real hosted database (Atlas), and `npm run dev` must never write demo data there.
+const mongoUri = `mongodb://127.0.0.1:${DB_PORT}/restoqr?replicaSet=rs0`;
+const envUri = process.env.MONGODB_URI || beEnv.MONGODB_URI || '';
+if (envUri && !/^mongodb:\/\/(?:[^@/]*@)?(?:127\.0\.0\.1|localhost|\[::1\])[:/]/.test(envUri)) {
+  say(`${C.yellow}restoqr-backend/.env points at another database: ignored here. \`npm run dev\` uses its own local database.${C.off}`);
 }
 
 for (const [name, dir] of [['backend', BE], ['frontend', FE]]) {
@@ -137,7 +139,7 @@ process.on('SIGTERM', () => shutdown(0));
 
 // ---------- 1. database ----------
 if (await inUse(DB_PORT)) {
-  say(`${C.dim}A MongoDB is already running on port ${DB_PORT}: using it (the API reads MONGODB_URI from restoqr-backend/.env).${C.off}`);
+  say(`${C.dim}A MongoDB is already running on port ${DB_PORT}: using it.${C.off}`);
 } else {
   say('Starting the local database (first run downloads MongoDB 7.0, about 100 MB)…');
   run('db', C.magenta, 'npm', ['run', 'db:dev'], { cwd: BE, env: { DEV_DB_PORT: String(DB_PORT) } });
@@ -147,6 +149,7 @@ if (await inUse(DB_PORT)) {
 
 // ---------- 2. demo data ----------
 const apiEnv = {
+  MONGODB_URI: mongoUri,
   PORT: String(API_PORT),
   CLIENT_ORIGINS: `http://localhost:${WEB_PORT},http://127.0.0.1:${WEB_PORT}`,
   LOG_LEVEL: process.env.LOG_LEVEL || 'warn', // one terminal shows three programs: keep the API to warnings and errors (LOG_LEVEL=info for every request)

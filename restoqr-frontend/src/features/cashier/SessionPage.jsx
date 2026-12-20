@@ -226,10 +226,13 @@ export default function SessionPage() {
       )}
 
       {canWalkout && (
-        <Button size="lg" variant="secondary" disabled={!online} onClick={() => setWalkout({ open: true, busy: false })}>
-          <DoorClosed aria-hidden="true" className="size-5" />
-          {t('cashier.walkout.button')}
-        </Button>
+        <div className="space-y-1">
+          <Button size="lg" variant="secondary" disabled={!online || b.unservedCount > 0} onClick={() => setWalkout({ open: true, busy: false })}>
+            <DoorClosed aria-hidden="true" className="size-5" />
+            {t('cashier.walkout.button')}
+          </Button>
+          {b.unservedCount > 0 && <p className="text-sm text-text-2">{t('cashier.walkout.blocked')}</p>}
+        </div>
       )}
       <ConfirmDialog
         open={walkout.open}

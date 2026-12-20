@@ -160,6 +160,8 @@ export function useStockMenu(enabled) {
   });
 }
 
+const SOLD_OUT_MUTATION = ['kitchen', 'sold-out'];
+
 /**
  * One dish sold out / back. The cached list flips before the request leaves; on failure only that dish goes back to
  * its previous value (other in-flight switches are left alone) and a toast says why. The server answer wins on refetch.
@@ -169,6 +171,7 @@ export function useSetSoldOut() {
   const { t } = useTranslation();
   const patch = (id, isAvailable) => qc.setQueryData(STOCK_KEY, (data) => data && { ...data, items: data.items.map((i) => (i.id === id ? { ...i, isAvailable } : i)) });
   return useMutation({
+    mutationKey: SOLD_OUT_MUTATION,
     mutationFn: ({ id, isAvailable }) => api(`/menu/items/${id}/availability`, { method: 'PATCH', body: { isAvailable } }).then((r) => r.item),
     onMutate: async ({ id, isAvailable }) => {
       await qc.cancelQueries({ queryKey: STOCK_KEY });
@@ -179,6 +182,10 @@ export function useSetSoldOut() {
       patch(id, ctx?.was ?? true);
       toast.error(errorMessage(t, err));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: STOCK_KEY }),
+    // Refetch only when this was the last switch in flight (the count still includes this one). Refetching earlier would bring back
+    // the server's view from BEFORE the second tap and flip it for a moment.
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey: SOLD_OUT_MUTATION }) <= 1) qc.invalidateQueries({ queryKey: STOCK_KEY });
+    },
   });
 }

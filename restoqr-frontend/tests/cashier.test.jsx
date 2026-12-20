@@ -89,6 +89,14 @@ describe('X1 open tables', () => {
     expect(await screen.findByText('কিছু পাওয়া যায়নি')).toBeInTheDocument();
   });
 
+  test('a table open for an hour or more reads in hours and minutes, not "১১০১ মিনিট"', async () => {
+    mockApi({ 'GET /sessions': { items: [{ ...sessions[0], openedAt: ago(125) }, { ...sessions[1], openedAt: ago(45) }] } });
+    renderScreen(<CashierHome />, { user: cashier });
+    expect(await screen.findByRole('link', { name: /T5/ })).toHaveTextContent('2 ঘণ্টা 5 মিনিট ধরে');
+    expect(screen.getByRole('link', { name: /T9/ })).toHaveTextContent('45 মিনিট ধরে');
+    expect(screen.getByRole('link', { name: /T5/ })).not.toHaveTextContent('125 মিনিট');
+  });
+
   test('empty state', async () => {
     mockApi({ 'GET /sessions': { items: [] } });
     renderScreen(<CashierHome />, { user: cashier });
@@ -341,6 +349,15 @@ describe('X2 close the table without payment (D32)', () => {
     expect(api.calls('POST /sessions/s1/close')).toHaveLength(0); // nothing is sent before the confirmation
     fireEvent.click(within(dialog).getByRole('button', { name: 'হ্যাঁ, বন্ধ করুন' }));
     await waitFor(() => expect(api.calls('POST /sessions/s1/close')).toHaveLength(1));
+  });
+
+  test('while an order is still being cooked the button is disabled and says why (the server would refuse it anyway)', async () => {
+    const cooking = [order('o1', 7, 'served'), order('o2', 8, 'preparing')];
+    mockApi({ 'GET /sessions/s1': sessionBody(cooking), 'POST /sessions/s1/bill': sessionBody(cooking), 'GET /restaurant': RESTAURANT });
+    openSession({ user: { role: 'manager' } });
+    const button = await screen.findByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/আগে সেগুলো পরিবেশন বা বাতিল করুন/)).toBeInTheDocument();
   });
 
   test('cancelling the dialog sends nothing, and a refused close shows the server message', async () => {

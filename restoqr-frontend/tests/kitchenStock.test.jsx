@@ -97,6 +97,34 @@ describe('K1 sold-out switch dialog', () => {
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
+  test('two quick flips: the first answer does not bring back the old state of the second (no flicker), and one refetch follows the last answer', async () => {
+    const stored = { i1: true, i3: true };
+    const gates = {};
+    const api = await openDialog({
+      'GET /menu/items': () => ({ items: items.map((i) => (i.id in stored ? { ...i, isAvailable: stored[i.id] } : i)) }),
+      'PATCH /menu/items/:id/availability': async (url, _init, body) => {
+        const id = url.pathname.match(/items\/([^/]+)\/availability/)[1];
+        await new Promise((r) => (gates[id] = r));
+        stored[id] = body.isAvailable;
+        return { item: { ...items[0], id, isAvailable: body.isAvailable } };
+      },
+    });
+    const reads = () => api.calls('GET /menu/items').length;
+    fireEvent.click(sw('চিকেন বিরিয়ানি'));
+    fireEvent.click(sw('লাচ্ছি'));
+    await waitFor(() => expect(api.calls('PATCH /menu/items/:id/availability')).toHaveLength(2));
+    const before = reads();
+
+    await act(async () => gates.i1()); // the first answer arrives while the second is still in flight
+    expect(sw('লাচ্ছি')).toHaveAttribute('aria-checked', 'false'); // still the second tap's state, not the server's old one
+    expect(reads()).toBe(before); // and nothing was refetched yet
+
+    await act(async () => gates.i3());
+    await waitFor(() => expect(reads()).toBe(before + 1)); // exactly one refetch after the last answer
+    expect(sw('লাচ্ছি')).toHaveAttribute('aria-checked', 'false');
+    expect(sw('চিকেন বিরিয়ানি')).toHaveAttribute('aria-checked', 'false');
+  });
+
   test('flipping a switch sends {isAvailable} and shows the new state at once, before the server answers', async () => {
     let release;
     const gate = new Promise((r) => (release = r));
