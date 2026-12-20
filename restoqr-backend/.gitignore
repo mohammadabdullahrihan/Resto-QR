@@ -6,3 +6,6 @@ coverage
 *.log
 .DS_Store
 .data
+
+# npm run perf output
+scripts/perf/last-run.json

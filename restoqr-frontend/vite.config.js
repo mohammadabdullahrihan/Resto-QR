@@ -96,5 +96,6 @@ export default defineConfig({
       '/socket.io': { target: API, ws: true },
     },
   },
-  test: { environment: 'jsdom', globals: true, setupFiles: './tests/setup.js', testTimeout: 20000 },
+  // e2e/ holds the Playwright suite (`npm run test:e2e`); Vitest must never try to run those specs.
+  test: { environment: 'jsdom', globals: true, setupFiles: './tests/setup.js', testTimeout: 20000, exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', '.e2e-dist/**'] },
 });

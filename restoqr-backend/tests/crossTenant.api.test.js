@@ -3,6 +3,7 @@ import { createApp } from '../src/app.js';
 import { listRoutes } from '../src/utils/routeTable.js';
 import { startDb, stopDb, clearDb, bearer } from './helpers.js';
 import { seedWorld } from './apiWorld.js';
+import { dhakaDate } from '../src/utils/time.js';
 
 // P4-01: the HTTP-level cross-tenant matrix. tests/tenantMatrix.test.js proves every collection is isolated in the
 // data layer; this proves the same through every route: tenant B's token, against tenant A's ids, in the path, the
@@ -123,7 +124,7 @@ describe('list endpoints return only the caller’s own rows', () => {
   });
 
   test('reports are computed over the caller’s rows only', async () => {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dhakaDate(); // the app reports by the Dhaka calendar day; UTC differs from it between 00:00 and 06:00 Dhaka
     const a = (await A.call(A.owner.token, 'get', `/reports/sales?from=${day}&to=${day}`)).body;
     const b = (await asB('GET', `/reports/sales?from=${day}&to=${day}`)).body;
     expect(a.gross).toBeGreaterThan(0);

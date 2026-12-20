@@ -210,7 +210,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 **Invariants:** after `confirmed`, `items`/totals are immutable (only status fields change) · `nameSnapshot/unitPrice` never recomputed from the live menu.
 
 ### 2.10 `counters` ✔B (P2-06)
-`restaurantId`, `key` (String, e.g. `order:2026-12-19`), `seq` (Number). **Unique** `{restaurantId:1, key:1}`. Increment with `findOneAndUpdate({key},{$inc:{seq:1}},{upsert:true,new:true})` inside the order-creation transaction.
+`restaurantId`, `key` (String, e.g. `order:2026-12-19`), `seq` (Number). **Unique** `{restaurantId:1, key:1}`. Increment with `findOneAndUpdate({key},{$inc:{seq:1}},{upsert:true,new:true})` inside the order-creation transaction. Every order of a restaurant touches this one document, so MongoDB aborts a concurrent transaction on it (write conflict) and the driver retries at once: with 30 tables ordering together that was a retry storm (measured: 1377 aborted attempts for 300 orders, p95 3.8 s). `createOrder` therefore queues the transactions of one restaurant inside the process (`src/utils/keyedQueue.js`); conflicts with other API processes are still absorbed by the transaction retry. Numbers stay consecutive (the increment rolls back with the order). Measured in `docs/ops/performance.md`.
 
 ### 2.11 `calls` ✔B (P2-12)
 `restaurantId`, `tableId`, `type` (`waiter|bill`), `status` (`open|handled`), `handledBy` (ObjectId), `handledAt` (Date), `createdAt`.

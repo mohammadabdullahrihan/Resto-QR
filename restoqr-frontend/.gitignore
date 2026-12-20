@@ -5,3 +5,10 @@ dev-dist
 .env.*
 !.env.example
 .DS_Store
+
+# Playwright (e2e/)
+.e2e-dist/
+e2e/.results/
+e2e/.report/
+test-results/
+playwright-report/

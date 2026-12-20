@@ -54,6 +54,11 @@ export function useStaffSocket() {
         if (err?.code !== 'NETWORK') useAuthStore.getState().clear(); // the session is really gone
       }
     };
+    // A refresh that failed for lack of network leaves the socket parked (socket.io does not retry a server-side
+    // disconnect or a rejected handshake): try again as soon as the browser says the network is back.
+    const onOnline = () => {
+      if (!socket.connected && !socket.active) socket.connect();
+    };
     const onError = async (err) => {
       setStatus('down');
       if (err?.message !== 'UNAUTHORIZED' || refreshedOnce) {
@@ -65,8 +70,10 @@ export function useStaffSocket() {
         await refreshSession();
         socket.connect();
       } catch (err) {
-        // A refresh the server refused means the session is over; a network failure just retries on the next trigger.
+        // A refresh the server refused means the session is over; a network failure retries when the network is back
+        // (`onOnline`), and the next UNAUTHORIZED may then refresh again instead of counting as a second failure.
         if (err?.code !== 'NETWORK') useAuthStore.getState().clear();
+        else refreshedOnce = false;
       }
     };
     const handlers = Object.entries(INVALIDATES).map(([event, keys]) => {
@@ -78,6 +85,7 @@ export function useStaffSocket() {
     socket.on('connect', onConnect);
     socket.on('disconnect', onDisconnect);
     socket.on('connect_error', onError);
+    window.addEventListener('online', onOnline);
     setStatus('connecting');
     connectSocket();
 
@@ -85,6 +93,7 @@ export function useStaffSocket() {
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', onError);
+      window.removeEventListener('online', onOnline);
       handlers.forEach(([event, fn]) => socket.off(event, fn));
       disconnectSocket();
       setStatus('idle');

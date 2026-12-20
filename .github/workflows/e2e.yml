@@ -1,0 +1,68 @@
+name: E2E
+
+# Playwright journeys (restoqr-frontend/e2e): a production build of the web app against the real API and an in-memory
+# MongoDB, all started by e2e/stack.mjs. Runs when either app (or this workflow) changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'restoqr-frontend/**'
+      - 'restoqr-backend/**'
+      - '.github/workflows/e2e.yml'
+  pull_request:
+    paths:
+      - 'restoqr-frontend/**'
+      - 'restoqr-backend/**'
+      - '.github/workflows/e2e.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    # Same pin as backend-ci: mongodb-memory-server downloads the mongod 7.0.14 build made for Ubuntu 22.04.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            restoqr-backend/package-lock.json
+            restoqr-frontend/package-lock.json
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongod-7.0.14-${{ runner.os }}
+
+      # The stack imports the backend's own source and seed, so both apps need their dependencies.
+      - run: npm ci
+        working-directory: restoqr-backend
+      - run: npm ci
+        working-directory: restoqr-frontend
+
+      # Linux CI: the browser download is fine here (@playwright/test is pinned to 1.40.0, which also runs on CI).
+      - run: npx playwright install --with-deps chromium
+        working-directory: restoqr-frontend
+
+      - run: npm run test:e2e
+        working-directory: restoqr-frontend
+        env:
+          CI: 'true'
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-traces
+          path: |
+            restoqr-frontend/e2e/.results
+            restoqr-frontend/e2e/.report
+          retention-days: 7

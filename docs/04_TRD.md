@@ -52,7 +52,9 @@
 | tailwindcss + @tailwindcss/vite | **4.3.5** | styling (CSS-first `@theme`) |
 | vite | **8.4.4** | build/dev (+ @vitejs/plugin-react 6.3.1) |
 | vite-plugin-pwa / workbox-window | **2.0.0 / 7.4.1** | service worker, manifest |
-| *dev:* vitest 5.1.2 · jsdom 29.1.1 · @testing-library/react 16.3.3 · @testing-library/jest-dom 8.0.0 · fake-indexeddb 6.2.9 · eslint 10.17.0 + eslint-plugin-react-hooks 7.1.1 + eslint-plugin-react-refresh 0.5.8 | | |
+| *dev:* vitest 5.1.2 · jsdom 29.1.1 · @testing-library/react 16.3.3 · @testing-library/jest-dom 8.0.0 · fake-indexeddb 6.2.9 · eslint 10.17.0 + eslint-plugin-react-hooks 7.1.1 + eslint-plugin-react-refresh 0.5.8 · **@playwright/test 1.40.0 (exact)** | | |
+
+**E2E dependency (approved by the owner 2026-12-20):** `@playwright/test@1.40.0`, pinned EXACT (dev only, never in the customer bundle). Reason: 1.40 expects Chromium revision 1091 (120.0.6099.28), which is the browser already cached on the dev machine and still runs on macOS 12; a newer Playwright would download a browser that does not. Never run `playwright install` locally; CI (Linux) may (`npx playwright install --with-deps chromium`). If the browser lives elsewhere set `CHROME_PATH`. Raise the version only together with a machine that can run the newer Chromium.
 
 **To be added (locked):** `qrcode@1.5.4` (QR rendering in the print page), `browser-image-compression@2.0.2` (client resize before Cloudinary), `@sentry/react@11.28.0`, `lucide-react` (icons; pin the exact installed version in this table when first added). **Forms:** controlled inputs + Zod; no form library. **Not allowed:** redux, axios, moment/dayjs (use `Intl.DateTimeFormat` with `Asia/Dhaka`), CSS-in-JS, UI kits (MUI/Chakra/AntD), a second router.
 
@@ -102,6 +104,7 @@ RestoQR/
 │  │  ├─ i18n/          index.js ✔ · bn.json ✔ · en.json ✔
 │  │  ├─ index.css ✔ (tokens)   main.jsx ✔
 │  ├─ tests/            *.test.jsx|js (Vitest), setup.js ✔
+│  ├─ e2e/              Playwright suite ✔: specs/ (offline + E1..E6), lib/ (actors, i18n, control client), stack.mjs (self-contained stack), README.md · playwright.config.js ✔
 │  ├─ vite.config.js ✔  eslint.config.js ✔  index.html ✔  .env.example ✔
 ```
 `✔` = exists today. Feature code never imports from another feature's folder; shared code goes in `components/`, `lib/`, `stores/`.
@@ -213,7 +216,7 @@ RestoQR/
 |---|---|---|
 | Backend unit/integration | Jest 30 + Supertest + MongoMemoryReplSet (Mongo 7.0.14 pinned via `MONGOMS_VERSION`) | every route: happy path, validation, authz (each role), **cross-tenant 404**, idempotency, state-machine illegal transitions, pricing math, refund rules, rate limits |
 | Frontend unit | Vitest 5 + Testing Library + fake-indexeddb | guards, stores, outbox, money/format, i18n key parity |
-| E2E (Phase 4) | Playwright against seeded stack | the 6 golden journeys in `06_Plan.md` P4 |
+| E2E (Phase 4) | Playwright 1.40.0 (exact, see §1.3) against a self-contained stack: in-memory MongoDB + the real API + a production build served by `vite preview` (`restoqr-frontend/e2e/`, `npm run test:e2e`, see `e2e/README.md`) | offline shell (P4-13) and the 6 golden journeys E1..E6 in `06_Plan.md` P4 (P4-14..P4-19); one browser context per role, Bangla strings read from the locale files, 1 worker |
 - **Coverage gate** (`npm run test:coverage`, thresholds in `jest.config.js`, run by CI) for `utils/pricing`, `modules/orders`, `modules/payments`, `modules/refunds`, `plugins/tenant`: ≥ **90 % lines & branches**. Overall ≥ 70 %.
 - Tests never hit the network or a real DB. No `.only`/`.skip` committed.
 - `npm test`, `npm run lint` and `npm run build` (frontend) must pass before any task is marked done.
@@ -222,6 +225,7 @@ RestoQR/
 - Customer route JS (gzip) **≤ 150 kB** (excludes staff code — code-split per feature; note: current main chunk is 172 kB gz → fix task P3-02: lazy-load socket.io-client/Dexie out of the customer entry).
 - Customer LCP ≤ 2.5 s on throttled "Fast 4G", CLS < 0.05.
 - API p95 < 300 ms for reads, < 500 ms for writes (excl. network) at pilot load; order→KDS socket latency p95 < 2 s.
+  - Checked by `npm run perf` in `restoqr-backend` (autocannon, 30 tables, dev-only); how to run it and the measured numbers: `docs/ops/performance.md`.
 - Menu payload ≤ 150 kB gzip for 300 items (no embedded images).
 - DB: every query pattern has a supporting index (listed in `05_Schema.md`); no collection scans on hot paths; verify with `explain()` in tests for `orders` list.
 

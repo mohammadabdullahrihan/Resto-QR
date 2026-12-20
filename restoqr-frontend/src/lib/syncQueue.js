@@ -32,12 +32,25 @@ export async function enqueue(type, payload) {
 }
 
 /** Send pending items in order. Failures back off exponentially; the first failure stops the pass.
- *  Concurrent callers share one pass, so `await flush()` always resolves after the work is done. */
+ *  Concurrent callers share one run, so `await flush()` always resolves after the work is done. A call that arrives
+ *  while a pass is already running (an item queued after that pass read the table) makes the run do one more pass. */
+let again = false;
 export function flush() {
   if (!navigator.onLine) return Promise.resolve();
-  inflight ??= runPass().finally(() => {
-    inflight = null;
-  });
+  if (inflight) {
+    again = true;
+    return inflight;
+  }
+  inflight = (async () => {
+    try {
+      do {
+        again = false;
+        await runPass();
+      } while (again);
+    } finally {
+      inflight = null;
+    }
+  })();
   return inflight;
 }
 

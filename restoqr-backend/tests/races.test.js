@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
+import { jest } from '@jest/globals';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { startDb, stopDb, clearDb, bearer } from './helpers.js';
 import { createFlow } from './flowHelpers.js';
+import { Order } from '../src/models/Order.js';
 
 // P4-06: things that happen at the same moment. A restaurant is a room full of people tapping phones, so two
 // requests for the same thing at once is normal, not an edge case. Each test fires them truly in parallel
@@ -38,6 +40,23 @@ describe('the same order sent many times at once', () => {
     expect(new Set(results.map((r) => r.body.order.total)).size).toBe(1);
     expect(await orders(t.id)).toHaveLength(1);
     expect(await openSessions(t.id)).toHaveLength(1);
+  });
+
+  test('another API process committed the same order after both pre-checks: the unique index hands back the winner', async () => {
+    // Orders of one restaurant are queued inside one process (utils/keyedQueue.js), so this race can only come from a second process.
+    const t = await f.newTable('proc');
+    const guest = await f.guestToken(t);
+    const clientOrderId = crypto.randomUUID();
+    const lines = [{ menuItemId: f.items.main.id, qty: 1 }];
+    const first = await f.placeAs(guest, lines, clientOrderId);
+    expect(first.status).toBe(201);
+    const find = jest.spyOn(Order, 'findOne');
+    find.mockImplementationOnce(() => null).mockImplementationOnce(() => null); // the early check and the in-queue check both miss it
+    const second = await f.placeAs(guest, lines, clientOrderId);
+    find.mockRestore();
+    expect(second.status).toBe(200);
+    expect(second.body.order.id).toBe(first.body.order.id);
+    expect(await orders(t.id)).toHaveLength(1);
   });
 
   test('20 DIFFERENT orders at once on one table: all are kept, numbered without gaps or repeats, in one session', async () => {
