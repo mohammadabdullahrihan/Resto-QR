@@ -152,7 +152,8 @@ describe('after a session closes', () => {
     expect(again.body.menu.categories.length).toBeGreaterThan(0);
     expect(await f.session(t.id)).toBeUndefined(); // scanning alone opens nothing
 
-    const next = await f.placeAs(again.body.sessionToken ?? paid.guest, [{ menuItemId: f.items.side.id, qty: 1 }]);
+    expect(again.body.sessionToken).toBeTruthy(); // a NEW token: the previous party's one is stale (tableTokenEpoch.test.js)
+    const next = await f.placeAs(again.body.sessionToken, [{ menuItemId: f.items.side.id, qty: 1 }]);
     expect(next.status).toBe(201);
     const fresh = await f.session(t.id);
     expect(fresh.id).not.toBe(paid.sessionId);
@@ -166,7 +167,8 @@ describe('after a session closes', () => {
     expect(read.status).toBe(200);
     expect(read.body.order.status).toBe('paid');
     const cancel = await request(app).post(`/api/v1/public/orders/${paid.orderId}/cancel`).set(bearer(paid.guest));
-    expect(cancel.status).toBe(409);
+    expect([cancel.status, cancel.body.error.code]).toEqual([401, 'TABLE_TOKEN_INVALID']); // reads only: the session it belonged to is closed
+    expect((await f.getOrder(paid.orderId)).status).toBe('paid');
     expect(f.ok(await f.call(f.tok.cashier, 'get', `/sessions/${paid.sessionId}`)).session.status).toBe('closed');
   });
 

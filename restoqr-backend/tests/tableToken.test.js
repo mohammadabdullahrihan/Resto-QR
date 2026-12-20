@@ -65,7 +65,7 @@ describe('authenticateTable (P1-16)', () => {
     const { a, table, token } = await setup();
     const res = await request(app).get('/table').set(bearer(token));
     expect(res.status).toBe(200);
-    expect(res.body.table).toEqual({ id: String(table._id), label: '5', restaurantId: String(a.restaurant._id) });
+    expect(res.body.table).toEqual({ id: String(table._id), label: '5', restaurantId: String(a.restaurant._id), stale: false });
     expect(res.body.tenant).toBe(String(a.restaurant._id));
   });
 
@@ -116,6 +116,16 @@ describe('authenticateTable (P1-16)', () => {
     // a session issued right after the rotation (even within the same second) is valid
     const fresh = signTableToken({ restaurantId: table.restaurantId, tableId: table._id, rot: rotatedAt.getTime() });
     expect((await request(app).get('/table').set(bearer(fresh))).status).toBe(200);
+  });
+
+  test('a token from before the table’s last session close still authenticates but is marked stale; a fresh one is not', async () => {
+    const { table, token } = await setup();
+    await runUnscoped(() => Table.updateOne({ _id: table._id }, { $set: { guestEpoch: 1_700_000_000_000 } }));
+    const res = await request(app).get('/table').set(bearer(token));
+    expect(res.status).toBe(200);
+    expect(res.body.table.stale).toBe(true);
+    const fresh = signTableToken({ restaurantId: table.restaurantId, tableId: table._id, ge: 1_700_000_000_000 });
+    expect((await request(app).get('/table').set(bearer(fresh))).body.table.stale).toBe(false);
   });
 
   test('a token whose restaurantId claim does not match the table is rejected', async () => {

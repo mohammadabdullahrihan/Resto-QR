@@ -130,7 +130,7 @@ export default function OrderPage() {
     });
   }
 
-  // Put the rejected order's lines back in the cart (matched to the live menu by name; the order only keeps names).
+  // Put the rejected order's lines back in the cart (matched to the live menu by name; the customer view of an order keeps names only, ids stay staff-side).
   function orderAgain() {
     const store = useCartStore.getState();
     store.load(table.id);

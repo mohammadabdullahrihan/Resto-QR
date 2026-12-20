@@ -50,7 +50,9 @@ export async function authenticateTable(req, _res, next) {
     if (session === 'suspended') return next(forbidden('This restaurant is currently unavailable', 'ACCOUNT_SUSPENDED'));
     const { table } = session;
 
-    req.table = { id: String(table._id), label: table.label, restaurantId: String(table.restaurantId) };
+    // A token from before the table's last session closed (the previous party's) still reads, but `stale` blocks writes.
+    const stale = (payload.ge ?? 0) !== (table.guestEpoch ?? 0);
+    req.table = { id: String(table._id), label: table.label, restaurantId: String(table.restaurantId), stale };
     return runWithTenant(table.restaurantId, () => next());
   } catch (err) {
     return next(err);
@@ -58,3 +60,12 @@ export async function authenticateTable(req, _res, next) {
 }
 
 authenticateTable.meta = { auth: 'table' }; // read by utils/routeTable.js (docs/api.md)
+
+/**
+ * Mount AFTER authenticateTable on every customer WRITE route (place order, cancel, call). A token issued
+ * before the table's last session closed is refused with the usual "scan the QR again", so the next party
+ * at the table cannot order with the previous party's token. Reads stay open.
+ */
+export function requireFreshTable(req, _res, next) {
+  return next(req.table?.stale ? invalid() : undefined);
+}

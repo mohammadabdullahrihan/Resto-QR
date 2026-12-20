@@ -43,6 +43,7 @@ erDiagram
 | calls | yes | PLAN P2 |
 | payments | yes | PLAN P2 |
 | refunds | yes | PLAN P2 |
+| approvalAttempts | yes | ✔B |
 | plans, invoices | plans: no · invoices: yes | RESERVED |
 
 **Response mappers (✔B `src/models/dto.js`):** `toPublicUser`, `toPublicRestaurant` (customer-safe), `toTenantRestaurant` (staff view). They are **allowlists**; API responses never serialize a Mongoose document directly.
@@ -86,8 +87,6 @@ erDiagram
 | `failedLoginAttempts` | Number | default 0 | email login |
 | `lockedUntil` | Date \| null | | 5-min lock after 5 failures |
 | `lastLoginAt` | Date | | |
-| `approvalFailedAttempts` | Number | default 0 | ✔B — refund PIN (3 strikes) |
-| `approvalLockedUntil` | Date \| null | | ✔B — 5 min |
 | `mustChangePassword` | Boolean | default `false` | ✔B field (enforcement flow = P1-18) — set for onboarding/temp passwords |
 | `totpSecret` | String (sealed) | `select:false`, superadmin only. AES-256-GCM `v1.<iv>.<tag>.<data>`, key `TOTP_ENCRYPTION_KEY` | ✔B (P1-22) |
 | `totpEnabled` | Boolean | default `false`; set by the first valid code | ✔B |
@@ -135,6 +134,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `capacity` | Number | int 1–50, default 4 |
 | `qrToken` | String | required, **globally unique**, 22 chars base64url from 16 random bytes |
 | `qrRotatedAt` | Date | |
+| `guestEpoch` | Number (ms) | default 0; server-only, never in a DTO. Set to `Date.now()` when a `tableSession` of this table is closed (inside the payment transaction, and by the idle sweep). A customer table token carries the value it was issued under (`ge`); an older one is read-only (see §4) |
 | `isActive` | Boolean | default `true` |
 | `lastCallAt` | `{waiter: Date, bill: Date}` | server-only, never in a DTO. Set when a customer calls: the 60 s cooldown is claimed atomically here, so simultaneous taps make one call |
 
@@ -165,7 +165,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `addons` | — | **RESERVED** (not in MVP) |
 
 **Indexes:** `{restaurantId:1, categoryId:1, sortOrder:1}` · `{restaurantId:1, isActive:1, isAvailable:1}`.
-**Audit:** any change to `price` or a variant `priceDelta` ⇒ `menu.item.price_change` with before/after (price + `[{name, priceDelta}]`). Other field changes ⇒ `menu.item.update`; availability toggles ⇒ `menu.item.update`.
+**Audit:** any change to `price` or a variant `priceDelta` ⇒ `menu.item.price_change` with before/after (price + `[{name, priceDelta}]`). Other field changes ⇒ `menu.item.update`; availability toggles ⇒ `menu.item.update` (the kitchen may flip `isAvailable` through `PATCH /menu/items/:id/availability`, nothing else on the item; decision D25).
 **API rules:** `sortOrder` is server-assigned (appended to the category); variant names are unique per item; `price + priceDelta` must stay in 1…10,000,000; `DELETE` hard-deletes unless an order references the item, then it returns `200 {hidden:true}` and sets `isActive=false` (image kept). Replacing/removing an image destroys the old Cloudinary asset (best effort).
 
 ### 2.8 `tableSessions` ✔B (P2-06)
@@ -199,7 +199,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `preparingAt`, `readyAt`, `servedAt`, `paidAt` | Date | Staff DTO also returns `paymentId` (string or null) so a refund can be raised from any device. |
 | `paymentId` | ObjectId→payments | set when paid |
 
-**`items[]` subdocument:** `_id`, `menuItemId` (ObjectId), `nameSnapshot` (String), `variantSnapshot` (`{name, priceDelta}` | null), `unitPrice` (int paisa = price + priceDelta at order time), `qty` (int 1–20), `note` (≤120), `lineTotal` (int = unitPrice×qty), `status` (`pending|preparing|ready`, KDS per-item).
+**`items[]` subdocument:** `_id`, `menuItemId` (ObjectId), `nameSnapshot` (String), `variantSnapshot` (`{variantId?, name, priceDelta}` | null; `variantId` is the menu variant's `_id` at order time, absent on orders placed before 2026-12-20; the staff DTO exposes it as `variant.id`; the customer view keeps names only), `unitPrice` (int paisa = price + priceDelta at order time), `qty` (int 1–20), `note` (≤120), `lineTotal` (int = unitPrice×qty), `status` (`pending|preparing|ready`, KDS per-item).
 **Indexes:**
 - `{restaurantId:1, status:1, placedAt:1}` — waiter inbox, KDS
 - `{restaurantId:1, clientOrderId:1}` **unique** — idempotency
@@ -247,7 +247,19 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `decidedVia` | ObjectId→users | the session user whose device submitted the decision (e.g. the cashier) |
 
 **Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · `{restaurantId:1, paymentId:1}`.
-**Approval ("manager PIN at the counter"):** `PATCH /refunds/:id/approve {approverId, pin}`, callable by an authenticated `cashier|manager|owner` session. The server loads `approverId` (same tenant, active, role `manager|owner`), requires `approverId ≠ requestedBy`, applies the approver's 3-strike lock (`approvalFailedAttempts/approvalLockedUntil`), bcrypt-compares `pin` with the approver's `pinHash`, then in one transaction: conditional update `status requested→approved` (+`decidedBy`, `decidedVia`, `decidedAt`), `payment.refundedAmount += amount` (guarded `≤ amount`), audit `refund.approve` recording **both** `decidedBy` and `decidedVia`. `deny` uses the same approver-PIN check.
+**Approval ("manager PIN at the counter"):** `PATCH /refunds/:id/approve {approverId, pin}`, callable by an authenticated `cashier|manager|owner` session. The server loads `approverId` (same tenant, active, role `manager|owner`), requires `approverId ≠ requestedBy`, applies the 3-strike lock of the **(approver, requester) pair** (`approvalAttempts`, §2.13a; requester = the session user), bcrypt-compares `pin` with the approver's `pinHash`, then in one transaction: conditional update `status requested→approved` (+`decidedBy`, `decidedVia`, `decidedAt`), `payment.refundedAmount += amount` (guarded `≤ amount`), audit `refund.approve` recording **both** `decidedBy` and `decidedVia`. `deny` uses the same approver-PIN check.
+
+### 2.13a `approvalAttempts` ✔B — wrong-PIN strikes of the refund-approval PIN
+Replaces the former `users.approvalFailedAttempts/approvalLockedUntil`: counting on the approver let anyone who typed 3 wrong PINs lock a manager out of every device.
+| Column | Type | Notes |
+|---|---|---|
+| `restaurantId` | ObjectId | required (tenant plugin) |
+| `approverId`, `requesterId` | ObjectId → users | required; requester = the logged-in user making the request (the cashier) |
+| `failedAttempts` | Number | default 0; attempts reserved in the current streak, **before** the PIN is compared (atomic `findOneAndUpdate` filtered on `lockedUntil: null` and `failedAttempts < 3`, so a burst of parallel guesses makes at most 3 comparisons and the counter never passes 3). Reset by a correct PIN and when a lock has expired |
+| `lockedUntil` | Date \| null | set by the 3rd wrong PIN (+5 min) → `429 PIN_LOCKED` for this pair only |
+| `lastAttemptAt` | Date \| null | window of the per-approver brake |
+**Indexes:** `{restaurantId:1, approverId:1, requesterId:1}` unique · `{restaurantId:1, approverId:1, lastAttemptAt:1}`. No TTL and no `timestamps` (bounded by approvers × staff).
+**Global brake:** before reserving, the sum of `failedAttempts` over the approver's rows with `lastAttemptAt` in the last 15 min; ≥ 12 → `429 PIN_LOCKED` for every requester. A single requester can contribute at most 3, so it takes 4+ accounts. Cleared by the owner resetting that approver's PIN (`users.service resetPin` deletes the approver's rows) or by the window passing. Parallel bursts from many accounts can overshoot the check slightly; each pair is still capped at 3 comparisons.
 
 ### 2.13b `jobRuns` ✔B (P2-19) — not tenant data
 | Column | Type | Notes |
@@ -329,9 +341,9 @@ sequenceDiagram
 |---|---|---|---|
 | access | `JWT_ACCESS_SECRET` | 15 min | `sub` userId, `role`, `restaurantId` (null for superadmin) |
 | refresh | `JWT_REFRESH_SECRET` | 30 d | `sub`, `jti`, `fam` |
-| table | `JWT_TABLE_SECRET` ✔B | 4 h (`TABLE_TOKEN_TTL`) | `typ:'table'`, `restaurantId`, `tableId`, `rot` (= table `qrRotatedAt` ms at issue, 0 if never; regenerating the QR changes it and kills older sessions exactly) |
+| table | `JWT_TABLE_SECRET` ✔B | 4 h (`TABLE_TOKEN_TTL`) | `typ:'table'`, `restaurantId`, `tableId`, `rot` (= table `qrRotatedAt` ms at issue, 0 if never; regenerating the QR changes it and kills older sessions exactly), `ge` (= table `guestEpoch` ms at issue; optional, missing = 0 so tokens issued before it existed keep working until the table's first close). When the table's session closes `guestEpoch` moves on: a token with an older `ge` still reads (`authenticateTable` sets `req.table.stale`) but the customer write routes (`requireFreshTable`: place order, cancel, call) answer `401 TABLE_TOKEN_INVALID`; a new QR scan issues a token with the current `ge` |
 
-**Lockouts:** email 5 fails → `lockedUntil` +5 min · PIN login 5 fails / (slug,IP) / 5 min (rate-limit) · refund PIN 3 fails → `approvalLockedUntil` +5 min (`PIN_LOCKED`).
+**Lockouts:** email 5 fails → `lockedUntil` +5 min · PIN login 5 fails / (slug,IP) / 5 min (rate-limit) · refund PIN 3 fails per (approver, requester) pair → `approvalAttempts.lockedUntil` +5 min (`PIN_LOCKED`; a cashier can lock only themselves out of a manager), plus a per-approver brake at 12 strikes / 15 min across all requesters.
 **Suspension:** `subscriptionStatus=suspended` ⇒ login & refresh refused (`ACCOUNT_SUSPENDED`), public ordering `ORDERS_DISABLED`.
 
 ---

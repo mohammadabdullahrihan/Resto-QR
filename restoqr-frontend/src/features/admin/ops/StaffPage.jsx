@@ -7,14 +7,19 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { ROLES } from '../../../lib/enums.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { formatDateTime } from '../../../lib/format.js';
-import { Banner, Button, ConfirmDialog, cx, DataTable, EmptyState, Input, Select, Sheet, toast } from '../../../components/ui/index.js';
-import { itemsOf, useCreateUser, useResetPin, useSetUserActive, useUsers } from './api.js';
+import { Banner, Button, ConfirmDialog, cx, EmptyState, Input, Select, Sheet, toast } from '../../../components/ui/index.js';
+import ResponsiveList from '../ResponsiveList.jsx';
+import { itemsOf, useCreateUser, useResetPin, useSetUserActive, useUpdateUser, useUsers } from './api.js';
 import { isPin, randomPin } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
 
 const TENANT_ROLES = ROLES.filter((r) => r !== 'superadmin');
 const PIN_ROLES = ['waiter', 'kitchen']; // sign in with a PIN; the PIN is what the owner hands over
 const APPROVER_ROLES = ['owner', 'manager']; // sign in by email; an optional PIN approves refunds
+// A role can only be changed inside its login group: PIN staff (waiter/kitchen) or email staff (cashier/manager).
+// The owner's role is fixed. The server enforces the same rules.
+const ROLE_GROUPS = [PIN_ROLES, ['cashier', 'manager']];
+const rolesFor = (role) => ROLE_GROUPS.find((g) => g.includes(role)) ?? [];
 const usesPin = (role) => PIN_ROLES.includes(role) || APPROVER_ROLES.includes(role);
 
 /** Generic per-field message: the server's own text is English, so only the field name is used. */
@@ -265,6 +270,88 @@ function ResetPinSheet({ user, onClose, onDone }) {
   );
 }
 
+/** A8 edit: name, and the role within the same login group. Only what changed is sent. */
+function EditSheet({ user, onClose, onSaved }) {
+  const { t } = useTranslation();
+  const update = useUpdateUser();
+  const [name, setName] = useState(user.name);
+  const [role, setRole] = useState(user.role);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState(null);
+
+  const roles = rolesFor(user.role);
+  const roleFixed = roles.length === 0; // the owner
+  const dirty = name.trim() !== user.name || role !== user.role;
+
+  async function submit() {
+    const next = {};
+    if (!name.trim()) next.name = t('ops.staff.required');
+    setErrors(next);
+    setFormError(null);
+    if (Object.keys(next).length) return;
+    if (!dirty) {
+      toast.info(t('ops.staff.nothingChanged'));
+      return;
+    }
+    try {
+      await update.mutateAsync({ id: user.id, ...(name.trim() !== user.name && { name: name.trim() }), ...(role !== user.role && { role }) });
+      onSaved(name.trim());
+    } catch (err) {
+      const code = errorCode(err);
+      const fields = code === 'VALIDATION_ERROR' ? validationErrors(t, err) : {};
+      setErrors(fields);
+      if (!Object.keys(fields).length) setFormError(errorMessage(t, err));
+    }
+  }
+
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      variant="dialog"
+      dirty={dirty}
+      title={t('ops.staff.editTitle', { name: user.name })}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button loading={update.isPending} onClick={submit}>
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <Input label={t('ops.staff.col.name')} value={name} maxLength={100} onChange={(e) => setName(e.target.value)} error={errors.name} data-autofocus />
+        <Select
+          label={t('ops.staff.col.role')}
+          value={role}
+          disabled={roleFixed}
+          onChange={(e) => setRole(e.target.value)}
+          error={errors.role}
+          hint={roleFixed ? t('ops.staff.ownerRoleFixed') : PIN_ROLES.includes(user.role) ? t('ops.staff.roleHintPin') : t('ops.staff.roleHintEmail')}
+        >
+          {(roleFixed ? [user.role] : roles).map((r) => (
+            <option key={r} value={r}>
+              {t(`roles.${r}`)}
+            </option>
+          ))}
+        </Select>
+        {role !== user.role && <Banner tone="warning">{t('ops.staff.roleChangeWarning')}</Banner>}
+        {formError && <Banner tone="danger">{formError}</Banner>}
+        <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true" />
+      </form>
+    </Sheet>
+  );
+}
+
 function ActiveChip({ active }) {
   const { t } = useTranslation();
   return (
@@ -281,6 +368,7 @@ export default function StaffPage() {
   const me = useAuthStore((s) => s.user?.id);
   const [filter, setFilter] = useState({ role: '', active: '' });
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [resetting, setResetting] = useState(null);
   const [deactivating, setDeactivating] = useState(null);
   const [secret, setSecret] = useState(null);
@@ -337,29 +425,59 @@ export default function StaffPage() {
       render: (u) => (usesPin(u.role) ? (u.hasPin ? t('ops.staff.pinSet') : t('ops.staff.pinNotSet')) : '\u2014'),
     },
     { key: 'lastLoginAt', header: t('ops.staff.col.lastLogin'), render: (u) => (u.lastLoginAt ? formatDateTime(u.lastLoginAt) : t('ops.staff.never')) },
-    {
-      key: 'actions',
-      header: t('ops.staff.col.actions'),
-      render: (u) => (
-        <div className="flex gap-2 whitespace-nowrap">
-          {usesPin(u.role) && u.isActive && (
-            <Button variant="ghost" disabled={!online} onClick={() => setResetting(u)}>
-              {PIN_ROLES.includes(u.role) ? t('ops.staff.resetPin') : t('ops.staff.setApprovalPin')}
-            </Button>
-          )}
-          {u.isActive ? (
-            <Button variant="ghost" disabled={!online} onClick={() => setDeactivating(u)} aria-label={`${t('ops.staff.deactivate')}: ${u.name}`}>
-              {t('ops.staff.deactivate')}
-            </Button>
-          ) : (
-            <Button variant="ghost" disabled={!online} onClick={() => toggle(u, true)} aria-label={`${t('ops.staff.reactivate')}: ${u.name}`}>
-              {t('ops.staff.reactivate')}
-            </Button>
+  ];
+
+  // The buttons of one row: cells in the table (md and up), a full-width row of 48 px buttons in a phone card.
+  const rowActions = (u, btn) => (
+    <>
+      <Button {...btn} variant="secondary" disabled={!online} onClick={() => setEditing(u)} aria-label={`${t('common.edit')}: ${u.name}`}>
+        {t('common.edit')}
+      </Button>
+      {usesPin(u.role) && u.isActive && (
+        <Button {...btn} variant="ghost" disabled={!online} onClick={() => setResetting(u)}>
+          {PIN_ROLES.includes(u.role) ? t('ops.staff.resetPin') : t('ops.staff.setApprovalPin')}
+        </Button>
+      )}
+      {u.isActive ? (
+        <Button {...btn} variant="ghost" disabled={!online} onClick={() => setDeactivating(u)} aria-label={`${t('ops.staff.deactivate')}: ${u.name}`}>
+          {t('ops.staff.deactivate')}
+        </Button>
+      ) : (
+        <Button {...btn} variant="ghost" disabled={!online} onClick={() => toggle(u, true)} aria-label={`${t('ops.staff.reactivate')}: ${u.name}`}>
+          {t('ops.staff.reactivate')}
+        </Button>
+      )}
+    </>
+  );
+
+  // Top of a phone card: who, role, state, and the two facts a table shows in separate columns.
+  const staffCard = (u) => (
+    <div className="space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-lg font-medium">{u.name}</p>
+          {u.email && (
+            <p dir="ltr" className="text-sm text-text-2">
+              {u.email}
+            </p>
           )}
         </div>
-      ),
-    },
-  ];
+        <ActiveChip active={u.isActive} />
+      </div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+        <dt className="text-text-2">{t('ops.staff.col.role')}</dt>
+        <dd>{t(`roles.${u.role}`)}</dd>
+        {usesPin(u.role) && (
+          <>
+            <dt className="text-text-2">{t('ops.staff.col.pin')}</dt>
+            <dd>{u.hasPin ? t('ops.staff.pinSet') : t('ops.staff.pinNotSet')}</dd>
+          </>
+        )}
+        <dt className="text-text-2">{t('ops.staff.col.lastLogin')}</dt>
+        <dd>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : t('ops.staff.never')}</dd>
+      </dl>
+    </div>
+  );
 
   return (
     <section>
@@ -396,9 +514,12 @@ export default function StaffPage() {
 
       {list.isError && <QueryError className="mb-4" error={list.error} onRetry={() => list.refetch()} />}
       {(!list.isError || rows.length > 0) && (
-        <DataTable
+        <ResponsiveList
           caption={t('ops.staff.title')}
           columns={columns}
+          actionsHeader={t('ops.staff.col.actions')}
+          actions={rowActions}
+          card={staffCard}
           rows={rows}
           loading={list.isPending}
           empty={
@@ -417,6 +538,16 @@ export default function StaffPage() {
       <LoadMore query={list} />
 
       {creating && <CreateSheet onClose={() => setCreating(false)} onCreated={created} />}
+      {editing && (
+        <EditSheet
+          user={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(name) => {
+            setEditing(null);
+            toast.success(t('ops.staff.updatedToast', { name }));
+          }}
+        />
+      )}
       {resetting && <ResetPinSheet user={resetting} onClose={() => setResetting(null)} onDone={pinDone} />}
       {secret && <SecretSheet secret={secret} onDone={() => setSecret(null)} />}
       <ConfirmDialog

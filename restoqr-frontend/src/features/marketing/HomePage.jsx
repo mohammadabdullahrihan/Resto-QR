@@ -96,6 +96,7 @@ function Home() {
             <a href="#how" className={buttonClass({ variant: 'ghost' })}>{t('marketing.nav.how')}</a>
             <a href="#roles" className={buttonClass({ variant: 'ghost' })}>{t('marketing.nav.roles')}</a>
             <a href="#features" className={buttonClass({ variant: 'ghost' })}>{t('marketing.nav.features')}</a>
+            <a href="#pricing" className={buttonClass({ variant: 'ghost' })}>{t('marketing.nav.pricing')}</a>
           </nav>
           <ThemeToggle />
           <LanguageToggle />
@@ -185,7 +186,27 @@ function Home() {
           </ul>
         </Section>
 
-        <Section id="honest">
+        <Section id="pricing">
+          <div className="max-w-readable">
+            <h2 className="text-2xl font-bold text-text">{t('marketing.pricing.title')}</h2>
+            <p className="mt-2 text-lg text-text-2">{t('marketing.pricing.lead')}</p>
+            <div className="mt-6 rounded-lg border border-border-strong bg-surface p-6">
+              <p className="text-4xl font-bold text-text">{t('marketing.pricing.price')}</p>
+              <p className="mt-1 text-base text-text-2">{t('marketing.pricing.per')}</p>
+              <ul className="mt-5 space-y-2 text-lg text-text">
+                {t('marketing.pricing.items', { returnObjects: true }).map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span aria-hidden="true" className="text-success">✓</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="mt-4 text-base text-text-2">{t('marketing.pricing.note')}</p>
+          </div>
+        </Section>
+
+        <Section id="honest" tone="alt">
           <div className="max-w-readable rounded-lg border border-border-strong bg-surface p-6">
             <h2 className="text-2xl font-bold text-text">{t('marketing.honest.title')}</h2>
             <p className="mt-3 text-lg text-text">{t('marketing.honest.money')}</p>
@@ -193,7 +214,7 @@ function Home() {
           </div>
         </Section>
 
-        <Section id="contact" tone="alt">
+        <Section id="contact">
           <div className="max-w-readable">
             <h2 className="text-2xl font-bold text-text">{t('marketing.cta.title')}</h2>
             <p className="mt-2 text-lg text-text-2">{t(CONTACT ? 'marketing.cta.body' : 'marketing.cta.noContact')}</p>

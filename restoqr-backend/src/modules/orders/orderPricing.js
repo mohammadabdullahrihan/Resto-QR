@@ -40,7 +40,7 @@ export async function buildLines(items, { reuse = [] } = {}) {
       return {
         unitPrice: l.unitPrice,
         qty: req.qty,
-        snapshot: { _id: l._id, menuItemId: l.menuItemId, nameSnapshot: l.nameSnapshot, variantSnapshot: l.variantSnapshot ? { name: l.variantSnapshot.name, priceDelta: l.variantSnapshot.priceDelta } : null, status: l.status, ...note },
+        snapshot: { _id: l._id, menuItemId: l.menuItemId, nameSnapshot: l.nameSnapshot, variantSnapshot: l.variantSnapshot ? { variantId: l.variantSnapshot.variantId, name: l.variantSnapshot.name, priceDelta: l.variantSnapshot.priceDelta } : null, status: l.status, ...note },
       };
     }
 
@@ -48,7 +48,7 @@ export async function buildLines(items, { reuse = [] } = {}) {
     return {
       unitPrice: unitPriceOf(menu.price, variant?.priceDelta ?? 0),
       qty: req.qty,
-      snapshot: { menuItemId: menu._id, nameSnapshot: menu.nameBn, variantSnapshot: variant ? { name: variant.name, priceDelta: variant.priceDelta } : null, ...note },
+      snapshot: { menuItemId: menu._id, nameSnapshot: menu.nameBn, variantSnapshot: variant ? { variantId: variant._id, name: variant.name, priceDelta: variant.priceDelta } : null, ...note },
     };
   });
 

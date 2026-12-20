@@ -10,6 +10,8 @@ import { wrap } from '../../utils/http.js';
 // Mounted under /menu/items; the parent router has already authenticated the request.
 const router = Router();
 const editors = requireRole('owner', 'manager');
+// The kitchen is the first to know a dish has run out, so it may flip the sold-out switch (and only that switch).
+const availabilityEditors = requireRole('owner', 'manager', 'kitchen');
 const readers = requireRole('owner', 'manager', 'cashier', 'waiter', 'kitchen');
 
 router.get('/', readers, validateQuery(listItemsQuery), wrap(async (req, res) => res.json({ items: (await service.listItems(req.validatedQuery)).map(toMenuItem) })));
@@ -18,7 +20,7 @@ router.post('/', editors, validateBody(createItemSchema), wrap(async (req, res) 
 
 router.patch(
   '/:id/availability',
-  editors,
+  availabilityEditors,
   validateParams(idParams),
   validateBody(availabilitySchema),
   wrap(async (req, res) => res.json({ item: toMenuItem(await service.setAvailability(req, req.validatedParams.id, req.body.isAvailable)) })),

@@ -187,11 +187,17 @@ describe('money: paying at the same moment', () => {
     const guest = o.guest;
     const [pay, late] = await Promise.all([f.payCash(o.sessionId, [o.orderId], o.total), f.placeAs(guest, [{ menuItemId: f.items.side.id, qty: 1 }])]);
     expect(pay.status).toBe(201);
-    expect(late.status).toBe(201);
-    const lateOrder = await f.getOrder(late.body.order.id);
-    expect(lateOrder.status).toBe('placed');
-    const open = await f.session(o.tableId);
-    expect(open?.status).toBe('open'); // the late order sits in a session that is open, so the cashier will see it
+    // Either the order got in before the payment committed, or the payment closed the table first and the old token is stale (401).
+    expect([201, 401]).toContain(late.status);
+    if (late.status === 201) {
+      const lateOrder = await f.getOrder(late.body.order.id);
+      expect(lateOrder.status).toBe('placed');
+      const open = await f.session(o.tableId);
+      expect(open?.status).toBe('open'); // the late order sits in a session that is open, so the cashier will see it
+    } else {
+      expect(late.body.error.code).toBe('TABLE_TOKEN_INVALID');
+      expect(await f.session(o.tableId)).toBeUndefined(); // and nothing was created
+    }
   });
 });
 
@@ -247,7 +253,7 @@ describe('money: refunds decided at the same moment', () => {
   });
 
   test('the same request approved from three counters at once is applied once', async () => {
-    // Three, because every attempt reserves one of the approver's three PIN strikes BEFORE its PIN is compared (that is what
+    // Three, because every attempt reserves one of the cashier-and-approver pair's three PIN strikes BEFORE its PIN is compared (that is what
     // stops a burst of parallel guesses). A fourth simultaneous attempt is refused with PIN_LOCKED by design, even with the right PIN.
     const p = await paid();
     const id = f.ok(await request_(p, 777), 201).refund.id;
@@ -255,10 +261,10 @@ describe('money: refunds decided at the same moment', () => {
     expect(statuses(results)).toEqual([200, 409, 409]);
     const refunded = f.ok(await f.call(f.tok.owner, 'get', `/refunds?paymentId=${p.paymentId}&status=approved`)).items.reduce((s, r) => s + r.amount, 0);
     expect(refunded).toBe(777);
-    expect((await decide('approve', f.ok(await request_(p, 5), 201).refund.id)).status).toBe(200); // and the approver is not left locked
+    expect((await decide('approve', f.ok(await request_(p, 5), 201).refund.id)).status).toBe(200); // and the pair is not left locked
   });
 
-  test('guessing the approval PIN in parallel does not get more than three guesses before the lock', async () => {
+  test('guessing the approval PIN in parallel does not get more than three guesses per cashier+approver pair before the lock, and locks nobody else', async () => {
     const p = await paid();
     const id = f.ok(await request_(p, 50), 201).refund.id;
     const wrong = await Promise.all(Array.from({ length: 12 }, (_, i) => decide('approve', id, String(1000 + i))));
@@ -266,7 +272,10 @@ describe('money: refunds decided at the same moment', () => {
     expect(count(codes, 'INVALID_CREDENTIALS')).toBeLessThanOrEqual(3);
     expect(codes.every((c) => ['INVALID_CREDENTIALS', 'PIN_LOCKED'].includes(c))).toBe(true);
     const right = await decide('approve', id, PIN);
-    expect([right.status, right.body.error.code]).toEqual([429, 'PIN_LOCKED']); // locked: even the real PIN waits
+    expect([right.status, right.body.error.code]).toEqual([429, 'PIN_LOCKED']); // locked: even the real PIN waits (for this cashier)
+    // The manager is not locked out for anyone else: another requester's session with the real PIN goes through.
+    const other = await f.call(f.tok.owner, 'patch', `/refunds/${id}/approve`, { approverId: approver, pin: PIN });
+    expect(other.status).toBe(200);
   });
 });
 

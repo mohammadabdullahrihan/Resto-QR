@@ -132,6 +132,25 @@ describe('logo', () => {
     expect((await patch(owner.token, { logo: logo(a.restaurant._id, { url: 'http://res.cloudinary.com/x.png' }) })).status).toBe(400);
     expect((await patch(owner.token, { logo: { ...logo(a.restaurant._id), extra: 1 } })).status).toBe(400);
   });
+
+  test('the path rule is the logo folder: this restaurant\'s menu folder, a prefix lookalike and a traversal are refused', async () => {
+    const { a, owner } = await setup();
+    const id = a.restaurant._id;
+    for (const publicId of [`restoqr/${id}/menu/abc`, `restoqr/${id}/logo`, `restoqr/${id}/logos/abc`, `restoqr/${id}x/logo/abc`, `x/restoqr/${id}/logo/abc`]) {
+      const res = await patch(owner.token, { logo: logo(id, { publicId }) });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
+    expect((await patch(owner.token, { logo: logo(id) })).status).toBe(200);
+  });
+
+  test('only the owner may set or remove the logo; replacing it is audited', async () => {
+    const { a, owner, waiterToken } = await setup();
+    expect((await patch(waiterToken, { logo: null })).status).toBe(403);
+    expect((await patch(owner.token, { logo: logo(a.restaurant._id) })).status).toBe(200);
+    expect((await patch(owner.token, { logo: null })).status).toBe(200);
+    expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'settings.update' }))).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe('sockets', () => {

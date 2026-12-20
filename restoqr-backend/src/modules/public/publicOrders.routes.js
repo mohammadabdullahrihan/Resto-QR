@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticateTable } from '../../middleware/tableAuth.js';
+import { authenticateTable, requireFreshTable } from '../../middleware/tableAuth.js';
 import { publicOrderLimiter } from '../../middleware/rateLimit.js';
 import { validateBody, validateParams } from '../../middleware/validate.js';
 import { publicOrderSchema } from '../orders/orders.validation.js';
@@ -17,6 +17,7 @@ router.use(authenticateTable);
 
 router.post(
   '/',
+  requireFreshTable,
   publicOrderLimiter,
   validateBody(publicOrderSchema),
   wrap(async (req, res) => {
@@ -38,6 +39,7 @@ router.get(
 
 router.post(
   '/:id/cancel',
+  requireFreshTable,
   validateParams(idParams),
   wrap(async (req, res) => res.json({ order: toCustomerOrder(await cancelByCustomer(req.validatedParams.id, req.table.id)) })),
 );

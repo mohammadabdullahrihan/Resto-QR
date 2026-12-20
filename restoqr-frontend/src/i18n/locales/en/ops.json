@@ -263,7 +263,14 @@
         "done": "I have noted it",
         "mustChange": "They must change the password at first sign-in.",
         "copyFirst": "Copy or write it down before you close. It will not be shown again."
-      }
+      },
+      "editTitle": "Edit {{name}}",
+      "updatedToast": "{{name}} saved",
+      "nothingChanged": "Nothing changed",
+      "ownerRoleFixed": "The owner's role cannot be changed",
+      "roleHintPin": "You can switch between waiter and kitchen. To move someone to a role that signs in by email, add a new staff member.",
+      "roleHintEmail": "You can switch between cashier and manager. To move someone to a role that signs in with a PIN, add a new staff member.",
+      "roleChangeWarning": "Changing the role signs them out right away. They must sign in again."
     },
     "settings": {
       "title": "Restaurant settings",
@@ -272,7 +279,6 @@
       "name": "Restaurant name",
       "phone": "Phone",
       "address": "Address",
-      "logoAlt": "Restaurant logo",
       "rates": "VAT and service charge",
       "vat": "VAT (%)",
       "serviceCharge": "Service charge (%)",
@@ -288,7 +294,28 @@
       "requireWaiterConfirm": "Waiter must confirm orders",
       "requireWaiterConfirmHint": "When on, an order reaches the kitchen only after a waiter confirms it",
       "nothingChanged": "Nothing changed",
-      "saved": "Settings saved"
+      "saved": "Settings saved",
+      "logo": {
+        "label": "Logo",
+        "previewAlt": "Restaurant logo",
+        "choose": "Choose logo",
+        "replace": "Replace logo",
+        "remove": "Remove logo",
+        "hint": "JPG, PNG or WebP. Large images are shrunk automatically. The logo saves by itself after the upload and shows on the customer menu.",
+        "preparing": "Shrinking the image…",
+        "uploading": "Uploading… {{percent}}%",
+        "saving": "Saving the logo…",
+        "saved": "Logo saved",
+        "removed": "Logo removed",
+        "errors": {
+          "TYPE": "Choose a JPG, PNG or WebP image",
+          "TOO_BIG": "That image is too large, choose a smaller one",
+          "COMPRESS": "That image could not be read, try another",
+          "CONFIG": "Image upload is not available right now",
+          "NETWORK": "No internet connection, try again",
+          "CLOUD": "The image did not upload, try again"
+        }
+      }
     }
   }
 }

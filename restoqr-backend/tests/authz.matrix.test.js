@@ -19,6 +19,7 @@ const ROLES = ['owner', 'manager', 'cashier', 'waiter', 'kitchen', 'superadmin']
 const R5 = ['owner', 'manager', 'cashier', 'waiter', 'kitchen']; // any restaurant staff
 const OM = ['owner', 'manager'];
 const OMC = ['owner', 'manager', 'cashier'];
+const OMK = ['owner', 'manager', 'kitchen'];
 const OMW = ['owner', 'manager', 'waiter'];
 const OWNER = ['owner'];
 
@@ -39,7 +40,7 @@ const SPEC = {
   'GET /menu/items/:id': R5,
   'PATCH /menu/items/:id': OM,
   'DELETE /menu/items/:id': OM,
-  'PATCH /menu/items/:id/availability': OM,
+  'PATCH /menu/items/:id/availability': OMK,
   'GET /orders': R5,
   'POST /orders': OMW,
   'GET /orders/:id': R5,

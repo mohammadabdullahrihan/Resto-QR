@@ -11,7 +11,7 @@ const itemSchema = new mongoose.Schema({
   menuItemId: { ...oid('MenuItem'), required: true },
   nameSnapshot: { type: String, required: true, trim: true, maxlength: 80 },
   variantSnapshot: {
-    type: new mongoose.Schema({ name: { type: String, required: true, maxlength: 40 }, priceDelta: { type: Number, required: true, validate: isInt } }, { _id: false }),
+    type: new mongoose.Schema({ variantId: { type: mongoose.Schema.Types.ObjectId }, name: { type: String, required: true, maxlength: 40 }, priceDelta: { type: Number, required: true, validate: isInt } }, { _id: false }),
     default: null,
   },
   unitPrice: { type: Number, required: true, min: 1, validate: isInt }, // price + variant delta, int paisa

@@ -47,14 +47,19 @@ export function loadMenu(restaurantId) {
 }
 
 export const issueSession = (table) =>
-  signTableToken({ restaurantId: table.restaurantId, tableId: table._id, rot: table.qrRotatedAt?.getTime() ?? 0 });
+  signTableToken({ restaurantId: table.restaurantId, tableId: table._id, rot: table.qrRotatedAt?.getTime() ?? 0, ge: table.guestEpoch ?? 0 });
 
 /** True when `authorization` carries a still-valid session for exactly this table. */
 export function hasValidSession(authorization, table) {
   if (!authorization?.startsWith('Bearer ')) return false;
   try {
     const p = verifyTableToken(authorization.slice(7));
-    return p.tableId === String(table._id) && p.restaurantId === String(table.restaurantId) && p.rot === (table.qrRotatedAt?.getTime() ?? 0);
+    return (
+      p.tableId === String(table._id) &&
+      p.restaurantId === String(table.restaurantId) &&
+      p.rot === (table.qrRotatedAt?.getTime() ?? 0) &&
+      p.ge === (table.guestEpoch ?? 0) // a token from before the table's last session close is not reused: scanning again gets a new one
+    );
   } catch {
     return false;
   }

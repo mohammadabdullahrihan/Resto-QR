@@ -2,6 +2,8 @@ import { startDb, stopDb, clearDb, makeRestaurant } from './helpers.js';
 import { Table, newQrToken } from '../src/models/Table.js';
 import { User } from '../src/models/User.js';
 import { AuditLog } from '../src/models/AuditLog.js';
+import { ApprovalAttempt } from '../src/models/ApprovalAttempt.js';
+import mongoose from '../src/config/mongoose.js';
 import { runWithTenant, runUnscoped } from '../src/utils/tenantContext.js';
 
 beforeAll(startDb);
@@ -64,5 +66,19 @@ describe('AuditLog', () => {
     expect(await as(b, () => AuditLog.countDocuments())).toBe(1);
     expect(await runUnscoped(() => AuditLog.countDocuments())).toBe(2);
     await expect(as(a, () => AuditLog.create({ restaurantId: b, action: 'settings.update' }))).rejects.toThrow();
+  });
+});
+
+describe('ApprovalAttempt', () => {
+  test('wrong-PIN strikes of one restaurant are invisible and immutable from another, and cannot be created across tenants', async () => {
+    const { a, b } = await two();
+    const [approverId, requesterId] = [new mongoose.Types.ObjectId(), new mongoose.Types.ObjectId()];
+    const row = await as(a, () => ApprovalAttempt.create({ approverId, requesterId, failedAttempts: 2 }));
+    expect(await as(b, () => ApprovalAttempt.findById(row._id))).toBeNull();
+    expect(await as(b, () => ApprovalAttempt.countDocuments())).toBe(0);
+    expect((await as(b, () => ApprovalAttempt.updateOne({ _id: row._id }, { failedAttempts: 0 }))).matchedCount).toBe(0);
+    expect((await as(b, () => ApprovalAttempt.deleteMany({ approverId }))).deletedCount).toBe(0);
+    expect((await as(a, () => ApprovalAttempt.findById(row._id))).failedAttempts).toBe(2);
+    await expect(as(a, () => ApprovalAttempt.create({ restaurantId: b, approverId, requesterId }))).rejects.toThrow();
   });
 });

@@ -10,6 +10,8 @@ export const MAX_INPUT_BYTES = 20 * 1024 * 1024;
 /** Cloudinary preset limit (04 §6): checked on the resized file. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const RESIZE = { maxSizeMB: 1, maxWidthOrHeight: 1600 };
+/** The restaurant logo (A9): small, it is shown at about 64 px high. */
+export const LOGO_RESIZE = { maxSizeMB: 0.5, maxWidthOrHeight: 512 };
 
 /** Client-only failure with a stable code (TYPE, TOO_BIG, COMPRESS, CONFIG, NETWORK, CLOUD, ABORT). */
 export class UploadError extends Error {
@@ -27,13 +29,13 @@ export function checkFile(file) {
   return null;
 }
 
-/** Downscale to <= 1600 px and about 1 MB. The library is loaded on demand: it stays out of every other bundle. */
-export async function prepareImage(file) {
+/** Downscale to <= 1600 px and about 1 MB (or the given `resize`). The library is loaded on demand: it stays out of every other bundle. */
+export async function prepareImage(file, resize = RESIZE) {
   let out;
   try {
     const { default: imageCompression } = await import('browser-image-compression');
     // No web worker: the library would fetch its worker script from a CDN, which the production CSP blocks.
-    out = await imageCompression(file, { ...RESIZE, useWebWorker: false });
+    out = await imageCompression(file, { ...resize, useWebWorker: false });
   } catch {
     throw new UploadError('COMPRESS');
   }
@@ -81,24 +83,29 @@ export function uploadToCloudinary({ file, sign, onProgress, signal }) {
 
 /**
  * The whole pipeline. `onPhase('preparing' | 'uploading')` and `onProgress(0-100)` drive the UI.
+ * `kind` picks the signed folder ('menu' | 'logo', the server decides the path) and `resize` the target size.
  * Throws UploadError, or the ApiError of the sign call (UPLOADS_NOT_CONFIGURED, NETWORK, ...).
  */
-export async function uploadMenuImage(file, { onPhase, onProgress, signal } = {}) {
+export async function uploadImage(file, { kind = 'menu', resize = RESIZE, onPhase, onProgress, signal } = {}) {
   const early = checkFile(file);
   if (early) throw new UploadError(early);
   onPhase?.('preparing');
-  const resized = await prepareImage(file);
+  const resized = await prepareImage(file, resize);
   if (signal?.aborted) throw new UploadError('ABORT');
-  const sign = await signUpload('menu'); // fetched after resizing so the signature is fresh
+  const sign = await signUpload(kind); // fetched after resizing so the signature is fresh
   onPhase?.('uploading');
   onProgress?.(0);
   return uploadToCloudinary({ file: resized, sign, onProgress, signal });
 }
 
+export const uploadMenuImage = (file, opts = {}) => uploadImage(file, { ...opts, kind: 'menu', resize: RESIZE });
+/** The logo: signed into the restaurant's `logo` folder (owner only) and shrunk to 512 px. */
+export const uploadLogoImage = (file, opts = {}) => uploadImage(file, { ...opts, kind: 'logo', resize: LOGO_RESIZE });
+
 /**
- * Smaller copy for lists and previews. Falls back to the original when the URL is not a Cloudinary delivery URL;
+ * Smaller copy for lists and previews (`crop` 'fill' crops to a square, 'fit' keeps the whole picture, e.g. a logo). Falls back to the original when the URL is not a Cloudinary delivery URL;
  * callers also fall back on load error (transformations can be restricted on the account).
  */
-export function thumbnailUrl(url, size = 128) {
-  return typeof url === 'string' && url.includes('/image/upload/') ? url.replace('/image/upload/', `/image/upload/c_fill,w_${size},h_${size},f_auto,q_auto/`) : url;
+export function thumbnailUrl(url, size = 128, crop = 'fill') {
+  return typeof url === 'string' && url.includes('/image/upload/') ? url.replace('/image/upload/', `/image/upload/c_${crop},w_${size},h_${size},f_auto,q_auto/`) : url;
 }

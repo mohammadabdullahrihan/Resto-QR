@@ -59,7 +59,7 @@
 | DELETE | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string | — |
 | GET | `/api/v1/menu/items/:id` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string | — |
 | PATCH | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string<br>body: categoryId?: string, nameBn?: string, nameEn?: string, descriptionBn?: string, price?: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, tags?: string[], sortOrder?: integer | — |
-| PATCH | `/api/v1/menu/items/:id/availability` | owner, manager (staff token) | params: id: string<br>body: isAvailable: boolean | — |
+| PATCH | `/api/v1/menu/items/:id/availability` | owner, manager, kitchen (staff token) | params: id: string<br>body: isAvailable: boolean | — |
 
 ## orders
 
@@ -155,7 +155,7 @@
 | GET | `/api/v1/users` | owner, manager (staff token) | query: limit?: integer, cursor?: string, role?: owner\|manager\|cashier\|waiter\|kitchen, active?: true\|false | — |
 | POST | `/api/v1/users` | owner (staff token) | body: name: string, role: owner\|manager\|cashier\|waiter\|kitchen, email?: string, pin?: string | — |
 | GET | `/api/v1/users/:id` | owner, manager (staff token) | params: id: string | — |
-| PATCH | `/api/v1/users/:id` | owner (staff token) | params: id: string<br>body: name?: string, email?: string, role?: owner\|manager\|cashier\|waiter\|kitchen | — |
+| PATCH | `/api/v1/users/:id` | owner (staff token) | params: id: string<br>body: name?: string, email?: string, role?: waiter\|kitchen\|cashier\|manager | — |
 | POST | `/api/v1/users/:id/deactivate` | owner (staff token) | params: id: string | — |
 | POST | `/api/v1/users/:id/reactivate` | owner (staff token) | params: id: string | — |
 | POST | `/api/v1/users/:id/reset-pin` | owner (staff token) | params: id: string<br>body: pin: string | — |

@@ -6,7 +6,8 @@
       "login": "Log in",
       "how": "How it works",
       "roles": "Who gets what",
-      "features": "Features"
+      "features": "Features",
+      "pricing": "Pricing"
     },
     "hero": {
       "eyebrow": "Made for restaurants in Bangladesh",
@@ -145,6 +146,19 @@
       "rights": "© RestoQR",
       "tagline": "QR ordering for restaurants",
       "login": "Log in"
+    },
+    "pricing": {
+      "title": "Pricing",
+      "lead": "One plan, no hidden costs.",
+      "price": "৳999",
+      "per": "per month, per restaurant",
+      "items": [
+        "Every table, every staff member, every screen (guest, waiter, kitchen, cashier, owner)",
+        "No setup fee, no commission",
+        "We help you set up your menu and tables",
+        "First 30 days free"
+      ],
+      "note": "We confirm the price with you directly when the account is opened."
     }
   }
 }

@@ -10,8 +10,19 @@ import Thumb from './Thumb.jsx';
  * Item photo: choose -> resize -> sign -> upload with progress (A2). `value` is the saved image object (or null);
  * `onChange(image | null)` hands back the new one; `onBusyChange(true|false)` lets the form block Save mid-upload.
  * When the server has no Cloudinary configured the picker is replaced by a note: the item can be saved without a photo.
+ * Reused for the restaurant logo (A9): pass `upload={uploadLogoImage}`, its own strings (`i18nKey`: label, previewAlt,
+ * choose, replace, remove, hint, preparing, uploading, errors.*), `fit="contain"` and a `previewClassName`.
  */
-export default function ImageField({ value, onChange, onBusyChange, disabled = false }) {
+export default function ImageField({
+  value,
+  onChange,
+  onBusyChange,
+  disabled = false,
+  upload = uploadMenuImage,
+  i18nKey = 'catalog.image',
+  fit = 'cover',
+  previewClassName = 'aspect-4/3 w-full max-w-xs',
+}) {
   const { t } = useTranslation();
   const picker = useRef(null);
   const controller = useRef(null);
@@ -31,11 +42,11 @@ export default function ImageField({ value, onChange, onBusyChange, disabled = f
     controller.current = ctl;
     onBusyChange?.(true);
     try {
-      onChange(await uploadMenuImage(file, { signal: ctl.signal, onPhase: setPhase, onProgress: setProgress }));
+      onChange(await upload(file, { signal: ctl.signal, onPhase: setPhase, onProgress: setProgress }));
     } catch (err) {
       if (err instanceof UploadError) {
         if (err.code !== 'ABORT') {
-          setError(t(`catalog.image.errors.${err.code}`));
+          setError(t(`${i18nKey}.errors.${err.code}`));
           if (err.code !== 'TYPE') setFailedFile(file);
         }
       } else if (errorCode(err) === 'UPLOADS_NOT_CONFIGURED') {
@@ -58,7 +69,7 @@ export default function ImageField({ value, onChange, onBusyChange, disabled = f
   }
 
   const working = phase !== null;
-  const label = t('catalog.image.label');
+  const label = t(`${i18nKey}.label`);
   return (
     <div role="group" aria-label={label} className="space-y-3">
       <p className="text-sm font-medium text-text">{label}</p>
@@ -67,17 +78,17 @@ export default function ImageField({ value, onChange, onBusyChange, disabled = f
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
-            <Thumb image={value} size={480} alt={value ? t('catalog.image.previewAlt') : ''} className="aspect-4/3 w-full max-w-xs" />
+            <Thumb image={value} size={480} fit={fit} alt={value ? t(`${i18nKey}.previewAlt`) : ''} className={previewClassName} />
             <div className="flex flex-wrap gap-2">
               <input ref={picker} type="file" accept={ACCEPT_ATTR} hidden data-testid="image-input" onChange={picked} />
               <Button variant="secondary" disabled={disabled || working} onClick={() => picker.current?.click()}>
                 <ImagePlus aria-hidden="true" className="size-5" />
-                {value ? t('catalog.image.replace') : t('catalog.image.choose')}
+                {value ? t(`${i18nKey}.replace`) : t(`${i18nKey}.choose`)}
               </Button>
               {value && !working && (
                 <Button variant="ghost" disabled={disabled} onClick={() => onChange(null)}>
                   <X aria-hidden="true" className="size-5" />
-                  {t('catalog.image.remove')}
+                  {t(`${i18nKey}.remove`)}
                 </Button>
               )}
               {working && (
@@ -87,13 +98,13 @@ export default function ImageField({ value, onChange, onBusyChange, disabled = f
               )}
             </div>
           </div>
-          <p className="text-sm text-text-2">{t('catalog.image.hint')}</p>
+          <p className="text-sm text-text-2">{t(`${i18nKey}.hint`)}</p>
         </>
       )}
 
       {working && (
         <div role="status" className="space-y-1">
-          <p className="text-sm text-text">{phase === 'preparing' ? t('catalog.image.preparing') : t('catalog.image.uploading', { percent: progress })}</p>
+          <p className="text-sm text-text">{phase === 'preparing' ? t(`${i18nKey}.preparing`) : t(`${i18nKey}.uploading`, { percent: progress })}</p>
           <progress className="h-2 w-full accent-primary" max={100} value={phase === 'uploading' ? progress : undefined} aria-label={label} />
         </div>
       )}

@@ -116,6 +116,7 @@ function useUserMutation(fn) {
 }
 
 export const useCreateUser = () => useUserMutation((body) => api('/users', { method: 'POST', body }));
+export const useUpdateUser = () => useUserMutation(({ id, ...body }) => api(`/users/${id}`, { method: 'PATCH', body }).then((r) => r.user));
 export const useResetPin = () => useUserMutation(({ id, pin }) => api(`/users/${id}/reset-pin`, { method: 'POST', body: { pin } }));
 export const useSetUserActive = () => useUserMutation(({ id, active }) => api(`/users/${id}/${active ? 'reactivate' : 'deactivate'}`, { method: 'POST' }));
 

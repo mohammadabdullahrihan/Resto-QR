@@ -5,7 +5,7 @@ import '../src/i18n/index.js';
 import { ToastViewport, useToastStore } from '../src/components/ui/index.js';
 import { useAuthStore } from '../src/stores/authStore.js';
 import { db } from '../src/lib/offlineDb.js';
-import { useSoundStore } from '../src/lib/waiterSound.js';
+import { useStaffSound } from '../src/lib/staffSound.js';
 import { mockApi, apiError } from './helpers/render.jsx';
 import { makeSocket, menuRoutes } from './waiterFixtures.js';
 
@@ -51,7 +51,7 @@ beforeEach(async () => {
   localStorage.clear();
   oscillators.mockClear();
   window.AudioContext = FakeAudioContext;
-  useSoundStore.setState({ enabled: false, unlocked: false });
+  useStaffSound.setState({ prefs: { waiter: false, kitchen: false, cashier: false }, unlocked: false });
   await db.outbox.clear();
 });
 
@@ -98,15 +98,26 @@ describe('waiter shell', () => {
 
   test('a remembered choice is unlocked again by the first tap of the next page load, not before', async () => {
     mockApi(base);
-    useSoundStore.setState({ enabled: true, unlocked: false });
+    useStaffSound.setState({ prefs: { waiter: true, kitchen: false, cashier: false }, unlocked: false });
     mount();
     await screen.findByRole('navigation', { name: 'ওয়েটার মেনু' });
     act(() => socket.current.trigger('order:new', { id: 'n1', tableLabel: '5' }));
     expect(oscillators).not.toHaveBeenCalled();
     fireEvent.pointerDown(document.body);
-    await waitFor(() => expect(useSoundStore.getState().unlocked).toBe(true));
+    await waitFor(() => expect(useStaffSound.getState().unlocked).toBe(true));
     act(() => socket.current.trigger('order:new', { id: 'n2', tableLabel: '5' }));
     expect(oscillators).toHaveBeenCalled();
+  });
+
+  test('the sound control says its state in words, and explains the browser block in one line', async () => {
+    mockApi(base);
+    mount();
+    await screen.findByRole('navigation', { name: 'ওয়েটার মেনু' });
+    expect(screen.getByTestId('sound-hint')).toHaveTextContent('শব্দ বন্ধ আছে');
+    act(() => useStaffSound.setState({ prefs: { waiter: true, kitchen: false, cashier: false }, unlocked: false }));
+    expect(screen.getByTestId('sound-hint')).toHaveTextContent('ব্রাউজার শব্দ আটকে রেখেছে — স্ক্রিনে একবার ট্যাপ করুন');
+    fireEvent.click(screen.getByRole('button', { name: 'শব্দ চালু করুন' }));
+    await waitFor(() => expect(screen.getByTestId('sound-hint')).toHaveTextContent('শব্দ চালু আছে'));
   });
 
   test('the Inbox link carries a live count of orders waiting for a waiter, and a hidden status line announces it', async () => {

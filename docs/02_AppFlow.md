@@ -99,7 +99,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `ACCOUNT_LOCKED` | 401 | Locked banner; disable submit for 5 min (no countdown required) |
 | `REFRESH_INVALID` / `REFRESH_REUSED` | 401 | Sign out → `/login` with toast `auth.sessionEnded` |
 | `ACCOUNT_SUSPENDED` | 403 | Full-page "অ্যাকাউন্ট স্থগিত" + contact line |
-| `TABLE_TOKEN_INVALID` | 401 | Customer: C-ERR card "QR আবার স্ক্যান করুন" (token expired, table deactivated, or QR regenerated) |
+| `TABLE_TOKEN_INVALID` | 401 | Customer: C-ERR card "QR আবার স্ক্যান করুন" (token expired, table deactivated, QR regenerated, or — **writes only** (place order, cancel, call a waiter) — the table was closed/paid since the QR was scanned: the token is then read-only and a new scan returns a fresh one) |
 | `ROLE_FORBIDDEN` / `NO_TENANT` | 403 | Redirect to role home |
 | `UPLOADS_NOT_CONFIGURED` | 503 | Image picker shows "ছবি আপলোড এখন চালু নেই"; item can still be saved without an image |
 | `IN_USE` | 409 | Toast: "এই ক্যাটাগরিতে আইটেম আছে — আগে সরান বা নিষ্ক্রিয় করুন" (category with items cannot be deleted) |
@@ -127,7 +127,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `BAD_REQUEST` | 400 | Not shown to people: the request body could not be read (aborted upload). Generic error |
 | `PAYLOAD_TOO_LARGE` | 413 | Not shown to people: a body over the 100 kB limit (notes and names have their own, much smaller limits, so this is a bug or an attack). Generic error |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | Not shown to people: an unsupported content encoding. Generic error |
-| `PIN_LOCKED` | 429 | Approval dialog shows lock message |
+| `PIN_LOCKED` | 429 | Approval dialog shows lock message. Raised when **this requester** has 3 wrong approval PINs against **this approver** (5 min), or — rarer — when the approver's PIN has been guessed wrong ≥ 12 times in 15 min by many different accounts (everyone is refused until it passes or the owner resets that approver's PIN) |
 | `NETWORK` (client-only) | — | Offline badge; queue if allowed else inline error |
 | `INTERNAL` | 500 | Fatal/recoverable error card + Sentry |
 
@@ -183,7 +183,7 @@ stateDiagram-v2
 
 **Calls:** `POST /public/calls {type: waiter|bill}` (table token) → `201`, or `429 RATE_LIMITED` with `details.retryAfterSeconds` inside the 60 s per-(table,type) cooldown; `GET /calls?status=open|handled` and `PATCH /calls/:id/handle` for owner/manager/waiter/cashier (idempotent). Socket: `call:new` and `call:handled` → waiters.
 
-**Customer endpoints (table token, own table only):** `POST /public/orders {clientOrderId(uuid), items:[{menuItemId, variantId?, qty, note?}], tableNote?}` → `201` (new) or `200` (replay of the same `clientOrderId`); `GET /public/orders/:id`; `POST /public/orders/:id/cancel` (only while `placed`; repeating it is harmless). The customer view never contains internal ids, `source`, `clientOrderId` or staff identities. Another table's order id is `404`. Rate limit 10 / 10 min per (IP, table).
+**Customer endpoints (table token, own table only):** `POST /public/orders {clientOrderId(uuid), items:[{menuItemId, variantId?, qty, note?}], tableNote?}` → `201` (new) or `200` (replay of the same `clientOrderId`); `GET /public/orders/:id`; `POST /public/orders/:id/cancel` (only while `placed`; repeating it is harmless). The customer view never contains internal ids, `source`, `clientOrderId` or staff identities. Another table's order id is `404`. Rate limit 10 / 10 min per (IP, table). The three write calls (`POST /public/orders`, `POST /public/orders/:id/cancel`, `POST /public/calls`) need a **current** table token: a token issued before the table's last session closed (paid or idle sweep) is refused `401 TABLE_TOKEN_INVALID` so the next party at the table cannot order with the previous party's token; the `GET` calls still work with it (the old party can keep watching its own order turn "paid").
 
 ### 3.2 Table session
 
@@ -208,10 +208,10 @@ stateDiagram-v2
   approved --> [*]
   denied --> [*]
 ```
-Rules: `amount ≤ payment.amount − Σ approved refunds`. Wrong approval PIN → `INVALID_CREDENTIALS` and counts toward a 3-strike, 5-minute `PIN_LOCKED` for **that approver** (the approver is chosen from a dropdown of active managers/owners on the device; the session user stays the cashier). Refund rows are never edited/deleted; every transition writes `auditLogs`.
+Rules: `amount ≤ payment.amount − Σ approved refunds`. Wrong approval PIN → `INVALID_CREDENTIALS` and counts toward a 3-strike, 5-minute `PIN_LOCKED` for **that (approver, requester) pair**, where the requester is the logged-in session user (usually the cashier; the approver is chosen from a dropdown of active managers/owners on the device). So a cashier can only lock *themselves* out of a manager, never the manager for anyone else; only the restaurant owner can lock an approver out for everyone (deactivate the user in the staff page, or reset the PIN). A correct PIN resets the pair; the 3rd wrong PIN is audited as `auth.pin_locked` (actor = requester, entity = approver). **Global brake:** if the wrong-PIN strikes of all requesters against one approver reach 12 within 15 minutes (only possible with 4+ different accounts all guessing), every requester gets `PIN_LOCKED` for that approver until the strikes age out or the owner resets that approver's PIN (which also clears all their strikes). Refund rows are never edited/deleted; every transition writes `auditLogs`.
 
 ### 3.4 Customer table token
-`GET /public/r/:slug/t/:qrToken` → server validates (`tables.qrToken`, table active, restaurant active) → returns `{ restaurant, table, menu, sessionToken }`. `sessionToken` = JWT `{typ:'table', restaurantId, tableId}`, TTL **4 h**, used as `Authorization: Bearer` on all `/public/*` calls and for the socket. `sessionToken` is `null` when the caller already sent a still-valid session for this table (keep using it); a conditional request (`If-None-Match`) gets `304` only in that case. Suspended restaurant → `403 ACCOUNT_SUSPENDED`; every other bad QR (wrong slug, unknown/rotated token, inactive table) is an identical `404`. Token invalid/expired → customer sees C-ERR "QR আবার স্ক্যান করুন" (re-scan) — no silent refresh.
+`GET /public/r/:slug/t/:qrToken` → server validates (`tables.qrToken`, table active, restaurant active) → returns `{ restaurant, table, menu, sessionToken }`. `sessionToken` = JWT `{typ:'table', restaurantId, tableId, rot, ge}` (`ge` = the table's `guestEpoch` at issue; a token without `ge` counts as 0), TTL **4 h**, used as `Authorization: Bearer` on all `/public/*` calls and for the socket. `sessionToken` is `null` when the caller already sent a still-valid session for this table (same QR rotation **and** same `guestEpoch`: keep using it; after the table's session was closed the scan returns a NEW token instead); a conditional request (`If-None-Match`) gets `304` only in that case. Suspended restaurant → `403 ACCOUNT_SUSPENDED`; every other bad QR (wrong slug, unknown/rotated token, inactive table) is an identical `404`. Closing a table session (payment that settles the last open order, or the 12 h idle sweep) bumps `tables.guestEpoch`; a token with an older `ge` still authenticates (reads) but is **stale**: the write routes answer `401 TABLE_TOKEN_INVALID` (no new error code). Token invalid/expired → customer sees C-ERR "QR আবার স্ক্যান করুন" (re-scan) — no silent refresh.
 
 ---
 
@@ -271,7 +271,7 @@ Card: "এই QR কোডটি কাজ করছে না" + "টেবি�
 #### W1 Inbox `/staff/waiter`
 - **Data:** `GET /orders?status=placed` + socket `order:new`. Secondary tab "চলমান" (confirmed/preparing/ready) and "calls".
 - **Layout:** header (StaffLayout) → tabs *নতুন (n)*, *চলমান*, *কল* → cards sorted oldest-first: table label, age (mm:ss, turns amber > 2 min, red > 5 min), item count, total → FAB `+ নতুন অর্ডার`.
-- **Actions:** card → W2. FAB → W3. On `order:new` → sound (if user has interacted; show "শব্দ চালু করুন" button first time) + vibrate + badge. Calls: `হ্যান্ডেল করেছি` → `PATCH /calls/:id/handle`.
+- **Actions:** card → W2. FAB → W3. On `order:new` → sound (if user has interacted; show "শব্দ চালু করুন" button first time, with a one-line state under it; shared module `lib/staffSound.js`, flag `waiter.sound`) + vibrate + badge. Calls: `হ্যান্ডেল করেছি` → `PATCH /calls/:id/handle`.
 - **States:** loading skeleton · empty "কোনো নতুন অর্ডার নেই" · offline (cached list + badge; confirm/reject disabled — they need the server) · socket reconnecting (backfill via `?since=`).
 
 #### W2 Order review `/staff/waiter/orders/:id`
@@ -293,16 +293,19 @@ Card: "এই QR কোডটি কাজ করছে না" + "টেবি�
 ### 4.4 Kitchen
 
 #### K1 KDS `/staff/kitchen`
-- **Data:** `GET /kitchen/orders` (`confirmed|preparing|ready`) + `order:confirmed`, `order:status`.
+- **Data:** `GET /kitchen/orders` (`confirmed|preparing|ready`) + `order:confirmed`, `order:status`. The sold-out dialog also reads `GET /menu/categories` and `GET /menu/items` (only while it is open).
 - **Layout:** full-screen dark board, columns **নতুন | রান্নায় | প্রস্তুত**; ticket = order no, table, source badge, elapsed timer, item lines (qty × name, variant, note highlighted). No images.
 - **Actions:** ticket tap/long-press → advance (`confirmed → preparing → ready`) with 5-second undo toast; per-item tick (`PATCH /kitchen/orders/:id/items/:itemId`); `ready` tickets vanish after waiter marks served.
 - **Timers:** green < 8 min · amber 8–15 · red > 15 (thresholds in restaurant settings later; constants now).
+- **Sound:** a visible toggle **শব্দ চালু করুন / শব্দ বন্ধ করুন** in the board header. On `order:confirmed` a short two-blip triangle tone plays (different from the waiter's rising chime and the cashier's falling one, so one person between screens can tell them apart). Same rules as W1: off until pressed (browsers need a gesture), choice remembered per role (`kitchen.sound`), a line under the button says the state in words, and when it was remembered but the browser has not allowed audio yet it says "ব্রাউজার শব্দ আটকে রেখেছে — স্ক্রিনে একবার ট্যাপ করুন" (the first tap unlocks it).
+- **Sold-out switch:** header button **মেনুর আইটেম শেষ/আছে** opens a dialog: search box, a **শুধু শেষ** filter chip, a count ("N টি আইটেম শেষ"), and the orderable menu items grouped by category, each with a switch আছে/শেষ (≥ 48 px). Flipping is instant and optimistic via `PATCH /menu/items/:id/availability {isAvailable}` (owner, manager, kitchen); on error only that switch goes back and a toast says why. Needs the server: offline the switches are disabled with a line explaining it. Hidden items and items of a switched-off category are not listed. The menu is fetched only when the dialog opens.
 - **States:** empty "কোনো অর্ডার নেই" · socket down (red top strip "সংযোগ নেই — অর্ডার আসছে না হতে পারে" + auto backfill on reconnect) · Wake Lock acquired.
 
 ### 4.5 Cashier
 
 #### X1 Open tables `/staff/cashier`
 - List of `open|billing` sessions: table, order count, running total, age. Search by table. Empty: "কোনো খোলা টেবিল নেই".
+- **Sound:** toggle **শব্দ চালু করুন / শব্দ বন্ধ করুন** in the page header (same rules as W1; flag `cashier.sound`). When a table asks for the bill (`call:new` with `type: 'bill'`, which the server already delivers to cashiers: cashier is in the `waiters` room) a falling two-note tone plays and a toast "টেবিল N বিল চাইছে" stays until dismissed. Plain waiter calls are ignored. The alert is also mounted on X2, where the toggle is not shown.
 #### X2 Bill & pay `/staff/cashier/sessions/:id`
 - **Layout:** order list with statuses (non-`served` flagged "এখনো পরিবেশিত হয়নি" — cashier may still bill after manager override flag) → subtotal, VAT (`vatPercent`), service charge, total → payment method segmented control (labels: **ক্যাশ** / **বিকাশ** / **নগদ (Nagad)** / **কার্ড** — never label cash "নগদ", it collides with the Nagad brand; values `cash|bkash|nagad|card`) → fields: cash `tendered` (shows change), bKash/Nagad `TrxID` (required, 8–12 alphanumeric, uppercase) → `পেমেন্ট নিন`.
 - **Actions:** `POST /sessions/:id/bill` (recompute) on open; `POST /payments` with `idempotencyKey` (UUID persisted for the screen) → success: orders `paid`, session closes → printable bill (`window.print()` of a plain bill view) → X1.
@@ -327,7 +330,9 @@ Card: "এই QR কোডটি কাজ করছে না" + "টেবি�
 #### A6 Reports `/admin/reports` — date range (today/7d/30d/custom, Asia/Dhaka) → cards (orders, gross, VAT, service, refunds, net) + top-items table. Empty range: "এই সময়ে কোনো বিক্রি নেই".
 #### A7 Audit `/admin/audit` — table (time, actor, action, entity, summary), filters, row expand shows before/after JSON (read-only, no export in MVP).
 #### A8 Staff `/admin/staff` (owner) — list; add (name, role, email+password **or** PIN); reset PIN; deactivate. PIN uniqueness checked server-side.
+**Edit** (owner only): rename and change role in a dialog. A role may only change inside its login group — waiter ↔ kitchen (PIN) and cashier ↔ manager (email); never to or from `owner`/`superadmin`, and the owner's own role is fixed (`400 VALIDATION_ERROR`; to move someone across groups, add a new account). A role change ends the person's sessions at once (refresh tokens revoked, sockets dropped) and is audited as `user.update`.
 #### A9 Settings `/admin/settings` (owner) — name, logo, phone, address, VAT %, service %, `requireWaiterConfirm`, `ordersEnabled`. Each change audited.
+**Logo:** choose JPG/PNG/WebP → shrunk in the browser to 512 px → signed upload (`POST /uploads/sign {kind:'logo'}`, owner only) → saved at once with `PATCH /restaurant {logo}`; Remove sends `logo:null`. Progress, retry and a "not configured" note follow the menu-image field (A2).
 
 ### 4.7 Super admin
 - **S1** list restaurants (name, slug, plan, status, created); `+ নতুন`.
@@ -347,6 +352,8 @@ Card: "এই QR কোডটি কাজ করছে না" + "টেবি�
 | নতুন অর্ডার পাঠান | W3 | `POST /orders` | yes (outbox) | **Yes** |
 | পরিবেশিত | W1/W4 | `PATCH /orders/:id/status {served}` | yes | queue allowed |
 | শুরু / প্রস্তুত | K1 | `PATCH /orders/:id/status` | yes + undo | queue allowed |
+| মেনুর আইটেম শেষ/আছে (সুইচ) | K1 | `PATCH /menu/items/:id/availability {isAvailable}` | yes (rollback on error) | No |
+| শব্দ চালু/বন্ধ করুন | W1/K1/X1 | none (local flag per role) | n/a | works offline |
 | পেমেন্ট নিন | X2 | `POST /payments` | no | **No** |
 | রিফান্ড চাই / অনুমোদন | X2/A5 | `POST /refunds`, `PATCH /refunds/:id/approve {approverId,pin}` | no | **No** |
 | মেনু সেভ | A2 | `POST/PATCH /menu/items` | no | **No** |

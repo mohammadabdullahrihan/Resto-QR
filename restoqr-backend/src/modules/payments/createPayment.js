@@ -2,6 +2,7 @@ import mongoose from '../../config/mongoose.js';
 import { Payment } from '../../models/Payment.js';
 import { Order } from '../../models/Order.js';
 import { TableSession } from '../../models/TableSession.js';
+import { Table } from '../../models/Table.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { getTenantId } from '../../utils/tenantContext.js';
 import { AppError, badRequest, conflict, notFound } from '../../utils/errors.js';
@@ -81,6 +82,9 @@ export async function createPayment(input, actor) {
       const outstanding = await Order.countDocuments({ sessionId: session._id, status: { $in: OPEN_ORDER_STATUSES } }).session(txn);
       if (outstanding === 0) {
         await TableSession.updateOne({ _id: session._id, isOpen: true }, { $set: { status: 'closed', isOpen: false, closedAt: paidAt } }, { session: txn });
+        // The party is done: bump the table's guestEpoch so their QR token can no longer order (middleware/tableAuth.js).
+        // Same transaction as the close, so one cannot happen without the other.
+        await Table.updateOne({ _id: session.tableId }, { $set: { guestEpoch: paidAt.getTime() } }, { session: txn });
         closed = true;
       }
 

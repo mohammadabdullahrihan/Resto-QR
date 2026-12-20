@@ -20,8 +20,6 @@ const fullUser = () =>
     pinHash: '$2a$04$secret-pin-hash',
     failedLoginAttempts: 3,
     lockedUntil: new Date(),
-    approvalFailedAttempts: 2,
-    approvalLockedUntil: new Date(),
     mustChangePassword: true,
   });
 

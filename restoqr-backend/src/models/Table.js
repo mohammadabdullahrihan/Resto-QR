@@ -14,6 +14,10 @@ const tableSchema = new mongoose.Schema(
     qrToken: { type: String, required: true, default: newQrToken },
     // Customer session tokens issued before this instant are rejected (QR regenerated).
     qrRotatedAt: { type: Date, default: null },
+    // ms timestamp of the last time a TableSession of this table was closed (paid or idle). Customer table tokens carry the
+    // value they were issued under (`ge`); an older one may still read but can no longer order/cancel/call. 0 = never closed.
+    // Server-only: never in a DTO.
+    guestEpoch: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
     // When the customer last called the waiter / asked for the bill from this table. Claimed atomically by placeCall(),
     // which is what makes the 60 s cooldown hold when ten taps arrive in the same millisecond. Server-only: never in a DTO.

@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { Receipt, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
+import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
 import { Banner, Button, Card, EmptyState, Input, Money, SkeletonList, cx } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { elapsedSeconds } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
 import { useSessions } from './api.js';
+import BillCallAlert from './BillCallAlert.jsx';
 
 const CHIP = {
   open: 'bg-status-confirmed-bg text-status-confirmed-fg',
@@ -31,7 +33,8 @@ export default function CashierHome() {
 
   return (
     <section className="mx-auto max-w-4xl">
-      <PageHeader title={t('pages.cashier')} subtitle={t('cashier.list.subtitle')} />
+      <PageHeader title={t('pages.cashier')} subtitle={t('cashier.list.subtitle')} actions={<StaffSoundToggle role="cashier" />} />
+      <BillCallAlert />
 
       {!online && (
         <Banner tone="warning" className="mb-4">

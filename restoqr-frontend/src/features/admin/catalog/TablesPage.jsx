@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Plus, Printer, QrCode } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, DataTable, EmptyState, toast } from '../../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, toast } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { useRotateQr, useSaveTable, useTables } from './api.js';
 import TableSheet from './TableSheet.jsx';
+import ResponsiveList from '../ResponsiveList.jsx';
 
 function ActiveChip({ active }) {
   const { t } = useTranslation();
@@ -58,31 +59,43 @@ export default function TablesPage() {
     { key: 'section', header: t('catalog.tables.section'), render: (r) => r.section ?? '' },
     { key: 'capacity', header: t('catalog.tables.capacity'), align: 'right' },
     { key: 'isActive', header: t('catalog.tables.status'), render: (r) => <ActiveChip active={r.isActive} /> },
-    {
-      key: 'actions',
-      header: t('catalog.tables.actions'),
-      render: (r) => (
-        <div className="flex gap-2 whitespace-nowrap py-1">
-          <Button variant="secondary" disabled={!online} aria-label={t('catalog.tables.editFor', { label: r.label })} onClick={() => setSheet({ table: r })}>
-            {t('common.edit')}
-          </Button>
-          <Button variant="secondary" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label: r.label })} onClick={() => setToRotate(r)}>
-            <QrCode aria-hidden="true" className="size-5" />
-            {t('catalog.tables.rotate')}
-          </Button>
-          {r.isActive ? (
-            <Button variant="ghost" disabled={!online} aria-label={t('catalog.tables.deactivateFor', { label: r.label })} onClick={() => setToDeactivate(r)}>
-              {t('catalog.tables.deactivate')}
-            </Button>
-          ) : (
-            <Button variant="ghost" disabled={!online} aria-label={t('catalog.tables.activateFor', { label: r.label })} onClick={() => setActive(r, true)}>
-              {t('catalog.tables.activate')}
-            </Button>
-          )}
-        </div>
-      ),
-    },
   ];
+
+  // The buttons of one row: in a table cell on md and up, a full-width row of 48 px buttons in a phone card.
+  const rowActions = (r, btn) => (
+    <>
+      <Button {...btn} variant="secondary" disabled={!online} aria-label={t('catalog.tables.editFor', { label: r.label })} onClick={() => setSheet({ table: r })}>
+        {t('common.edit')}
+      </Button>
+      <Button {...btn} variant="secondary" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label: r.label })} onClick={() => setToRotate(r)}>
+        <QrCode aria-hidden="true" className="size-5" />
+        {t('catalog.tables.rotate')}
+      </Button>
+      {r.isActive ? (
+        <Button {...btn} variant="ghost" disabled={!online} aria-label={t('catalog.tables.deactivateFor', { label: r.label })} onClick={() => setToDeactivate(r)}>
+          {t('catalog.tables.deactivate')}
+        </Button>
+      ) : (
+        <Button {...btn} variant="ghost" disabled={!online} aria-label={t('catalog.tables.activateFor', { label: r.label })} onClick={() => setActive(r, true)}>
+          {t('catalog.tables.activate')}
+        </Button>
+      )}
+    </>
+  );
+
+  // Top of a phone card: name, section, seats and state.
+  const tableCard = (r) => (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-lg font-medium">{r.label}</p>
+        <p className="text-sm text-text-2">
+          {r.section ? `${r.section} · ` : ''}
+          {t('catalog.tables.capacity')}: {r.capacity}
+        </p>
+      </div>
+      <ActiveChip active={r.isActive} />
+    </div>
+  );
 
   if (tables.isError && !tables.data) {
     return (
@@ -134,9 +147,12 @@ export default function TablesPage() {
             {errorMessage(t, tables.error)}
           </Banner>
         )}
-        <DataTable
+        <ResponsiveList
           caption={title}
           columns={columns}
+          actionsHeader={t('catalog.tables.actions')}
+          actions={rowActions}
+          card={tableCard}
           rows={rows}
           loading={tables.isPending}
           empty={

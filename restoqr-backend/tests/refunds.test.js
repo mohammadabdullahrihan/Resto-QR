@@ -148,7 +148,7 @@ describe('approving', () => {
     expect((await s.deny(r.id, s.w.owner.id)).status).toBe(409);
   });
 
-  test('a wrong PIN is 401 and counts; the third locks that approver (429) even for the right PIN', async () => {
+  test('a wrong PIN is 401 and counts; the third locks THAT cashier out of THAT approver (429), not the approver for anyone else', async () => {
     const s = await setup();
     const p = await s.paid();
     const r = (await s.ask(p, 1000)).body.refund;
@@ -157,11 +157,22 @@ describe('approving', () => {
       expect([res.status, res.body.error.code]).toEqual([401, 'INVALID_CREDENTIALS']);
     }
     const locked = await s.approve(r.id);
-    expect([locked.status, locked.body.error.code]).toEqual([429, 'PIN_LOCKED']);
+    expect([locked.status, locked.body.error.code]).toEqual([429, 'PIN_LOCKED']); // even the right PIN, for this cashier
     expect((await s.refund(r.id)).status).toBe('requested');
     expect((await s.payment(p)).refundedAmount).toBe(0);
-    expect((await s.approve(r.id, s.w.owner.id)).status).toBe(200); // the owner is a different approver
+    const [lock] = await s.audits('auth.pin_locked');
+    expect(String(lock.actorId)).toBe(s.w.cashier.id); // the cashier who guessed, not the manager
+    expect(String(lock.entityId)).toBe(s.w.manager.id);
     expect(await s.audits('auth.pin_locked')).toHaveLength(1);
+
+    // The cashier can still use a different approver...
+    const r2 = (await s.ask(p, 1000)).body.refund;
+    expect((await s.approve(r2.id, s.w.owner.id)).status).toBe(200);
+    // ...and the manager is NOT locked out for others: the owner's session (another requester) approves with the manager's PIN,
+    // and so does the manager at their own screen for someone else's request.
+    expect((await s.approve(r.id, s.w.manager.id, PIN, s.tok.owner)).status).toBe(200);
+    const r3 = (await s.ask(p, 1000, {}, s.tok.owner)).body.refund;
+    expect((await s.approve(r3.id, s.w.manager.id, PIN, s.tok.manager)).status).toBe(200);
   });
 
   test('only an active manager or owner of this restaurant can be the approver', async () => {

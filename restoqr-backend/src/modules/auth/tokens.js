@@ -40,8 +40,12 @@ export function verifyAccessToken(token) {
 // Issued by GET /public/r/:slug/t/:qrToken. Carries no user, only the table it is bound to.
 // `rot` is the table's qrRotatedAt (ms, 0 if never rotated) at issue time. Regenerating the QR
 // changes it, which invalidates every earlier session exactly, with no clock comparison.
-export function signTableToken({ restaurantId, tableId, rot = 0 }) {
-  return jwt.sign({ typ: 'table', restaurantId: String(restaurantId), tableId: String(tableId), rot }, env.JWT_TABLE_SECRET, {
+// `ge` is the table's guestEpoch (ms of the last table-session close, 0 if none) at issue time. Once the
+// table's session closes (paid / idle), the epoch moves on and a token with an older `ge` is "stale":
+// it may still read, but may not write (middleware/tableAuth.js requireFreshTable). Tokens issued
+// before `ge` existed carry none and count as 0.
+export function signTableToken({ restaurantId, tableId, rot = 0, ge = 0 }) {
+  return jwt.sign({ typ: 'table', restaurantId: String(restaurantId), tableId: String(tableId), rot, ge }, env.JWT_TABLE_SECRET, {
     expiresIn: env.TABLE_TOKEN_TTL,
   });
 }
@@ -51,7 +55,8 @@ export function verifyTableToken(token) {
   if (payload.typ !== 'table' || !payload.restaurantId || !payload.tableId || !Number.isFinite(payload.rot)) {
     throw new Error('not a table token');
   }
-  return payload;
+  if (payload.ge !== undefined && !Number.isFinite(payload.ge)) throw new Error('not a table token');
+  return { ...payload, ge: payload.ge ?? 0 };
 }
 
 export async function issueRefreshToken(user, familyId = crypto.randomUUID()) {

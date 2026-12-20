@@ -5,6 +5,8 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { computeTotals, percentToBasisPoints } from '../../../lib/pricing.js';
 import { Banner, Button, Card, Input, Money, Skeleton, Switch, toast } from '../../../components/ui/index.js';
+import ImageField from '../catalog/ImageField.jsx';
+import { uploadLogoImage } from '../catalog/upload.js';
 import { useRestaurant, useUpdateRestaurant } from './api.js';
 import { QueryError } from './parts.jsx';
 
@@ -33,6 +35,63 @@ const initial = (r) => ({
   requireWaiterConfirm: r.settings.requireWaiterConfirm,
   ordersEnabled: r.settings.ordersEnabled,
 });
+
+// The logo is saved on its own as soon as the upload finishes (or the owner removes it): it does not wait for the
+// form's Save button, and it is never part of that form's "only what changed" body.
+const logoBody = (image) => (image ? { publicId: image.publicId, url: image.url, width: image.width, height: image.height } : null);
+
+function LogoSection({ restaurant }) {
+  const { t } = useTranslation();
+  const online = useOnline();
+  const update = useUpdateRestaurant();
+  const [error, setError] = useState(null);
+  const [retry, setRetry] = useState(null); // the image whose save failed (an uploaded file is not lost)
+
+  async function save(image) {
+    setError(null);
+    setRetry(null);
+    try {
+      await update.mutateAsync({ logo: logoBody(image) });
+      toast.success(t(image ? 'ops.settings.logo.saved' : 'ops.settings.logo.removed'));
+    } catch (err) {
+      setError(errorMessage(t, err));
+      if (image) setRetry(image);
+    }
+  }
+
+  return (
+    <Card className="space-y-4">
+      <ImageField
+        value={restaurant.logo}
+        onChange={save}
+        disabled={!online || update.isPending}
+        upload={uploadLogoImage}
+        i18nKey="ops.settings.logo"
+        fit="contain"
+        previewClassName="h-16 w-full max-w-xs"
+      />
+      {update.isPending && (
+        <p role="status" className="text-sm text-text-2">
+          {t('ops.settings.logo.saving')}
+        </p>
+      )}
+      {error && (
+        <Banner
+          tone="danger"
+          action={
+            retry && (
+              <Button variant="secondary" onClick={() => save(retry)}>
+                {t('common.retry')}
+              </Button>
+            )
+          }
+        >
+          {error}
+        </Banner>
+      )}
+    </Card>
+  );
+}
 
 function SettingsForm({ restaurant }) {
   const { t } = useTranslation();
@@ -95,9 +154,10 @@ function SettingsForm({ restaurant }) {
     >
       {!online && <Banner tone="warning">{t('offline.needsInternet')}</Banner>}
 
+      <LogoSection restaurant={restaurant} />
+
       <Card className="space-y-4">
         <h2 className="text-xl font-bold">{t('ops.settings.profile')}</h2>
-        {restaurant.logo && <img src={restaurant.logo.url} width={restaurant.logo.width ?? 96} height={restaurant.logo.height ?? 96} alt={t('ops.settings.logoAlt')} className="h-16 w-auto rounded-md" />}
         <Input label={t('ops.settings.name')} value={form.name} maxLength={100} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
         <Input label={t('ops.settings.phone')} type="tel" dir="ltr" value={form.phone} maxLength={30} onChange={(e) => set('phone')(e.target.value)} error={errors.phone} />
         <Input label={t('ops.settings.address')} value={form.address} maxLength={200} onChange={(e) => set('address')(e.target.value)} error={errors.address} />

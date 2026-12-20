@@ -51,6 +51,20 @@ describe('POST /uploads/sign', () => {
     expect((await sign(w.manager.token, { kind: 'menu' })).status).toBe(200);
   });
 
+  test('a logo signature is bound to the logo folder, which is exactly where PATCH /restaurant expects the logo', async () => {
+    const w = await makeWorld(request, app);
+    const res = await sign(w.owner.token, { kind: 'logo' });
+    expect(res.status).toBe(200);
+    expect(res.body.folder).toBe(`restoqr/${w.restaurant._id}/logo`);
+    expect(res.body.signature).toBe(sha1(`folder=${res.body.folder}&timestamp=${res.body.timestamp}&upload_preset=restoqr_signed${SECRET}`));
+    // Cloudinary stores the file as `<folder>/<random>`; the settings API accepts that and nothing outside it.
+    const publicId = `${res.body.folder}/abc123`;
+    const url = 'https://res.cloudinary.com/demo-cloud/image/upload/v1/' + publicId + '.png';
+    const saved = await request(app).patch('/api/v1/restaurant').set(bearer(w.owner.token)).send({ logo: { publicId, url, width: 512, height: 512 } });
+    expect(saved.status).toBe(200);
+    expect(saved.body.restaurant.logo.publicId).toBe(publicId);
+  });
+
   test('cashier, waiter, kitchen → 403; anonymous → 401', async () => {
     const w = await makeWorld(request, app);
     for (const who of [w.cashier, w.waiter, w.kitchen]) expect((await sign(who.token, { kind: 'menu' })).status).toBe(403);

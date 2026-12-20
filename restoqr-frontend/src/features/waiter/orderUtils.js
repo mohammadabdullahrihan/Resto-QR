@@ -24,7 +24,7 @@ export const draftFromOrder = (order) =>
   order.items.map((i) => ({
     key: nextKey(),
     menuItemId: i.menuItemId,
-    variantId: undefined,
+    variantId: i.variant?.id ?? undefined, // orders placed before ids were stored carry only the name (see resolveVariants)
     name: i.name,
     variantName: i.variant?.name ?? null,
     unitPrice: i.unitPrice,

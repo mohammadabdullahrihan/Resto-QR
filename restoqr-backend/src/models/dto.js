@@ -151,7 +151,7 @@ export function toStaffOrder(o) {
       id: idOf(i),
       menuItemId: idOf(i.menuItemId),
       name: i.nameSnapshot,
-      variant: i.variantSnapshot ? { name: i.variantSnapshot.name, priceDelta: i.variantSnapshot.priceDelta } : null,
+      variant: i.variantSnapshot ? { id: i.variantSnapshot.variantId ? String(i.variantSnapshot.variantId) : null, name: i.variantSnapshot.name, priceDelta: i.variantSnapshot.priceDelta } : null,
       unitPrice: i.unitPrice,
       qty: i.qty,
       note: i.note ?? null,

@@ -1,6 +1,8 @@
 {
   "cashier": {
     "offlineBanner": "Billing needs an internet connection",
+    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device", "on": "Sound plays when a table asks for the bill", "off": "Sound is off", "blocked": "The browser is blocking sound: tap the screen once" },
+    "alerts": { "billCall": "Table {{table}} wants the bill" },
     "list": {
       "subtitle": "Tables with a bill to settle",
       "search": "Find a table",

@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import mongoose from '../../config/mongoose.js';
 import { User } from '../../models/User.js';
 import { AuditLog } from '../../models/AuditLog.js';
+import { ApprovalAttempt } from '../../models/ApprovalAttempt.js';
 import { PIN_LOGIN_ROLES, APPROVER_ROLES } from '../../models/enums.js';
 import { hashSecret } from '../auth/auth.service.js';
 import { generateTemporaryPassword } from '../super/super.service.js';
@@ -85,14 +86,15 @@ export async function updateUser(req, id, input) {
   const before = { name: user.name, email: user.email ?? null, role: user.role };
 
   if (input.role && input.role !== user.role) {
+    // The owner account is never re-roled here, and nobody becomes owner through this endpoint
+    // (the schema only admits the four staff roles).
+    if (user.role === 'owner') throw invalid('role', 'the owner role cannot be changed');
+    // Email staff (cashier/manager) and PIN staff (waiter/kitchen) sign in differently: no hop between them.
     if (group(input.role) !== group(user.role)) {
       throw invalid('role', 'cannot switch between email and PIN staff; create a new account instead');
     }
-    if (user.role === 'owner' && (await activeOwnersExcept(user._id)) === 0) {
-      throw conflict('A restaurant must keep at least one owner', 'LAST_OWNER');
-    }
     user.role = input.role;
-    // An approval PIN only makes sense for owner/manager.
+    // An approval PIN only makes sense for owner/manager (waiter/kitchen keep their login PIN).
     if (!APPROVER_ROLES.includes(user.role) && !PIN_LOGIN_ROLES.includes(user.role)) user.pinHash = undefined;
   }
   if (input.name) user.name = input.name;
@@ -120,9 +122,9 @@ export async function resetPin(req, id, pinValue) {
   }
   if (await pinInUse(pinValue, user._id)) throw conflict('This PIN is already used by another staff member', 'PIN_IN_USE');
   user.pinHash = await hashSecret(pinValue);
-  user.approvalFailedAttempts = 0;
-  user.approvalLockedUntil = null;
   await user.save();
+  // A new PIN also clears every wrong-PIN strike/lock held against this approver, including the per-approver brake.
+  await ApprovalAttempt.deleteMany({ approverId: user._id });
   await revokeAllForUser(user._id);
   invalidateUser(user._id);
   dropUser(user._id);

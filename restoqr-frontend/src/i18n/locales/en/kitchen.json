@@ -28,6 +28,21 @@
     "queued": "Waiting to sync",
     "queuedToast": "Will be sent when the connection is back",
     "wakeOn": "Screen stays awake",
-    "wakeOff": "Screen may turn off"
+    "wakeOff": "Screen may turn off",
+    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device", "on": "Sound plays on a new order", "off": "Sound is off", "blocked": "The browser is blocking sound: tap the screen once" },
+    "stock": {
+      "open": "Menu items sold out / back",
+      "title": "Menu items",
+      "search": "Find an item",
+      "onlySoldOut": "Sold out only",
+      "soldOutCount_one": "{{count}} item sold out",
+      "soldOutCount_other": "{{count}} items sold out",
+      "noneSoldOut": "Nothing is sold out",
+      "uncategorized": "Other",
+      "available": "Available",
+      "soldOut": "Sold out",
+      "empty": "The menu has no items",
+      "offline": "Sold out / available cannot be changed offline"
+    }
   }
 }

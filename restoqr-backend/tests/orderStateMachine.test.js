@@ -110,6 +110,10 @@ describe('the customer’s own cancel', () => {
     if (from === 'placed') {
       expect(res.status).toBe(200);
       expect((await f.getOrder(o.orderId)).status).toBe('cancelled');
+    } else if (from === 'paid') {
+      // Paying closed the table's session: that party's token may no longer write at all (tableTokenEpoch.test.js).
+      expect([res.status, res.body.error.code]).toEqual([401, 'TABLE_TOKEN_INVALID']);
+      expect((await f.getOrder(o.orderId)).status).toBe('paid');
     } else {
       expect(res.status).toBe(409);
       expect((await f.getOrder(o.orderId)).status).toBe(from);

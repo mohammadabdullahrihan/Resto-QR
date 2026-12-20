@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { authenticateTable } from '../../middleware/tableAuth.js';
+import { authenticateTable, requireFreshTable } from '../../middleware/tableAuth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { placeCall } from '../calls/calls.service.js';
 import { CALL_TYPES } from '../../models/enums.js';
@@ -14,6 +14,7 @@ const callSchema = z.object({ type: z.enum(CALL_TYPES) }).strict();
 // The table comes from the token; the customer only chooses the kind of call.
 router.post(
   '/',
+  requireFreshTable,
   validateBody(callSchema),
   wrap(async (req, res) => {
     const { call } = await placeCall(req.table.id, req.body.type);

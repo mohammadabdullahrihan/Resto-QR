@@ -1,14 +1,14 @@
 import { useCallback, useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
 import { toast, cx } from '../../components/ui/index.js';
 import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
-import { useSoundStore, vibrate } from '../../lib/waiterSound.js';
+import { useStaffSound, vibrate } from '../../lib/staffSound.js';
 import { registerWaiterSenders } from '../../lib/waiterSenders.js';
 import { useOrders } from './api.js';
 import QueuePanel from './QueuePanel.jsx';
-import SoundToggle from './SoundToggle.jsx';
 
 const LINKS = [
   { to: '/staff/waiter', key: 'inbox', end: true },
@@ -26,7 +26,6 @@ const UNTIL_DISMISSED = 2 ** 31 - 1;
  */
 export default function WaiterLayout() {
   const { t } = useTranslation();
-  const soundOn = useSoundStore((s) => s.enabled);
   // Same query as the inbox's "new" tab, so it costs nothing extra; the count rides on the Inbox link on every waiter screen.
   const placedCount = useOrders(['placed']).data?.length ?? 0;
 
@@ -34,22 +33,9 @@ export default function WaiterLayout() {
     registerWaiterSenders(); // how queued 'order' and 'status' rows reach the server
   }, []);
 
-  // The sound was remembered but this page load has not had a gesture yet: the first tap or key unlocks it.
-  useEffect(() => {
-    if (!soundOn) return undefined;
-    const unlock = () => useSoundStore.getState().unlockOnGesture();
-    const opts = { once: true, capture: true };
-    document.addEventListener('pointerdown', unlock, opts);
-    document.addEventListener('keydown', unlock, opts);
-    return () => {
-      document.removeEventListener('pointerdown', unlock, { capture: true });
-      document.removeEventListener('keydown', unlock, { capture: true });
-    };
-  }, [soundOn]);
-
   const onNewOrder = useCallback(
     (p) => {
-      useSoundStore.getState().notify();
+      useStaffSound.getState().notify('waiter');
       vibrate();
       toast.info(t('waiter.alerts.newOrder', { table: p?.tableLabel ?? '—' }), { duration: UNTIL_DISMISSED });
     },
@@ -88,7 +74,7 @@ export default function WaiterLayout() {
           ))}
         </nav>
         <div className="ml-auto">
-          <SoundToggle />
+          <StaffSoundToggle role="waiter" />
         </div>
         <p role="status" className="sr-only">
           {placedCount > 0 ? t('waiter.alerts.newCount', { count: placedCount }) : ''}

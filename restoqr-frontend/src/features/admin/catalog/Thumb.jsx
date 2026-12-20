@@ -6,9 +6,10 @@ import { thumbnailUrl } from './upload.js';
 /**
  * Fixed-size image box (no layout shift): the placeholder is always there, the picture fades in over it.
  * Tries the small Cloudinary rendition first and falls back to the original if the transform is refused.
+ * `fit="contain"` shows the whole picture (a logo) instead of cropping it to fill the box.
  */
-export default function Thumb({ image, size = 128, alt = '', className }) {
-  const small = image?.url ? thumbnailUrl(image.url, size) : null;
+export default function Thumb({ image, size = 128, alt = '', className, fit = 'cover' }) {
+  const small = image?.url ? thumbnailUrl(image.url, size, fit === 'contain' ? 'fit' : 'fill') : null;
   const [state, setState] = useState({ for: small, src: small, failed: false });
   // A different image (replace / upload / remove) starts over; derived during render, no effect needed.
   const current = state.for === small ? state : { for: small, src: small, failed: false };
@@ -25,7 +26,7 @@ export default function Thumb({ image, size = 128, alt = '', className }) {
           height={image?.height ?? size}
           loading="lazy"
           decoding="async"
-          className="size-full object-cover"
+          className={fit === 'contain' ? 'size-full object-contain' : 'size-full object-cover'}
           onError={() => setState(src !== image?.url ? { ...current, src: image?.url } : { ...current, failed: true })}
         />
       ) : (

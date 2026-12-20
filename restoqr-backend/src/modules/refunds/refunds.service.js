@@ -44,7 +44,7 @@ export function listRefunds({ status, paymentId, cursor, limit }) {
 /**
  * Approve or deny a requested refund. `actor` is the logged-in session user (usually the cashier whose
  * counter it is); `approverId` + `pin` identify who actually decides. The PIN is checked first and its
- * failures (counted toward the approver's lock) persist even when the rest of this call is refused.
+ * failures (counted toward the lock of this approver+requester pair) persist even when the rest of this call is refused.
  */
 export async function decideRefund(actor, id, decision, { approverId, pin, note }) {
   const refund = await Refund.findById(id);
@@ -53,7 +53,7 @@ export async function decideRefund(actor, id, decision, { approverId, pin, note 
   // Checked before the PIN so a refused self-approval never counts as a wrong guess.
   if (String(refund.requestedBy) === String(approverId)) throw forbidden('You cannot decide your own refund request', 'SELF_APPROVAL');
 
-  const approver = await verifyApproverPin(approverId, pin);
+  const approver = await verifyApproverPin(approverId, pin, actor.id);
   const decidedAt = new Date();
   const approved = decision === 'approved';
 

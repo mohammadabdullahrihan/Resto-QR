@@ -1,0 +1,107 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Banner, Button, cx, EmptyState, Input, Sheet, SkeletonList, Switch } from '../../components/ui/index.js';
+import { errorMessage, isNetworkError } from '../../lib/errors.js';
+import { localName } from '../../lib/format.js';
+import { useOnline } from '../../lib/syncQueue.js';
+import { useSetSoldOut, useStockMenu } from './api.js';
+
+/** One dish with its sold-out switch. The switch flips at once; a failure puts it back and toasts (useSetSoldOut). */
+function StockRow({ item, name, online }) {
+  const { t } = useTranslation();
+  const setSoldOut = useSetSoldOut();
+  return (
+    <li>
+      <Switch
+        layout="row"
+        checked={item.isAvailable}
+        disabled={!online}
+        busy={setSoldOut.isPending}
+        onChange={(isAvailable) => setSoldOut.mutate({ id: item.id, isAvailable })}
+        label={name}
+        onLabel={t('kitchen.stock.available')}
+        offLabel={t('kitchen.stock.soldOut')}
+      />
+    </li>
+  );
+}
+
+/**
+ * K1 "মেনুর আইটেম শেষ/আছে": the menu grouped by category, a search box, a "sold out only" filter and a switch per dish.
+ * Only orderable dishes are listed (active item in an active category). Needs the server, so it is read-only offline.
+ */
+export default function StockDialog({ open, onClose }) {
+  const { t, i18n } = useTranslation();
+  const online = useOnline();
+  const query = useStockMenu(open);
+  const [search, setSearch] = useState('');
+  const [onlySoldOut, setOnlySoldOut] = useState(false);
+
+  const { groups, soldOutCount, total } = useMemo(() => {
+    const data = query.data;
+    if (!data) return { groups: [], soldOutCount: 0, total: 0 };
+    const lng = i18n.language;
+    const needle = search.trim().toLowerCase();
+    const categories = data.categories.filter((c) => c.isActive !== false);
+    const known = new Set(categories.map((c) => c.id));
+    const items = data.items.filter((i) => i.isActive !== false && (known.has(i.categoryId) || !data.categories.some((c) => c.id === i.categoryId)));
+    const matches = (i) => (!needle || i.nameBn.toLowerCase().includes(needle) || (i.nameEn ?? '').toLowerCase().includes(needle)) && (!onlySoldOut || !i.isAvailable);
+    const sections = [...categories.map((c) => ({ id: c.id, title: localName(c, lng) })), { id: 'other', title: t('kitchen.stock.uncategorized') }];
+    return {
+      total: items.length,
+      soldOutCount: items.filter((i) => !i.isAvailable).length,
+      groups: sections
+        .map((s) => ({ ...s, items: items.filter((i) => (known.has(i.categoryId) ? i.categoryId : 'other') === s.id && matches(i)) }))
+        .filter((s) => s.items.length > 0),
+    };
+  }, [query.data, search, onlySoldOut, i18n.language, t]);
+
+  const chip = cx(
+    'inline-flex min-h-12 items-center rounded-md border px-4 text-base font-medium',
+    onlySoldOut ? 'border-primary bg-surface-2 text-text' : 'border-border-strong bg-surface text-text-2 hover:bg-surface-2',
+  );
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t('kitchen.stock.title')} variant="dialog">
+      <div className="space-y-3">
+        {!online && <Banner tone="warning">{t('kitchen.stock.offline')}</Banner>}
+        {query.isError && (
+          <Banner tone={isNetworkError(query.error) ? 'warning' : 'danger'} action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
+            {errorMessage(t, query.error)}
+          </Banner>
+        )}
+
+        <Input type="search" size="lg" label={t('kitchen.stock.search')} value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" aria-pressed={onlySoldOut} className={chip} onClick={() => setOnlySoldOut((v) => !v)}>
+            {t('kitchen.stock.onlySoldOut')}
+          </button>
+          {query.isSuccess && (
+            <p data-testid="sold-out-count" className="text-base text-text-2">
+              {soldOutCount > 0 ? t('kitchen.stock.soldOutCount', { count: soldOutCount }) : t('kitchen.stock.noneSoldOut')}
+            </p>
+          )}
+        </div>
+
+        {query.isPending && <SkeletonList rows={4} rowClassName="h-12" />}
+
+        {query.isSuccess && total === 0 && <EmptyState title={t('kitchen.stock.empty')} />}
+        {query.isSuccess && total > 0 && groups.length === 0 && <EmptyState title={onlySoldOut && !search.trim() ? t('kitchen.stock.noneSoldOut') : t('common.noResults')} />}
+
+        {groups.map((g) => (
+          <section key={g.id} aria-labelledby={`stock-cat-${g.id}`} className="space-y-2">
+            <h3 id={`stock-cat-${g.id}`} className="text-lg font-bold">
+              {g.title}
+            </h3>
+            <ul className="space-y-2">
+              {g.items.map((item) => (
+                <StockRow key={item.id} item={item} name={localName(item, i18n.language)} online={online} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Sheet>
+  );
+}

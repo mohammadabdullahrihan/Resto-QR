@@ -8,7 +8,7 @@ vi.setConfig({ testTimeout: 15000 });
 async function open({ phone, standalone = false } = {}) {
   vi.resetModules();
   vi.unstubAllEnvs();
-  if (phone !== undefined) vi.stubEnv('VITE_CONTACT_PHONE', phone);
+  vi.stubEnv('VITE_CONTACT_PHONE', phone ?? ''); // never the developer's real .env number
   window.matchMedia = vi.fn(() => ({ matches: standalone, addEventListener: () => {}, removeEventListener: () => {} }));
   window.history.pushState({}, '', '/');
   const { router } = await import('../src/app/routes.jsx');
@@ -33,6 +33,8 @@ describe('the public home', () => {
     }
     expect(screen.getAllByRole('heading', { level: 3, name: /গ্রাহক স্ক্যান করেন|ওয়েটার যাচাই করেন|কিচেন রান্না করে|ক্যাশিয়ার বিল নেন/ })).toHaveLength(4);
     expect(screen.getByText(/RestoQR আপনার টাকা ধরে না/)).toBeInTheDocument(); // the honest line
+    expect(screen.getByRole('heading', { name: 'দাম' })).toBeInTheDocument(); // the price section
+    expect(screen.getByText('৳999')).toBeInTheDocument();
     expect(document.title).toMatch(/QR অর্ডারিং/);
   });
 

@@ -11,6 +11,7 @@ import BillOrders from './BillOrders.jsx';
 import PaymentForm from './PaymentForm.jsx';
 import PrintableBill from './PrintableBill.jsx';
 import PaymentRefunds from './Refunds.jsx';
+import BillCallAlert from './BillCallAlert.jsx';
 import { paymentsOf, refundTargets, rememberPayment, startBill, useRestaurant, useSessionBill } from './api.js';
 
 const HOME = '/staff/cashier';
@@ -116,6 +117,7 @@ export default function SessionPage() {
 
   return (
     <section className="mx-auto max-w-3xl space-y-4">
+      <BillCallAlert />
       <PageHeader
         title={t('cashier.bill.title', { table: session.tableLabel ? t('cashier.list.table', { label: session.tableLabel }) : '' })}
         actions={

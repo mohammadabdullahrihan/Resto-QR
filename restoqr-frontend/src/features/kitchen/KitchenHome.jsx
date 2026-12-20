@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { MonitorCheck, MonitorOff } from 'lucide-react';
+import { MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
 import { Banner, Button, EmptyState, SkeletonList, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
+import { useStaffSound } from '../../lib/staffSound.js';
 import { forceTheme } from '../../lib/theme.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
 import { advanceOrder, markItemReady, useKitchenOrders, useWakeLock, useWithMoves } from './api.js';
+import StockDialog from './StockDialog.jsx';
 import Ticket from './Ticket.jsx';
 
 const COLUMNS = ['confirmed', 'preparing', 'ready'];
@@ -25,10 +28,18 @@ export default function KitchenHome() {
   const wake = useWakeLock();
   const [busy, setBusy] = useState({});
   const [announcement, setAnnouncement] = useState('');
+  const [stockOpen, setStockOpen] = useState(false);
   const offline = query.fetchStatus === 'paused' || (query.isError && isNetworkError(query.error));
 
-  // The board is looked at from across the kitchen: a screen reader (and the live region) is told about each new ticket.
-  const onConfirmed = useCallback((p) => p?.orderNo != null && setAnnouncement(t('kitchen.announceNew', { orderNo: p.orderNo })), [t]);
+  // The board is looked at from across the kitchen: a new ticket is announced in the live region and, if the cook turned
+  // sound on, with a short tone (different from the waiter's chime; silent until the toggle was pressed).
+  const onConfirmed = useCallback(
+    (p) => {
+      useStaffSound.getState().notify('kitchen');
+      if (p?.orderNo != null) setAnnouncement(t('kitchen.announceNew', { orderNo: p.orderNo }));
+    },
+    [t],
+  );
   useSocketEvent(EVENTS.ORDER_CONFIRMED, onConfirmed);
 
   // The board is always dark, whatever the user's preference; released when leaving the screen.
@@ -61,7 +72,12 @@ export default function KitchenHome() {
   return (
     <section data-surface="kds" className="min-h-screen-dvh rounded-lg p-4">
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="flex-1 text-kds font-bold">{t('pages.kitchen')}</h1>
+        <h1 className="min-w-48 flex-1 text-kds font-bold">{t('pages.kitchen')}</h1>
+        <Button variant="secondary" size="kds" onClick={() => setStockOpen(true)}>
+          <UtensilsCrossed aria-hidden="true" className="size-6" />
+          {t('kitchen.stock.open')}
+        </Button>
+        <StaffSoundToggle role="kitchen" size="kds" />
         <p className="flex items-center gap-2 text-base text-text-2">
           {wake ? <MonitorCheck aria-hidden="true" className="size-5" /> : <MonitorOff aria-hidden="true" className="size-5" />}
           {t(wake ? 'kitchen.wakeOn' : 'kitchen.wakeOff')}
@@ -71,6 +87,8 @@ export default function KitchenHome() {
       <p role="status" className="sr-only">
         {announcement}
       </p>
+
+      <StockDialog open={stockOpen} onClose={() => setStockOpen(false)} />
 
       {(query.isError || offline) && (
         <Banner tone={offline ? 'warning' : 'danger'} className="mb-4" action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>

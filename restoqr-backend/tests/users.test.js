@@ -105,6 +105,17 @@ describe('role gating', () => {
     expect((await request(app).get('/api/v1/users').set(auth(cashier.token))).status).toBe(403);
     expect((await request(app).get('/api/v1/users')).status).toBe(401);
   });
+
+  test('only the owner may edit a name or role: manager, cashier and anonymous callers cannot', async () => {
+    const { owner, manager, cashier } = await setup();
+    const target = (await post(owner.token, '', { name: 'T', role: 'waiter', pin: '1357' })).body.user.id;
+    for (const body of [{ name: 'x' }, { role: 'kitchen' }]) {
+      expect((await request(app).patch(`/api/v1/users/${target}`).set(auth(manager.token)).send(body)).status).toBe(403);
+      expect((await request(app).patch(`/api/v1/users/${target}`).set(auth(cashier.token)).send(body)).status).toBe(403);
+      expect((await request(app).patch(`/api/v1/users/${target}`).send(body)).status).toBe(401);
+    }
+    expect((await runUnscoped(() => User.findById(target))).role).toBe('waiter');
+  });
 });
 
 describe('list & read', () => {
@@ -136,34 +147,121 @@ describe('tenant isolation', () => {
 
     expect((await request(app).get(`/api/v1/users/${id}`).set(auth(owner.token))).status).toBe(404);
     expect((await request(app).patch(`/api/v1/users/${id}`).set(auth(owner.token)).send({ name: 'hijack' })).status).toBe(404);
+    expect((await request(app).patch(`/api/v1/users/${id}`).set(auth(owner.token)).send({ role: 'kitchen' })).status).toBe(404);
     expect((await post(owner.token, `/${id}/reset-pin`, { pin: '8642' })).status).toBe(404);
     expect((await post(owner.token, `/${id}/deactivate`, {})).status).toBe(404);
     expect((await request(app).get('/api/v1/users/not-an-id').set(auth(owner.token))).status).toBe(404);
-    expect((await runUnscoped(() => User.findById(id))).name).toBe('Waiter');
+    const untouched = await runUnscoped(() => User.findById(id));
+    expect(untouched.name).toBe('Waiter');
+    expect(untouched.role).toBe('waiter');
   });
 });
 
 describe('update', () => {
+  const patch = (t, id, body) => request(app).patch(`/api/v1/users/${id}`).set(auth(t)).send(body);
+
   test('rename, change role within a group (ends their sessions), blocked across groups', async () => {
     const { owner, cashier } = await setup();
-    const rename = await request(app).patch(`/api/v1/users/${cashier.id}`).set(auth(owner.token)).send({ name: 'Renamed' });
+    const rename = await patch(owner.token, cashier.id, { name: 'Renamed' });
     expect(rename.body.user.name).toBe('Renamed');
 
-    const promote = await request(app).patch(`/api/v1/users/${cashier.id}`).set(auth(owner.token)).send({ role: 'manager' });
+    const promote = await patch(owner.token, cashier.id, { role: 'manager' });
     expect(promote.body.user.role).toBe('manager');
     // the old access token (role cashier) is refused at once; a fresh login carries the new role
     expect((await request(app).get('/api/v1/users').set(auth(cashier.token))).status).toBe(401);
     const relog = await loginAs(request, app, 'cashier@alpha.test', 'a-fresh-password-1');
     expect((await request(app).get('/api/v1/users').set(auth(relog.token))).status).toBe(200);
-    const cross = await request(app).patch(`/api/v1/users/${cashier.id}`).set(auth(owner.token)).send({ role: 'waiter' });
+    const cross = await patch(owner.token, cashier.id, { role: 'waiter' });
     expect(cross.status).toBe(400);
     expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'user.update' }))).toBe(2);
   });
 
-  test('empty update and duplicate email are rejected', async () => {
+  test('waiter <-> kitchen: the PIN stays, the old session and refresh token die, the new role signs in', async () => {
+    const { owner } = await setup();
+    const w = (await post(owner.token, '', { name: 'W', role: 'waiter', pin: '2468' })).body.user.id;
+    const login = await request(app).post('/api/v1/auth/pin-login').send({ restaurantSlug: 'alpha', pin: '2468' });
+    const cookie = login.headers['set-cookie'].find((c) => c.startsWith('rq_refresh=')).split(';')[0];
+    expect(login.body.user.role).toBe('waiter');
+
+    const res = await patch(owner.token, w, { role: 'kitchen', name: 'K' });
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ name: 'K', role: 'kitchen', hasPin: true });
+    expect(JSON.stringify(res.body)).not.toMatch(/Hash|\$2[aby]\$/);
+
+    expect((await request(app).get('/api/v1/auth/me').set(auth(login.body.accessToken))).status).toBe(401);
+    expect((await request(app).post('/api/v1/auth/refresh').set('Cookie', cookie)).status).toBe(401);
+    const again = await request(app).post('/api/v1/auth/pin-login').send({ restaurantSlug: 'alpha', pin: '2468' });
+    expect(again.status).toBe(200);
+    expect(again.body.user.role).toBe('kitchen');
+  });
+
+  test('cashier <-> manager both ways; a manager\'s approval PIN is dropped when they become a cashier', async () => {
+    const { owner, manager } = await setup();
+    expect((await post(owner.token, `/${manager.id}/reset-pin`, { pin: '9090' })).body.user.hasPin).toBe(true);
+    const down = await patch(owner.token, manager.id, { role: 'cashier' });
+    expect(down.status).toBe(200);
+    expect(down.body.user).toMatchObject({ role: 'cashier', hasPin: false });
+    const up = await patch(owner.token, manager.id, { role: 'manager' });
+    expect(up.body.user.role).toBe('manager');
+  });
+
+  test.each([
+    ['waiter -> cashier', 'waiter', { role: 'cashier' }],
+    ['waiter -> manager', 'waiter', { role: 'manager' }],
+    ['kitchen -> cashier', 'kitchen', { role: 'cashier' }],
+    ['cashier -> kitchen', 'cashier', { role: 'kitchen' }],
+    ['manager -> waiter', 'manager', { role: 'waiter' }],
+    ['anyone -> owner', 'cashier', { role: 'owner' }],
+    ['anyone -> superadmin', 'manager', { role: 'superadmin' }],
+    ['unknown role', 'waiter', { role: 'god' }],
+  ])('forbidden transition %s -> 400 VALIDATION_ERROR and nothing changes', async (_n, from, body) => {
+    const { owner, manager, cashier } = await setup();
+    const id =
+      from === 'cashier' ? cashier.id : from === 'manager' ? manager.id : (await post(owner.token, '', { name: 'P', role: from, pin: '8642' })).body.user.id;
+    const res = await patch(owner.token, id, body);
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect((await runUnscoped(() => User.findById(id))).role).toBe(from);
+    expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'user.update', entityId: id }))).toBe(0);
+  });
+
+  test('the owner account cannot be re-roled, not even by itself; renaming it is fine', async () => {
+    const { owner, manager } = await setup();
+    const me = (await request(app).get('/api/v1/auth/me').set(auth(owner.token))).body.user.id;
+    for (const role of ['manager', 'cashier', 'waiter', 'owner']) {
+      const res = await patch(owner.token, me, { role });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
+    expect((await runUnscoped(() => User.findById(me))).role).toBe('owner');
+    expect((await patch(owner.token, me, { name: 'Boss' })).body.user.name).toBe('Boss');
+    expect((await request(app).get('/api/v1/users').set(auth(owner.token))).status).toBe(200); // still signed in
+    expect((await patch(owner.token, manager.id, { role: 'owner' })).status).toBe(400);
+  });
+
+  test('a rename or an unchanged role keeps the user signed in', async () => {
     const { owner, cashier } = await setup();
-    expect((await request(app).patch(`/api/v1/users/${cashier.id}`).set(auth(owner.token)).send({})).status).toBe(400);
-    expect((await request(app).patch(`/api/v1/users/${cashier.id}`).set(auth(owner.token)).send({ email: 'manager@alpha.test' })).status).toBe(409);
+    expect((await patch(owner.token, cashier.id, { name: 'New Name', role: 'cashier' })).status).toBe(200);
+    expect((await request(app).get('/api/v1/auth/me').set(auth(cashier.token))).status).toBe(200);
+  });
+
+  test('is audited with before and after, and without secrets', async () => {
+    const { owner, cashier } = await setup();
+    await patch(owner.token, cashier.id, { name: 'Renamed', role: 'manager' });
+    const rows = await runUnscoped(() => AuditLog.find({ action: 'user.update', entityId: cashier.id }));
+    expect(rows).toHaveLength(1);
+    const row = rows[0].toObject();
+    expect(row.entity).toBe('user');
+    expect(row.before).toMatchObject({ name: 'Cashier', role: 'cashier' });
+    expect(row.after).toMatchObject({ name: 'Renamed', role: 'manager' });
+    expect(JSON.stringify(row)).not.toMatch(/Hash|password|\$2[aby]\$/i);
+  });
+
+  test('validation: empty body, blank name and duplicate email are rejected', async () => {
+    const { owner, cashier } = await setup();
+    expect((await patch(owner.token, cashier.id, {})).status).toBe(400);
+    expect((await patch(owner.token, cashier.id, { name: '   ' })).status).toBe(400);
+    expect((await patch(owner.token, cashier.id, { email: 'manager@alpha.test' })).status).toBe(409);
   });
 });
 
@@ -207,16 +305,13 @@ describe('deactivate / reactivate / last owner', () => {
     expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'user.deactivate' }))).toBe(1);
   });
 
-  test('the last owner can be neither deactivated nor demoted; with a second owner it can', async () => {
-    const { owner, manager } = await setup();
+  test('the last owner cannot be deactivated; a second owner (created, never promoted) lets the first be deactivated', async () => {
+    const { owner } = await setup();
     const me = (await request(app).get('/api/v1/auth/me').set(auth(owner.token))).body.user.id;
-    for (const attempt of [post(owner.token, `/${me}/deactivate`, {}), request(app).patch(`/api/v1/users/${me}`).set(auth(owner.token)).send({ role: 'manager' })]) {
-      const r = await attempt;
-      expect(r.status).toBe(409);
-      expect(r.body.error.code).toBe('LAST_OWNER');
-    }
-    // promote the manager to owner? role changes stay within the email group, so this works
-    expect((await request(app).patch(`/api/v1/users/${manager.id}`).set(auth(owner.token)).send({ role: 'owner' })).status).toBe(200);
+    const blocked = await post(owner.token, `/${me}/deactivate`, {});
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe('LAST_OWNER');
+    expect((await post(owner.token, '', { name: 'Second', role: 'owner', email: 'second@alpha.test' })).status).toBe(201);
     expect((await post(owner.token, `/${me}/deactivate`, {})).status).toBe(200);
   });
 });

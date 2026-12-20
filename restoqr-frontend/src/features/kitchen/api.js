@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
+import { toast } from '../../components/ui/index.js';
 import { api } from '../../lib/api.js';
-import { errorCode } from '../../lib/errors.js';
+import { errorCode, errorMessage } from '../../lib/errors.js';
 import { queryClient } from '../../lib/queryClient.js';
 import { enqueue, registerSenders } from '../../lib/syncQueue.js';
 import { useSocketStore } from '../../stores/socketStore.js';
@@ -137,4 +139,46 @@ export function useWakeLock() {
     };
   }, []);
   return active;
+}
+
+// ---- sold-out switch ------------------------------------------------------------------------------------------------
+// The kitchen may flip a dish "শেষ/আছে" (PATCH /menu/items/:id/availability is open to owner, manager and kitchen).
+// Kept in the kitchen feature on purpose: the admin menu code must not end up in the kitchen chunk. The key starts
+// with 'menu', so `menu:updated` (a manager edits the menu, another screen flips a dish) refreshes it.
+const STOCK_KEY = ['menu', 'kitchen-stock'];
+
+/** Categories + items of the menu. Only fetched while the dialog is open (`enabled`), so the board itself costs nothing. */
+export function useStockMenu(enabled) {
+  return useQuery({
+    queryKey: STOCK_KEY,
+    enabled,
+    networkMode: 'offlineFirst', // offline: fail at once with "no internet" + Retry instead of a skeleton that never ends
+    queryFn: async () => {
+      const [categories, items] = await Promise.all([api('/menu/categories'), api('/menu/items')]);
+      return { categories: categories.items, items: items.items };
+    },
+  });
+}
+
+/**
+ * One dish sold out / back. The cached list flips before the request leaves; on failure only that dish goes back to
+ * its previous value (other in-flight switches are left alone) and a toast says why. The server answer wins on refetch.
+ */
+export function useSetSoldOut() {
+  const qc = useQueryClient();
+  const { t } = useTranslation();
+  const patch = (id, isAvailable) => qc.setQueryData(STOCK_KEY, (data) => data && { ...data, items: data.items.map((i) => (i.id === id ? { ...i, isAvailable } : i)) });
+  return useMutation({
+    mutationFn: ({ id, isAvailable }) => api(`/menu/items/${id}/availability`, { method: 'PATCH', body: { isAvailable } }).then((r) => r.item),
+    onMutate: async ({ id, isAvailable }) => {
+      await qc.cancelQueries({ queryKey: STOCK_KEY });
+      patch(id, isAvailable);
+      return { was: !isAvailable };
+    },
+    onError: (err, { id }, ctx) => {
+      patch(id, ctx?.was ?? true);
+      toast.error(errorMessage(t, err));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: STOCK_KEY }),
+  });
 }

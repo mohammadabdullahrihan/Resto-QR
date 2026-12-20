@@ -62,6 +62,7 @@ Small and mid-size Bangladeshi restaurants, cafés and food courts lose money an
 | Request refund | | — | — | ✔ | ✔ | ✔ | — |
 | **Approve refund (manager PIN + reason)** | | — | — | — | ✔ | ✔ | — |
 | Menu / table / QR CRUD | | — | — | — | ✔ | ✔ | — |
+| Flip a dish sold out / back (শেষ/আছে switch only) | | — | ✔ | — | ✔ | ✔ | — |
 | Reports | | — | — | — | ✔ | ✔ | — |
 | Staff CRUD, PIN reset, restaurant settings | | — | — | — | — | ✔ | — |
 | Restaurants / plans / invoices (cross-tenant) | | — | — | — | — | — | ✔ |

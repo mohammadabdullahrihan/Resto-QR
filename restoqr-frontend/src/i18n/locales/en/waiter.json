@@ -1,7 +1,7 @@
 {
   "waiter": {
     "nav": { "label": "Waiter menu", "inbox": "Inbox", "tables": "Tables", "newOrder": "New order" },
-    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device" },
+    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device", "on": "Sound is on", "off": "Sound is off", "blocked": "The browser is blocking sound: tap the screen once" },
     "alerts": {
       "newOrder": "New order — table {{table}}",
       "waiterCall": "Table {{table}} is calling the waiter",

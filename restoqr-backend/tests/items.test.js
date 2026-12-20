@@ -202,10 +202,27 @@ describe('availability', () => {
     expect((await request(app).patch(`${items}/${item.id}/availability`).set(bearer(w.owner.token)).send({ isAvailable: true, price: 1 })).status).toBe(400);
   });
 
-  test('kitchen/waiter/cashier cannot toggle (matrix: menu CRUD is manager/owner)', async () => {
+  test('the kitchen can flip the sold-out switch, and the change is audited as theirs', async () => {
     const { w, make } = await setup();
     const item = (await make()).body.item;
-    for (const who of [w.cashier, w.waiter, w.kitchen]) {
+    const res = await request(app).patch(`${items}/${item.id}/availability`).set(bearer(w.kitchen.token)).send({ isAvailable: false });
+    expect(res.status).toBe(200);
+    expect(res.body.item.isAvailable).toBe(false);
+    const log = await runUnscoped(() => AuditLog.findOne({ entityId: item.id, action: 'menu.item.update' }).sort({ createdAt: -1 }));
+    expect(String(log.actorId)).toBe(String(w.kitchen.id));
+  });
+
+  test('the kitchen can NOT edit the rest of a dish (price, name) or delete it', async () => {
+    const { w, make } = await setup();
+    const item = (await make()).body.item;
+    expect((await request(app).patch(`${items}/${item.id}`).set(bearer(w.kitchen.token)).send({ price: 1 })).status).toBe(403);
+    expect((await request(app).delete(`${items}/${item.id}`).set(bearer(w.kitchen.token))).status).toBe(403);
+  });
+
+  test('waiter/cashier cannot toggle (they do not know what the kitchen has left)', async () => {
+    const { w, make } = await setup();
+    const item = (await make()).body.item;
+    for (const who of [w.cashier, w.waiter]) {
       expect((await request(app).patch(`${items}/${item.id}/availability`).set(bearer(who.token)).send({ isAvailable: false })).status).toBe(403);
     }
   });

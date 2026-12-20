@@ -202,6 +202,7 @@ Bottom-center (phone) / top-right (desktop), 4 s (errors 6 s, actions with Undo 
 
 ### 7.14 Data table (admin)
 Sticky header, zebra `surface-2`, row hover, 48 px rows, sortable headers `aria-sort`, horizontal scroll on < md with first column sticky. Empty/loading per §2.4 of `02_AppFlow.md`.
+**Responsive lists:** row lists with an actions column (Tables, Staff) render as stacked cards below `md` (768 px) — facts on top, the actions as a full-width wrapping row of 48 px buttons — and as the real table from `md` up, so there is no horizontal scrolling at 390 px (`features/admin/ResponsiveList.jsx`).
 
 ---
 

@@ -1,5 +1,6 @@
 import { TableSession } from '../models/TableSession.js';
 import { Order } from '../models/Order.js';
+import { Table } from '../models/Table.js';
 import { runUnscoped } from '../utils/tenantContext.js';
 
 export const IDLE_MS = 12 * 60 * 60 * 1000;
@@ -17,12 +18,16 @@ export function closeIdleSessions({ now = new Date(), idleMs = IDLE_MS, batch = 
     const stale = await TableSession.find({ isOpen: true, openedAt: { $lt: new Date(now.getTime() - idleMs) } })
       .sort({ openedAt: 1 })
       .limit(batch)
-      .select('orderIds');
+      .select('orderIds tableId restaurantId');
     let closed = 0;
     for (const session of stale) {
       if (await Order.exists({ sessionId: session._id, status: { $in: ACTIVE } })) continue;
       const res = await TableSession.updateOne({ _id: session._id, isOpen: true, orderIds: session.orderIds }, { $set: { status: 'closed', isOpen: false, closedAt: now } });
-      closed += res.modifiedCount;
+      if (res.modifiedCount) {
+        // Same as a paid close: the party that walked away must not leave a token that can still order for the next one.
+        await Table.updateOne({ _id: session.tableId, restaurantId: session.restaurantId }, { $set: { guestEpoch: Date.now() } });
+        closed += 1;
+      }
     }
     return { checked: stale.length, closed };
   });
