@@ -1,8 +1,17 @@
 {
   "cashier": {
     "offlineBanner": "Billing needs an internet connection",
-    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device", "on": "Sound plays when a table asks for the bill", "off": "Sound is off", "blocked": "The browser is blocking sound: tap the screen once" },
-    "alerts": { "billCall": "Table {{table}} wants the bill" },
+    "sound": {
+      "enable": "Turn sound on",
+      "disable": "Turn sound off",
+      "failed": "Sound could not be turned on on this device",
+      "on": "Sound plays when a table asks for the bill",
+      "off": "Sound is off",
+      "blocked": "The browser is blocking sound: tap the screen once"
+    },
+    "alerts": {
+      "billCall": "Table {{table}} wants the bill"
+    },
     "list": {
       "subtitle": "Tables with a bill to settle",
       "search": "Find a table",
@@ -103,6 +112,13 @@
       "table": "Table {{label}}",
       "paidWith": "Payment",
       "thanks": "Thank you, see you again"
+    },
+    "walkout": {
+      "button": "Close table without payment",
+      "title": "Close this table without payment?",
+      "body": "Every unpaid order of this table will be cancelled and {{total}} written off. This cannot be undone. Only do this for a party that has left.",
+      "confirm": "Yes, close it",
+      "done": "Table closed"
     }
   }
 }

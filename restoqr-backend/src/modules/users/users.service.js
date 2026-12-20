@@ -57,6 +57,12 @@ export async function getUser(id) {
  * Email roles (owner/manager/cashier) get a one-time temporary password and must change it at first
  * login. waiter/kitchen sign in with a PIN. An owner/manager may also be given a refund-approval PIN.
  */
+// The refund-approval PIN releases money, so a NEW one must be 6 digits (a 4-digit PIN falls to a patient guesser in days;
+// docs/06_Plan.md D31). PINs that already exist, including 4-digit ones, keep working. Waiter/kitchen login PINs stay 4 to 6.
+const assertApprovalPin = (role, pinValue) => {
+  if (pinValue && APPROVER_ROLES.includes(role) && !/^\d{6}$/.test(pinValue)) throw invalid('pin', 'an approval PIN must be exactly 6 digits');
+};
+
 export async function createUser(req, input) {
   const group_ = group(input.role);
   if (group_ === 'pin') {
@@ -66,6 +72,7 @@ export async function createUser(req, input) {
     if (!input.email) throw invalid('email', 'required for this role');
     if (input.pin && !APPROVER_ROLES.includes(input.role)) throw invalid('pin', 'only owner/manager may have an approval PIN');
   }
+  assertApprovalPin(input.role, input.pin);
   if (input.email && (await User.exists({ email: input.email }))) throw conflict('This email is already registered', 'DUPLICATE');
   if (input.pin && (await pinInUse(input.pin))) throw conflict('This PIN is already used by another staff member', 'PIN_IN_USE');
 
@@ -106,7 +113,8 @@ export async function updateUser(req, id, input) {
     user.email = input.email;
   }
   await user.save();
-  if (user.role !== before.role) {
+  // A new role or a new email address both end the person's sessions (a changed address must not leave the old login alive).
+  if (user.role !== before.role || (before.email && user.email !== before.email)) {
     await revokeAllForUser(user._id); // new role => sign in again
     invalidateUser(user._id);
     dropUser(user._id);
@@ -120,6 +128,7 @@ export async function resetPin(req, id, pinValue) {
   if (!PIN_LOGIN_ROLES.includes(user.role) && !APPROVER_ROLES.includes(user.role)) {
     throw invalid('role', 'this role does not use a PIN');
   }
+  assertApprovalPin(user.role, pinValue);
   if (await pinInUse(pinValue, user._id)) throw conflict('This PIN is already used by another staff member', 'PIN_IN_USE');
   user.pinHash = await hashSecret(pinValue);
   await user.save();

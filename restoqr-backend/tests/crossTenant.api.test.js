@@ -54,6 +54,7 @@ const BODY = {
   'PATCH /refunds/:id/deny': { approverId: '000000000000000000000001', pin: '3333' },
   'GET /sessions/:id': undefined,
   'POST /sessions/:id/bill': undefined,
+  'POST /sessions/:id/close': {},
   'DELETE /tables/:id': undefined,
   'GET /tables/:id': undefined,
   'PATCH /tables/:id': { label: 'hijacked' },

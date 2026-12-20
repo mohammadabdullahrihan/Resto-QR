@@ -59,6 +59,7 @@ export const AUDIT_ACTIONS = list(
   'order.edit',
   'order.reject',
   'order.cancel',
+  'session.close_unpaid',
   'payment.create',
   'refund.request',
   'refund.approve',

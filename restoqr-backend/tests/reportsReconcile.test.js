@@ -11,7 +11,7 @@ import { createFlow } from './flowHelpers.js';
 // Boundaries are placed to the millisecond around Dhaka midnight (UTC+6, no daylight saving).
 const app = createApp();
 let f;
-const PIN = '3333';
+const PIN = '333333'; // a NEW approval PIN must be 6 digits (D32)
 const HOUR = 3_600_000;
 
 // Dhaka calendar day of an instant, written from scratch: shift by +6 h, read the UTC date.

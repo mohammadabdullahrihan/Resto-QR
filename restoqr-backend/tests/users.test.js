@@ -157,6 +157,20 @@ describe('tenant isolation', () => {
   });
 });
 
+describe('approval PIN length (D32)', () => {
+  test('a NEW approval PIN for a manager or owner must be exactly 6 digits; waiter/kitchen login PINs stay 4 to 6', async () => {
+    const { owner, manager } = await setup();
+    const reset = (id, pin) => request(app).post(`/api/v1/users/${id}/reset-pin`).set(auth(owner.token)).send({ pin });
+    expect((await reset(manager.id, '1234')).status).toBe(400);
+    expect((await reset(manager.id, '12345')).status).toBe(400);
+    expect((await reset(manager.id, '123456')).status).toBe(200);
+    const created = (body) => request(app).post('/api/v1/users').set(auth(owner.token)).send(body);
+    expect((await created({ name: 'M4', role: 'manager', email: 'm4@alpha.test', pin: '4455' })).status).toBe(400);
+    expect((await created({ name: 'M6', role: 'manager', email: 'm6@alpha.test', pin: '445566' })).status).toBe(201);
+    expect((await created({ name: 'W4', role: 'waiter', pin: '2468' })).status).toBe(201);
+  });
+});
+
 describe('update', () => {
   const patch = (t, id, body) => request(app).patch(`/api/v1/users/${id}`).set(auth(t)).send(body);
 
@@ -195,9 +209,23 @@ describe('update', () => {
     expect(again.body.user.role).toBe('kitchen');
   });
 
+  test('changing a user’s email ends their sessions: the old token and the old address no longer work (security audit L10)', async () => {
+    const { owner, cashier } = await setup();
+    const before = await request(app).post('/api/v1/auth/login').send({ email: 'cashier@alpha.test', password: 'a-fresh-password-1' });
+    const cookie = before.headers['set-cookie'].find((c) => c.startsWith('rq_refresh=')).split(';')[0];
+    const res = await patch(owner.token, cashier.id, { email: 'moved@alpha.test' });
+    expect(res.status).toBe(200);
+    // The refresh token is revoked: the session cannot be renewed (the short-lived access token simply runs out).
+    expect((await request(app).post('/api/v1/auth/refresh').set('Cookie', cookie)).status).toBe(401);
+    const old = await request(app).post('/api/v1/auth/login').send({ email: 'cashier@alpha.test', password: 'a-fresh-password-1' });
+    expect(old.status).toBe(401);
+    const fresh = await request(app).post('/api/v1/auth/login').send({ email: 'moved@alpha.test', password: 'a-fresh-password-1' });
+    expect(fresh.status).toBe(200);
+  });
+
   test('cashier <-> manager both ways; a manager\'s approval PIN is dropped when they become a cashier', async () => {
     const { owner, manager } = await setup();
-    expect((await post(owner.token, `/${manager.id}/reset-pin`, { pin: '9090' })).body.user.hasPin).toBe(true);
+    expect((await post(owner.token, `/${manager.id}/reset-pin`, { pin: '909090' })).body.user.hasPin).toBe(true);
     const down = await patch(owner.token, manager.id, { role: 'cashier' });
     expect(down.status).toBe(200);
     expect(down.body.user).toMatchObject({ role: 'cashier', hasPin: false });
@@ -283,7 +311,7 @@ describe('reset-pin', () => {
 
   test('a manager can be given an approval PIN, but it does not allow PIN login', async () => {
     const { owner, manager } = await setup();
-    expect((await post(owner.token, `/${manager.id}/reset-pin`, { pin: '9090' })).body.user.hasPin).toBe(true);
+    expect((await post(owner.token, `/${manager.id}/reset-pin`, { pin: '909090' })).body.user.hasPin).toBe(true);
     expect((await request(app).post('/api/v1/auth/pin-login').send({ restaurantSlug: 'alpha', pin: '9090' })).status).toBe(401);
   });
 });

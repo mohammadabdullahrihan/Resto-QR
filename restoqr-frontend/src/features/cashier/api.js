@@ -15,6 +15,8 @@ export const useSessionBill = (id) => useQuery({ ...offlineFirst(), queryKey: ['
 
 /** "Open the bill": the session moves to `billing` and the totals are recomputed. Repeating it is harmless. */
 export const startBill = (id) => api(`/sessions/${id}/bill`, { method: 'POST' });
+// Owner/manager only: a party walked out, write the unpaid orders off and free the table.
+export const closeWithoutPayment = (id) => api(`/sessions/${id}/close`, { method: 'POST', body: {} });
 
 /** Name and rates for the printed bill (floor roles may read it). */
 export const useRestaurant = () => useQuery({ ...offlineFirst(), queryKey: ['restaurant', 'info'], queryFn: () => api('/restaurant').then((r) => r.restaurant), staleTime: 5 * 60_000 });

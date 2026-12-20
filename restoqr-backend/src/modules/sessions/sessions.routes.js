@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import * as service from './sessions.service.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
-import { validateParams, validateQuery } from '../../middleware/validate.js';
+import { validateBody, validateParams, validateQuery } from '../../middleware/validate.js';
 import { idParams } from '../../utils/zod.js';
 import { toSessionSummary, toSessionBill } from '../../models/dto.js';
 import { wrap } from '../../utils/http.js';
@@ -35,6 +35,17 @@ router.post(
   requireRole('owner', 'manager', 'cashier'),
   validateParams(idParams),
   wrap(async (req, res) => res.json(toSessionBill(await service.startBill(req.validatedParams.id)))),
+);
+
+const closeBody = z.object({ note: z.string().trim().max(200).optional() }).strict();
+
+// Writes money off, so not the cashier: the owner or a manager (docs/01_PRD.md role matrix).
+router.post(
+  '/:id/close',
+  requireRole('owner', 'manager'),
+  validateParams(idParams),
+  validateBody(closeBody),
+  wrap(async (req, res) => res.json(await service.closeWithoutPayment(req, req.validatedParams.id, req.body))),
 );
 
 export default router;

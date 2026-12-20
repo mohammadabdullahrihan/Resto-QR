@@ -25,6 +25,8 @@
     "NOT_FOUND": "Not found",
     "DUPLICATE": "This already exists",
     "ORDER_STATE_INVALID": "The order status has changed",
+    "QUEUE_TIMEOUT": "The server is busy, please try again",
+    "SESSION_FULL": "This table has too many orders, please ask the waiter",
     "SESSION_CLOSED": "The table session has closed",
     "NOTHING_TO_BILL": "There are no confirmed orders to bill",
     "OVER_REFUND": "More than what is left of the payment",

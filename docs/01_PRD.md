@@ -61,6 +61,7 @@ Small and mid-size Bangladeshi restaurants, cafés and food courts lose money an
 | Generate bill, record payment | | — | — | ✔ | ✔ | ✔ | — |
 | Request refund | | — | — | ✔ | ✔ | ✔ | — |
 | **Approve refund (manager PIN + reason)** | | — | — | — | ✔ | ✔ | — |
+| Close a table without payment (a party walked out; writes the unpaid orders off, audited) | | — | — | — | ✔ | ✔ | — |
 | Menu / table / QR CRUD | | — | — | — | ✔ | ✔ | — |
 | Flip a dish sold out / back (শেষ/আছে switch only) | | — | ✔ | — | ✔ | ✔ | — |
 | Reports | | — | — | — | ✔ | ✔ | — |

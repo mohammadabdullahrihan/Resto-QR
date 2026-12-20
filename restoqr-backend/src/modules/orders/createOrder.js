@@ -100,8 +100,17 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
           );
           // Conditional on the session still being open: a payment may have closed it between
           // openOrAttachSession and now, and an order in a closed session could never be billed.
-          const attached = await TableSession.updateOne({ _id: session._id, isOpen: true }, { $push: { orderIds: order._id } }, { session: txn });
-          if (attached.modifiedCount !== 1) throw new SessionClosedRace();
+          // `orderIds.199` absent = fewer than 200 orders (the schema validator does not run on this raw update).
+          const attached = await TableSession.updateOne(
+            { _id: session._id, isOpen: true, 'orderIds.199': { $exists: false } },
+            { $push: { orderIds: order._id } },
+            { session: txn },
+          );
+          if (attached.modifiedCount !== 1) {
+            // Still open but full, or closed under us? Only the second is a race worth retrying.
+            if (await TableSession.exists({ _id: session._id, isOpen: true }).session(txn)) throw conflict('This table has too many orders, please ask the waiter', 'SESSION_FULL');
+            throw new SessionClosedRace();
+          }
           // A table that asked for the bill and then ordered more is no longer waiting to pay.
           await TableSession.updateOne({ _id: session._id, status: 'billing' }, { $set: { status: 'open' } }, { session: txn });
         });

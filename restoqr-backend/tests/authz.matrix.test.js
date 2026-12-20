@@ -61,6 +61,7 @@ const SPEC = {
   'GET /sessions': ['owner', 'manager', 'cashier', 'waiter'],
   'GET /sessions/:id': ['owner', 'manager', 'cashier', 'waiter'],
   'POST /sessions/:id/bill': OMC,
+  'POST /sessions/:id/close': OM,
   'GET /tables': R5,
   'POST /tables': OM,
   'GET /tables/:id': R5,

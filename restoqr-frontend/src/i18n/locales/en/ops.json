@@ -189,6 +189,9 @@
           "2fa_enable": "Two-factor turned on",
           "2fa_recovery_used": "Recovery code used",
           "2fa_reset": "Two-factor reset"
+        },
+        "session": {
+          "close_unpaid": "Table closed without payment"
         }
       },
       "entities": {
@@ -238,7 +241,7 @@
       "pinHint": "4 to 6 digits. Tell the PIN to the staff member",
       "approvalPin": "Refund approval PIN",
       "approvalPinOptional": "Refund approval PIN (optional)",
-      "approvalPinHint": "4 to 6 digits. It cannot be viewed after saving",
+      "approvalPinHint": "Exactly 6 digits. It cannot be viewed after saving",
       "generate": "Generate",
       "emailRoleHint": "Signs in with email; a temporary password is shown once",
       "pinRoleHint": "Signs in with a PIN",

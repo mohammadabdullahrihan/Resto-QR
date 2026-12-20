@@ -321,6 +321,41 @@ describe('X2 bill and payment', () => {
   });
 });
 
+describe('X2 close the table without payment (D32)', () => {
+  const served = () => [order('o1', 7, 'served')];
+  const apis = (extra = {}) => mockApi({ 'GET /sessions/s1': sessionBody(served()), 'POST /sessions/s1/bill': sessionBody(served()), 'GET /restaurant': RESTAURANT, ...extra });
+
+  test('a cashier does not see the button at all (the server refuses them too)', async () => {
+    apis();
+    openSession();
+    expect(await screen.findByRole('region', { name: 'বিলের হিসাব' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' })).not.toBeInTheDocument();
+  });
+
+  test('a manager sees it, must confirm (the amount is in the dialog), and the request is POST /sessions/:id/close', async () => {
+    const api = apis({ 'POST /sessions/s1/close': { sessionId: 's1', status: 'closed', cancelledCount: 1, writtenOff: 21500 } });
+    openSession({ user: { role: 'manager' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('৳215');
+    expect(api.calls('POST /sessions/s1/close')).toHaveLength(0); // nothing is sent before the confirmation
+    fireEvent.click(within(dialog).getByRole('button', { name: 'হ্যাঁ, বন্ধ করুন' }));
+    await waitFor(() => expect(api.calls('POST /sessions/s1/close')).toHaveLength(1));
+  });
+
+  test('cancelling the dialog sends nothing, and a refused close shows the server message', async () => {
+    const api = apis({ 'POST /sessions/s1/close': apiError(409, 'ORDER_STATE_INVALID') });
+    openSession({ user: { role: 'owner' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'বাতিল' }));
+    expect(api.calls('POST /sessions/s1/close')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'হ্যাঁ, বন্ধ করুন' }));
+    expect(await screen.findByText('অর্ডারের অবস্থা বদলে গেছে')).toBeInTheDocument();
+  });
+});
+
 describe('X2 refunds', () => {
   async function paidSession() {
     let paid = false;

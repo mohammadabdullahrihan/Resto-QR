@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Printer } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, DoorClosed, Printer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, cx, Money, SkeletonList, toast } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, Money, SkeletonList, toast } from '../../components/ui/index.js';
+import { useAuthStore } from '../../stores/authStore.js';
 import { errorCode, errorMessage, isNetworkError } from '../../lib/errors.js';
+import { formatTaka } from '../../lib/money.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import BillOrders from './BillOrders.jsx';
 import PaymentForm from './PaymentForm.jsx';
 import PrintableBill from './PrintableBill.jsx';
 import PaymentRefunds from './Refunds.jsx';
 import BillCallAlert from './BillCallAlert.jsx';
-import { paymentsOf, refundTargets, rememberPayment, startBill, useRestaurant, useSessionBill } from './api.js';
+import { closeWithoutPayment, paymentsOf, refundTargets, rememberPayment, startBill, useRestaurant, useSessionBill } from './api.js';
 
 const HOME = '/staff/cashier';
 
@@ -30,6 +32,8 @@ export default function SessionPage() {
   const [attempt, setAttempt] = useState(0);
   const [receipt, setReceipt] = useState(null); // what was just paid: { payment, orders } for the printable bill
   const [payments, setPayments] = useState(() => paymentsOf(id));
+  const role = useAuthStore((s) => s.user?.role);
+  const [walkout, setWalkout] = useState({ open: false, busy: false });
 
   // Opening the screen opens the bill: the session goes to `billing` and the totals are recomputed.
   useEffect(() => {
@@ -115,6 +119,21 @@ export default function SessionPage() {
   }
 
   const print = () => window.print();
+  // Write off a party that left without paying: only the owner or a manager, never while the bill is being paid here.
+  const canWalkout = !closed && !receipt && ['owner', 'manager'].includes(role) && billed.length > 0;
+  async function confirmWalkout() {
+    setWalkout({ open: true, busy: true });
+    try {
+      await closeWithoutPayment(id);
+      toast.success(t('cashier.walkout.done'));
+      refreshBill();
+      navigate(HOME, { replace: true });
+    } catch (err) {
+      setWalkout({ open: false, busy: false });
+      toast.error(errorMessage(t, err));
+      refreshBill();
+    }
+  }
   const printable = receipt ? receipt.orders : billed;
 
   return (
@@ -205,6 +224,23 @@ export default function SessionPage() {
           billed.length > 0 && <Banner tone="info">{t('cashier.bill.nothingPayable')}</Banner>
         )
       )}
+
+      {canWalkout && (
+        <Button size="lg" variant="secondary" disabled={!online} onClick={() => setWalkout({ open: true, busy: false })}>
+          <DoorClosed aria-hidden="true" className="size-5" />
+          {t('cashier.walkout.button')}
+        </Button>
+      )}
+      <ConfirmDialog
+        open={walkout.open}
+        tone="danger"
+        title={t('cashier.walkout.title')}
+        body={t('cashier.walkout.body', { total: formatTaka(b.total) })}
+        confirmLabel={t('cashier.walkout.confirm')}
+        busy={walkout.busy}
+        onConfirm={confirmWalkout}
+        onCancel={() => setWalkout({ open: false, busy: false })}
+      />
 
       {receipt && !closed && (
         <Button size="lg" variant="secondary" onClick={() => { setReceipt(null); setDeselected(new Set()); }}>

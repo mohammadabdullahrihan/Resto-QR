@@ -3,13 +3,13 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-70 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+71 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## audit
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
-| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(31 values), actorId?: string, from?: string, to?: string | — |
+| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(32 values), actorId?: string, from?: string, to?: string | — |
 
 ## auth
 
@@ -120,6 +120,7 @@
 | GET | `/api/v1/sessions` | owner, manager, cashier, waiter (staff token) | query: status?: open\|billing, limit?: integer | — |
 | GET | `/api/v1/sessions/:id` | owner, manager, cashier, waiter (staff token) | params: id: string | — |
 | POST | `/api/v1/sessions/:id/bill` | owner, manager, cashier (staff token) | params: id: string | — |
+| POST | `/api/v1/sessions/:id/close` | owner, manager (staff token) | params: id: string<br>body: note?: string | — |
 
 ## super
 

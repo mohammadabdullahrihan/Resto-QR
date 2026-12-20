@@ -1,6 +1,12 @@
 import { TableSession } from '../../models/TableSession.js';
 import { Table } from '../../models/Table.js';
 import { Order } from '../../models/Order.js';
+import { AuditLog } from '../../models/AuditLog.js';
+import mongoose from '../../config/mongoose.js';
+import { getTenantId } from '../../utils/tenantContext.js';
+import { dropTableLater } from '../../sockets/emit.js';
+import { emitOrderStatus } from '../orders/orders.events.js';
+import { stateInvalid } from '../orders/orders.service.js';
 import { AppError, notFound } from '../../utils/errors.js';
 
 // What the customer owes: accepted orders, until they are paid. `placed` orders are not accepted yet
@@ -88,4 +94,60 @@ export async function startBill(id) {
 
   const table = await Table.findById(session.tableId).select('label');
   return { session, tableLabel: table?.label ?? null, bill };
+}
+
+/**
+ * "Close the table without payment" (a party walked out): owner or manager only, because it writes money off.
+ * Every `served` order of the session becomes `cancelled` (reason `other`, so it never counts as a sale), any `placed`
+ * one that nobody accepted is cancelled too, the session closes and the table's guestEpoch moves on, so the next party
+ * starts a clean bill and the old QR token can no longer order. All in one transaction; the amount written off is in
+ * the audit row. Refused while an order is still being cooked (`confirmed`, `preparing`, `ready`): finish or cancel it first.
+ */
+export async function closeWithoutPayment(req, id, { note } = {}) {
+  const restaurantId = getTenantId();
+  const current = await loadSession(id);
+  if (!current.isOpen) throw sessionClosed();
+
+  const now = new Date();
+  let cancelledIds = [];
+  let writtenOff = 0;
+  await mongoose.connection.transaction(async (txn) => {
+    const session = await TableSession.findOne({ _id: current._id, isOpen: true }).session(txn);
+    if (!session) throw sessionClosed();
+    const orders = await Order.find({ sessionId: session._id }).session(txn);
+    if (orders.some((o) => ['confirmed', 'preparing', 'ready'].includes(o.status))) throw stateInvalid();
+
+    const toCancel = orders.filter((o) => o.status === 'placed' || o.status === 'served');
+    cancelledIds = toCancel.map((o) => o._id);
+    writtenOff = toCancel.filter((o) => o.status === 'served').reduce((sum, o) => sum + o.total, 0);
+    if (toCancel.length) {
+      const res = await Order.updateMany(
+        { _id: { $in: cancelledIds }, sessionId: session._id, status: { $in: ['placed', 'served'] } },
+        { $set: { status: 'cancelled', cancelledAt: now, cancelledBy: req.user.id, cancelReasonCode: 'other' } },
+        { session: txn },
+      );
+      if (res.modifiedCount !== toCancel.length) throw stateInvalid();
+    }
+    await TableSession.updateOne({ _id: session._id, isOpen: true }, { $set: { status: 'closed', isOpen: false, closedAt: now } }, { session: txn });
+    await Table.updateOne({ _id: session.tableId }, { $set: { guestEpoch: now.getTime() } }, { session: txn });
+    await AuditLog.create(
+      [
+        {
+          restaurantId,
+          actorId: req.user.id,
+          ip: req.ip,
+          action: 'session.close_unpaid',
+          entity: 'session',
+          entityId: session._id,
+          after: { tableId: String(session.tableId), orderIds: cancelledIds.map(String), writtenOff, ...(note && { note }) },
+        },
+      ],
+      { session: txn },
+    );
+  });
+
+  const cancelled = await Order.find({ _id: { $in: cancelledIds } });
+  for (const o of cancelled) emitOrderStatus(restaurantId, o, { rooms: ['waiters'] });
+  dropTableLater(restaurantId, current.tableId);
+  return { sessionId: String(current._id), status: 'closed', cancelledCount: cancelled.length, writtenOff };
 }

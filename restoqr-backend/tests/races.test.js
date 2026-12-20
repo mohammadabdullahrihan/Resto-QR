@@ -12,7 +12,7 @@ import { Order } from '../src/models/Order.js';
 const app = createApp();
 let f;
 let approver; // a manager with an approval PIN
-const PIN = '3333';
+const PIN = '333333'; // a NEW approval PIN must be 6 digits (D32)
 
 beforeAll(async () => {
   await startDb();

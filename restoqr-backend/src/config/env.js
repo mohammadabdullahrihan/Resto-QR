@@ -59,4 +59,10 @@ if (env.SUPERADMIN_2FA_REQUIRED && !env.TOTP_ENCRYPTION_KEY) {
   console.error('Invalid environment configuration:\n  TOTP_ENCRYPTION_KEY: required when SUPERADMIN_2FA_REQUIRED is on (generate with `openssl rand -hex 32`)');
   process.exit(1);
 }
+// Without an upload preset a signed upload has no format or size limit (and could be raw or video). Production refuses to start
+// with Cloudinary configured but no preset; create one in Cloudinary (jpg/png/webp, max file size, max dimensions) and set its name.
+if (env.NODE_ENV === 'production' && env.CLOUDINARY_CLOUD_NAME && !env.CLOUDINARY_UPLOAD_PRESET) {
+  console.error('Invalid environment configuration:\n  CLOUDINARY_UPLOAD_PRESET: required in production when Cloudinary is configured (it limits upload formats and size)');
+  process.exit(1);
+}
 export const isProd = env.NODE_ENV === 'production';
