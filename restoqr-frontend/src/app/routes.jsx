@@ -16,10 +16,18 @@ import { customerRoutes } from '../features/customer/routes.jsx';
 // scripts/check-bundle.mjs enforces the customer budget.
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
 
+const HomePage = lazy(() => import('../features/marketing/HomePage.jsx'));
+
+// A staff member who added RestoQR to the home screen opens it in standalone mode: that is a work tool, not a
+// brochure, so it goes straight to the login screen.
+const isInstalledApp = () => window.matchMedia?.('(display-mode: standalone)').matches === true || window.navigator.standalone === true;
+
 function RootRedirect() {
   const { user, status } = useAuthStore();
   if (status === 'loading') return <Fallback />;
-  return <Navigate to={user ? HOME_BY_ROLE[user.role] : '/login'} replace />;
+  if (user) return <Navigate to={HOME_BY_ROLE[user.role]} replace />;
+  if (isInstalledApp()) return <Navigate to="/login" replace />;
+  return page(<HomePage />);
 }
 
 function NotFound() {

@@ -184,6 +184,8 @@
   --text-2xl--line-height: 2.25rem;
   --text-3xl: 1.875rem;
   --text-3xl--line-height: 2.625rem;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 3rem;
   --text-kds: 1.75rem;
   --text-kds--line-height: 2.5rem;
   --text-kds-lg: 2.5rem;
@@ -236,6 +238,7 @@
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
 @utility w-readable { max-width: 45rem; }
 @utility w-customer { max-width: 30rem; }
+@utility w-site { width: 100%; max-width: 72rem; }
 @utility w-form { max-width: 45rem; }
 
 /* Staff density (03 §7, touch targets): StaffLayout sets data-density="staff" on its root (and on <body> while mounted,

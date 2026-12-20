@@ -239,7 +239,7 @@ ESLint flat config (✔B), `no-unused-vars` error, React hooks rules, no `consol
 | prod | Cloudflare Pages | VPS Singapore/Mumbai (Nginx + PM2/Docker) | Atlas M10+ |
 
 **Backend env vars** (validated in `config/env.js`; missing/invalid ⇒ process exits): `NODE_ENV, PORT, MONGODB_URI, CLIENT_ORIGINS, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, JWT_TABLE_SECRET ✔, TABLE_TOKEN_TTL ✔, ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS, REFRESH_REUSE_GRACE_SECONDS, BCRYPT_COST, ACCOUNT_CACHE_TTL_MS ✔, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, CLOUDINARY_UPLOAD_PRESET (optional) ✔, JOBS_ENABLED (default true) ✔, SENTRY_DSN (optional), SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PASSWORD`.
-**Frontend env vars:** `VITE_API_BASE`, `VITE_DEV_API_TARGET`, `VITE_SENTRY_DSN` (optional), `VITE_CLOUDINARY_CLOUD_NAME`. Nothing secret ever has a `VITE_` prefix.
+**Frontend env vars:** `VITE_API_BASE`, `VITE_DEV_API_TARGET`, `VITE_SENTRY_DSN` (optional), `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CONTACT_PHONE` (optional, digits with country code, e.g. `8801XXXXXXXXX`: when set the public home shows call and WhatsApp buttons, when empty it shows none). Nothing secret ever has a `VITE_` prefix.
 
 **CI (GitHub Actions, on push/PR to `main`):** install (`npm ci`) → lint → test (both apps) → frontend build → `npm audit --omit=dev` → (main only) deploy. A red CI blocks merge.
 **Git:** trunk-based, short branches, Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`), one logical change per commit. **One monorepo at the repo root** (branch `main`); GitHub remote + CI are tasks P1-11b/c.

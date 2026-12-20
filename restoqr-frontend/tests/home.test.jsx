@@ -1,0 +1,133 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { RouterProvider } from 'react-router-dom';
+import { useAuthStore } from '../src/stores/authStore.js';
+
+// US-H1..H3 (docs/02 §4.0): the public page at "/". What a visitor can read, how they reach login, who never sees it.
+vi.setConfig({ testTimeout: 15000 });
+
+async function open({ phone, standalone = false } = {}) {
+  vi.resetModules();
+  vi.unstubAllEnvs();
+  if (phone !== undefined) vi.stubEnv('VITE_CONTACT_PHONE', phone);
+  window.matchMedia = vi.fn(() => ({ matches: standalone, addEventListener: () => {}, removeEventListener: () => {} }));
+  window.history.pushState({}, '', '/');
+  const { router } = await import('../src/app/routes.jsx');
+  const { useAuthStore: store } = await import('../src/stores/authStore.js');
+  return { router, store };
+}
+const view = (router) => render(<RouterProvider router={router} />);
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  useAuthStore.setState({ user: null, accessToken: null, status: 'anonymous', limited: null });
+});
+
+describe('the public home', () => {
+  test('a signed-out visitor reads what the product is, how an order travels, who gets what, and what it does not do', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    expect(await screen.findByRole('heading', { level: 1, name: /ওয়েটারের যাচাই/ })).toBeInTheDocument();
+    for (const name of [/একটা অর্ডার কীভাবে চলে/, /প্রত্যেকে নিজের কাজের স্ক্রিন পান/, /রেস্টুরেন্টের জন্য যা ভেবে বানানো/, /সোজা কথা/]) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole('heading', { level: 3, name: /গ্রাহক স্ক্যান করেন|ওয়েটার যাচাই করেন|কিচেন রান্না করে|ক্যাশিয়ার বিল নেন/ })).toHaveLength(4);
+    expect(screen.getByText(/RestoQR আপনার টাকা ধরে না/)).toBeInTheDocument(); // the honest line
+    expect(document.title).toMatch(/QR অর্ডারিং/);
+  });
+
+  test('login is one tap away from the top and from the bottom', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    await screen.findByRole('heading', { level: 1 });
+    const links = screen.getAllByRole('link', { name: /লগইন/ });
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    for (const l of links) expect(l).toHaveAttribute('href', '/login');
+  });
+
+  test('the product preview is decorative: hidden from screen readers, described in text', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'anonymous' });
+    const { container } = view(router);
+    await screen.findByRole('heading', { level: 1 });
+    expect(container.querySelector('[aria-hidden="true"].grid')).toBeTruthy();
+    expect(screen.getByText(/তিনটি স্ক্রিন/)).toHaveClass('sr-only');
+  });
+
+  test('there is no contact button until a contact number is configured', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: /ফোন করুন/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+    expect(screen.getByText(/অ্যাকাউন্ট খুলতে RestoQR টিমের সঙ্গে কথা বলুন/)).toBeInTheDocument();
+  });
+
+  test('with a contact number the call and WhatsApp buttons appear, pointing at it', async () => {
+    const { router, store } = await open({ phone: '+880 1700-000000' });
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('link', { name: /ফোন করুন/ })).toHaveAttribute('href', 'tel:+8801700000000');
+    const wa = screen.getByRole('link', { name: /WhatsApp/ });
+    expect(wa).toHaveAttribute('href', 'https://wa.me/8801700000000');
+    expect(wa).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  test('a malformed number is ignored rather than rendered as a broken link', async () => {
+    const { router, store } = await open({ phone: 'call me' });
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: /ফোন করুন/ })).toBeNull();
+  });
+});
+
+describe('who does not see it', () => {
+  test.each([
+    ['owner', '/admin'],
+    ['waiter', '/staff/waiter'],
+    ['kitchen', '/staff/kitchen'],
+    ['cashier', '/staff/cashier'],
+    ['superadmin', '/super'],
+  ])('a signed-in %s opening "/" goes to %s', async (role, home) => {
+    const { router, store } = await open();
+    store.setState({ user: { id: 'u1', role, name: 'X' }, accessToken: 't', status: 'authenticated', limited: null });
+    view(router);
+    await waitFor(() => expect(router.state.location.pathname).toBe(home));
+    expect(screen.queryByRole('heading', { level: 1, name: /ওয়েটারের যাচাই/ })).toBeNull();
+  });
+
+  test('an installed staff app (standalone) opens on the login screen, not the brochure', async () => {
+    const { router, store } = await open({ standalone: true });
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+  });
+
+  test('while the session is being restored nothing flashes: no page and no redirect yet', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'loading' });
+    view(router);
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.queryByRole('heading', { level: 1, name: /ওয়েটারের যাচাই/ })).toBeNull();
+    store.setState({ status: 'anonymous' });
+    expect(await screen.findByRole('heading', { level: 1, name: /ওয়েটারের যাচাই/ })).toBeInTheDocument();
+  });
+});
+
+describe('language', () => {
+  test('the page is fully available in English too', async () => {
+    const { router, store } = await open();
+    const { setLanguage } = await import('../src/i18n/index.js');
+    await setLanguage('en');
+    store.setState({ user: null, status: 'anonymous' });
+    view(router);
+    expect(await screen.findByRole('heading', { level: 1, name: /waiter checks it/ })).toBeInTheDocument();
+    const how = screen.getByRole('heading', { level: 2, name: /How one order travels/ });
+    expect(within(how.closest('section')).getAllByRole('heading', { level: 3 })).toHaveLength(4);
+    await setLanguage('bn');
+  });
+});

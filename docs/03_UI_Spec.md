@@ -116,6 +116,7 @@
 | `text-xl` | 20 / 32 | 700 | card/section headings |
 | `text-2xl` | 24 / 36 | 700 | page titles |
 | `text-3xl` | 30 / 42 | 700 | brand/hero, big status (customer tracking) |
+| `text-4xl` | 36 / 48 | 700 | public home hero headline only (from `md`; phones use `text-3xl`) |
 | `text-kds` | 28 / 40 (item lines), 40 / 52 (order no./timer) | 700 | KDS only, readable at 2 m |
 
 Weights allowed: 400, 500, 700 only.
@@ -125,6 +126,7 @@ Weights allowed: 400, 500, 700 only.
 ## 5. Spacing, layout, shape
 
 - **Base unit 4 px.** Allowed spacing scale (Tailwind steps): `0, 1(4), 2(8), 3(12), 4(16), 5(20), 6(24), 8(32), 10(40), 12(48), 16(64)`. Gaps between sibling cards: 12 (phone) / 16 (tablet+). Page padding: 16 phone, 24 tablet, 32 desktop. Max content width: customer 480 px centered; staff panels fluid; admin forms 720 px.
+- **Public home (§ H1 in 02):** content width `w-site` = 72 rem; sections breathe at `py-12` (phone) / `py-16` (`md`+) and alternate `bg` / `surface-2` (never `text-3` on `surface-2`); the hero preview uses the real component styling (customer card, KDS ticket on `kds-board`, bill rows) and is `aria-hidden` because the adjacent text says the same; no photography or stock illustration (§6 stands), icons only from lucide. Primary button stays `bg-primary text-primary-text`.
 - **Touch targets:** customer ≥ 44×44 px; staff tablet ≥ **48×48**; KDS ≥ 64 px high; min 8 px between adjacent targets.
 - **Breakpoints (Tailwind defaults):** `sm 640`, `md 768` (tablet), `lg 1024`, `xl 1280`. Customer is designed at **360 px width first**; waiter at 768–1024 landscape; KDS 1280+ and 1080p.
 - **Radius:** `sm 6` (chips, inputs inside dense tables), `md 8` (inputs, buttons), `lg 12` (cards), `xl 16` (sheets/modals, top corners), `full` (badges, avatars, FAB).

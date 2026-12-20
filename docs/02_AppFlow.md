@@ -11,7 +11,7 @@
 
 | Route | Role (guard) | Screen | Lazy chunk | Status |
 |---|---|---|---|---|
-| `/` | any | Redirect: authed → role home, else `/login` | — | ✔B |
+| `/` | any | Signed in → role home. Installed PWA (standalone) signed out → `/login`. Otherwise the public **Home** (H1) | `marketing` | ✔B |
 | `/login` | anonymous | Login (tabs: email, PIN) | no | ✔B |
 | `/r/:slug/t/:token` | customer (table token) | **C1** Menu | `customer` | stub |
 | `/r/:slug/t/:token/cart` | customer | **C3** Cart & confirm | `customer` | todo |
@@ -218,6 +218,15 @@ Rules: `amount ≤ payment.amount − Σ approved refunds`. Wrong approval PIN �
 ## 4. Screens
 
 Notation per screen: **Purpose · Data · Layout · Actions · States · Errors**. "→" = navigation.
+
+### 4.0 Public website
+
+#### H1 `/` (signed out, browser tab)
+- **Purpose:** explain the product to someone who has never seen it. **Data:** none (static copy; `VITE_CONTACT_PHONE` optional).
+- **Layout (one scroll, 360 px first):** header (brand · theme · language · **লগইন**) → hero (promise, two buttons *লগইন* / *কীভাবে কাজ করে*, product preview: customer phone, kitchen ticket, cashier bill) → *কীভাবে কাজ করে* (4 steps: scan · waiter verifies · kitchen cooks · cashier bills) → *কে কী পায়* (customer, waiter, kitchen, cashier, owner/manager) → features → honesty strip (does not hold your money; accounts are opened by the RestoQR team) → closing call to action → footer.
+- **Actions:** *লগইন* → `/login`; *কীভাবে কাজ করে* → scrolls to the steps (`#how`); *যোগাযোগ করুন* → `tel:`/`https://wa.me/` link, rendered only when `VITE_CONTACT_PHONE` is set; theme and language toggles as on `/login`.
+- **States:** loading (route skeleton while the chunk and strings load) · loaded. No data, so no error or empty state. **Errors:** chunk-load failure → `/offline` like every lazy route.
+- **Rules:** signed-in user → redirected to their role home before anything renders; standalone PWA → `/login`; document title and meta description set; no cookies, no third-party script.
 
 ### 4.1 Authentication
 

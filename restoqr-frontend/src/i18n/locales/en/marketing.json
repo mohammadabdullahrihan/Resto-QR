@@ -1,0 +1,150 @@
+{
+  "marketing": {
+    "docTitle": "RestoQR · QR ordering for restaurants",
+    "skip": "Skip to main content",
+    "nav": {
+      "login": "Log in",
+      "how": "How it works",
+      "roles": "Who gets what",
+      "features": "Features"
+    },
+    "hero": {
+      "eyebrow": "Made for restaurants in Bangladesh",
+      "title": "Scan the table QR, the waiter checks it, then the kitchen cooks",
+      "body": "Guests scan the QR on their table and order. An order reaches the kitchen only after a waiter has checked and confirmed it, so wrong or prank orders never get cooked. Billing, cash and refunds live in one place, and the waiter keeps working when the internet drops.",
+      "login": "Log in",
+      "how": "How it works",
+      "contact": "Contact us",
+      "note": "Guests need no app and no login."
+    },
+    "preview": {
+      "label": "Three RestoQR screens: the guest's menu, the kitchen board and the cashier's bill",
+      "customerTitle": "Guest",
+      "table": "Table 4",
+      "dish1": "Kacchi Biryani",
+      "dish2": "Hilsa Fry",
+      "dish3": "Lassi",
+      "cart": "View cart",
+      "kitchenTitle": "Kitchen",
+      "ticket": "#12 · Table 4",
+      "item1": "1 × Kacchi Biryani",
+      "item2": "1 × Hilsa Fry",
+      "note": "Less spicy",
+      "start": "Start cooking",
+      "cashierTitle": "Cashier",
+      "subtotal": "Subtotal",
+      "vat": "VAT (5%)",
+      "service": "Service charge (5%)",
+      "total": "Total",
+      "cash": "Cash"
+    },
+    "how": {
+      "title": "How one order travels",
+      "subtitle": "Four steps from the table to the till, each with one person responsible.",
+      "stepLabel": "Step {{n}}",
+      "s1": {
+        "title": "The guest scans",
+        "body": "Scanning the table QR opens the menu in Bangla. Pick, send the order. Nothing to download, no login."
+      },
+      "s2": {
+        "title": "The waiter checks",
+        "body": "The order lands on the waiter's phone at once. They change it if needed and confirm, or reject it with a reason that the guest can see."
+      },
+      "s3": {
+        "title": "The kitchen cooks",
+        "body": "A confirmed order appears on the big kitchen board. Start and ready taps tell the waiter and the guest."
+      },
+      "s4": {
+        "title": "The cashier bills",
+        "body": "The server works out prices, VAT and service charge. Cash, bKash, Nagad or card is recorded and the table is free again."
+      }
+    },
+    "roles": {
+      "title": "Everyone gets their own screen",
+      "subtitle": "One system, but each person sees only what their job needs.",
+      "customer": {
+        "title": "Guest",
+        "p1": "Scan the QR and read the menu",
+        "p2": "Track the order and call the waiter",
+        "p3": "Ask for the bill"
+      },
+      "waiter": {
+        "title": "Waiter",
+        "p1": "Inbox of new orders with a sound alert",
+        "p2": "Take orders yourself, even offline",
+        "p3": "Tables and calls"
+      },
+      "kitchen": {
+        "title": "Kitchen",
+        "p1": "Dark board with large type, readable from afar",
+        "p2": "New, cooking and ready columns",
+        "p3": "How long each order has waited, in colour and text"
+      },
+      "cashier": {
+        "title": "Cashier",
+        "p1": "Bill and payment per table",
+        "p2": "Change for cash, TrxID for bKash and Nagad",
+        "p3": "Refund requests"
+      },
+      "owner": {
+        "title": "Owner and manager",
+        "p1": "Menu, prices and table QR codes",
+        "p2": "Daily sales and best-seller reports",
+        "p3": "Refund approval and a log of who changed what"
+      }
+    },
+    "features": {
+      "title": "Built around how a restaurant works",
+      "bangla": {
+        "title": "Bangla first",
+        "body": "The whole product is in Bangla, English is one tap away, with type and sizes chosen so Bangla reads cleanly."
+      },
+      "offline": {
+        "title": "The waiter keeps going offline",
+        "body": "Without internet, the orders a waiter takes are kept on the phone and sent once, by themselves, when the connection returns."
+      },
+      "verify": {
+        "title": "Waiter check is required",
+        "body": "A QR order does not reach the kitchen until a waiter confirms it."
+      },
+      "money": {
+        "title": "Money is worked out on the server",
+        "body": "Prices, VAT, service charge and totals are calculated by the server and cannot be changed from a phone. The same order never goes in twice."
+      },
+      "refund": {
+        "title": "Refunds need a manager's PIN",
+        "body": "The cashier asks, a manager or owner approves with their own PIN. Repeated wrong PINs lock the approval."
+      },
+      "audit": {
+        "title": "Who did what is on record",
+        "body": "Price changes, cancellations and refunds, among others, go into an audit log that cannot be erased."
+      },
+      "separate": {
+        "title": "Every restaurant is separate",
+        "body": "One restaurant's menu, orders and staff are invisible to everyone else, separated in the database itself."
+      },
+      "pwa": {
+        "title": "No app store",
+        "body": "Open it in the browser and add it to the phone's home screen; it behaves like an app."
+      }
+    },
+    "honest": {
+      "title": "Plainly",
+      "money": "RestoQR does not hold your money. Guests pay you directly in cash, bKash or Nagad; we only keep the books.",
+      "accounts": "For now the RestoQR team opens accounts for new restaurants. There is no self sign-up yet."
+    },
+    "cta": {
+      "title": "Want it in your restaurant?",
+      "body": "Get in touch and we will open the account and help set up your menu and tables.",
+      "noContact": "Talk to the RestoQR team to open an account. If you already have one, log in below.",
+      "call": "Call us",
+      "whatsapp": "Message on WhatsApp",
+      "login": "Log in"
+    },
+    "footer": {
+      "rights": "© RestoQR",
+      "tagline": "QR ordering for restaurants",
+      "login": "Log in"
+    }
+  }
+}

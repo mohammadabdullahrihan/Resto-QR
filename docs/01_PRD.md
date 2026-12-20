@@ -126,6 +126,12 @@ Format: **US-ID — As a …, I want …, so that …** · *Acceptance criteria 
 - **US-G2** Menu JSON cached stale-while-revalidate; Cloudinary images cache-first, capped.
 - **US-G3** Outbox sync triggers: `online` event, tab foreground, every 30 s; exponential backoff; server dedups by `clientOrderId`.
 
+### Epic H — Public website (added 2026-12-20, decision D24)
+- **US-H1** A visitor who opens the site signed out sees, in Bangla (English one tap away), what RestoQR is, who it is for, how an order travels from table to cashier, what each role gets and what it does **not** do (it never holds the restaurant's money), without having to log in first.
+- **US-H2** From that page a staff member or owner reaches **Login** in one tap; a restaurant that wants RestoQR can **contact** the team (phone/WhatsApp, shown only when the contact number is configured).
+- **US-H3** A signed-in user opening `/` still goes straight to their role home; an installed staff PWA (standalone display mode) opens on `/login`, never on this page.
+- The page makes only claims the product keeps today (see the Epic list above); no prices (undecided), no customer logos, no testimonials, no numbers.
+
 ## 6. Success metrics
 
 Targets are **deliberately blank until the pilot baseline exists** (plan §KPI: "pilot-এর পরে বসাবেন"). Measure, don't assume.
@@ -168,6 +174,7 @@ If a task needs anything below, **stop and ask the owner**. Do not "just add it"
 | NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. |
 | NG-15 | Email/SMS notifications | Not in MVP (password reset is manual via owner/superadmin). |
 | NG-16 | Storing card data or holding customer funds | Never. RestoQR does not hold money. |
+| NG-17 | Self-service restaurant registration / checkout, a pricing table, blog, testimonials, analytics or cookie tracking on the public page | Needs the subscription work (NG-03) and a pricing decision. Today a restaurant is created by the super admin; the public page says so and offers contact instead. |
 
 ## 8. Release gate for the MVP ("Phase 1" of the product plan)
 
