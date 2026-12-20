@@ -44,6 +44,23 @@ describe('C4 tracking', () => {
     expect(screen.getByRole('link', { name: 'আরও অর্ডার' })).toHaveAttribute('href', BASE);
   });
 
+  test('explains each stage in plain words and marks the current step in the timeline', async () => {
+    api(customerOrder());
+    renderCustomer(URL_O1);
+    expect(await screen.findByText(/ওয়েটার দেখে কনফার্ম করলেই অর্ডার রান্নাঘরে যাবে/)).toBeInTheDocument(); // why it is "waiting"
+    const steps = within(screen.getByRole('list', { name: 'অর্ডারের অগ্রগতি' })).getAllByRole('listitem');
+    expect(steps[0]).toHaveAttribute('aria-current', 'step');
+    expect(steps[1]).not.toHaveAttribute('aria-current');
+  });
+
+  test('a rejected order has no timeline and no "what happens next" line, only the reason and the way back', async () => {
+    api(customerOrder({ status: 'rejected', rejectionReasonCode: 'out_of_stock' }));
+    renderCustomer(URL_O1);
+    expect(await screen.findByText('ওয়েটার অর্ডারটি নিতে পারেননি')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'অর্ডারের অগ্রগতি' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ওয়েটার দেখে কনফার্ম/)).not.toBeInTheDocument();
+  });
+
   test('connects the live socket with the table token and closes it on leave', async () => {
     api(customerOrder());
     const { unmount } = renderCustomer(URL_O1);
@@ -103,7 +120,7 @@ describe('C4 tracking', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'বাতিল করুন' }));
     const dialog = await screen.findByRole('dialog', { name: 'অর্ডার বাতিল করবেন?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'বাতিল করুন' }));
-    expect(await screen.findByText('অর্ডার বাতিল হয়েছে', { selector: 'p.text-3xl' })).toBeInTheDocument();
+    expect(await screen.findByText('অর্ডার বাতিল হয়েছে', { selector: '[role="status"]' })).toBeInTheDocument(); // the headline
     expect(fetchMock.calls('POST /public/orders/:id/cancel')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'বাতিল করুন' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'বিল চাই' })).not.toBeInTheDocument();

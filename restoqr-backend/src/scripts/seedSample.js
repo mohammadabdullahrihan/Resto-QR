@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 // `npm run seed:sample`: a believable restaurant to test with (see sampleData.js). Development only, idempotent.
 //
 // The restaurant, its people, menu and tables are written straight to the database. Everything that happened in the
@@ -70,7 +71,7 @@ async function createFoundation() {
       for (const [i, group] of SAMPLE_MENU.entries()) {
         const category = await Category.create({ nameBn: group.nameBn, nameEn: group.nameEn, sortOrder: i });
         for (const [j, { popular = 1, ...item }] of group.items.entries()) {
-          const doc = await MenuItem.create({ ...item, categoryId: category._id, sortOrder: j });
+          const doc = await MenuItem.create({ ...item, ...(photoFor(item) && { image: photoFor(item) }), categoryId: category._id, sortOrder: j });
           out.items.push({ id: String(doc._id), nameBn: doc.nameBn, popular, available: doc.isAvailable !== false, variants: (doc.variants ?? []).map((v) => ({ id: String(v._id), name: v.name })) });
         }
       }
@@ -95,6 +96,16 @@ async function removeSample(restaurantId) {
     else await db.collection(name).deleteMany({ restaurantId });
   }
 }
+
+// Dev-only dish photos: frontend/dev-assets/sample-dishes (stock photos, credits next to them), served by the Vite dev server
+// at /sample-dishes/. Missing folder or file = the dish simply has no photo.
+let PHOTOS = {};
+try {
+  PHOTOS = JSON.parse(fs.readFileSync(new URL('../../../restoqr-frontend/dev-assets/sample-dishes/map.json', import.meta.url), 'utf8'));
+} catch {
+  /* no photos available */
+}
+const photoFor = (item) => (PHOTOS[item.nameEn] ? { publicId: `sample/${PHOTOS[item.nameEn]}`, url: `/sample-dishes/${PHOTOS[item.nameEn]}`, width: 800, height: 600 } : null);
 
 export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset = false, log = () => {} } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('The sample restaurant is for development only.');

@@ -22,8 +22,10 @@
       "age": "{{minutes}} মিনিট ধরে",
       "ageHours": "{{hours}} ঘণ্টা {{minutes}} মিনিট ধরে",
       "table": "টেবিল {{label}}",
-      "unknownTable": "টেবিল"
+      "unknownTable": "টেবিল",
+      "stats": { "outstanding": "মোট বকেয়া", "tables": "খোলা টেবিল", "billing": "বিলিং-এ আছে" }
     },
+    "zone": { "title": "বিশেষ কাজ", "hint": "সাধারণ পেমেন্টের বাইরের কাজ: রিফান্ড, বিল ছাড়া টেবিল বন্ধ" },
     "session": {
       "open": "খোলা",
       "billing": "বিলিং",

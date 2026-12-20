@@ -35,8 +35,15 @@ function pairs(theme, name) {
   const add = (fg, bg, min, why) => out.push({ theme: name, fg, bg, min, why, a: theme[fg], b: theme[bg] });
   for (const bg of [...surfaces, 'surface-2']) add('text', bg, TEXT, 'body text');
   for (const bg of [...surfaces, 'surface-2']) add('text-2', bg, TEXT, 'secondary text');
-  // text-3 is limited to bg/surface in light mode (03 §2.2); on dark surface-2 it is fine.
-  for (const bg of name === 'dark' ? [...surfaces, 'surface-2'] : surfaces) add('text-3', bg, TEXT, 'captions/placeholders');
+  // text-3 holds on bg, the page glow, surface, surface-2 and brand-soft (03 §2.2); NOT on brand-soft-2 (icon tiles, no captions).
+  for (const bg of [...surfaces, 'surface-2', 'bg-glow', 'brand-soft']) add('text-3', bg, TEXT, 'captions/placeholders');
+  // The page glow sits behind everything near the top; tinted cards and icon tiles hold text too.
+  for (const fg of ['text', 'text-2']) for (const bg of ['bg-glow', 'brand-soft', 'brand-soft-2']) add(fg, bg, TEXT, `${fg} on ${bg}`);
+  for (const bg of ['brand-soft', 'brand-soft-2']) add('brand-soft-fg', bg, TEXT, 'brand tint text');
+  add('brand-soft-fg', 'surface', TEXT, 'brand tint text on card');
+  add('primary', 'brand-soft', TEXT, 'link/primary text on a tinted card');
+  // Brand gradient + its hover: text on every stop (the gradient never leaves the range between two stops).
+  for (const stop of ['brand-from', 'brand-to', 'brand-from-hover', 'brand-to-hover']) add('primary-text', stop, TEXT, `text on gradient stop ${stop}`);
   add('primary-text', 'primary', TEXT, 'text on filled primary');
   for (const bg of surfaces) add('primary', bg, TEXT, 'links / primary text');
   add('danger-contrast', 'danger', TEXT, 'text on filled danger');
@@ -55,6 +62,10 @@ function pairs(theme, name) {
 const board = [
   ...['timer-ok', 'timer-warn', 'timer-late', 'on-board'].map((fg) => ({ theme: 'kds', fg, bg: 'kds-board', min: TEXT })),
   ...['on-board', 'timer-ok', 'timer-warn', 'timer-late'].map((fg) => ({ theme: 'kds', fg, bg: 'kds-ticket', min: TEXT })),
+  ...['on-board', 'timer-ok', 'timer-warn', 'timer-late'].map((fg) => ({ theme: 'kds', fg, bg: 'kds-ticket-2', min: TEXT })),
+  ...['on-board', 'timer-ok', 'timer-warn', 'timer-late'].map((fg) => ({ theme: 'kds', fg, bg: 'kds-glow', min: TEXT })),
+  { theme: 'kds', fg: 'kds-note-fg', bg: 'kds-ticket', min: TEXT },
+  { theme: 'kds', fg: 'kds-edge', bg: 'kds-board', min: 1 }, // decorative hairline (ticket edge), only has to exist
   { theme: 'kds', fg: 'kds-note-fg', bg: 'kds-note-bg', min: TEXT },
 ].map((p) => ({ ...p, a: dark[p.fg], b: dark[p.bg] }));
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Undo2, XCircle } from 'lucide-react';
 import ApproverPinModal from '../../../components/ApproverPinModal.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useAuthStore } from '../../../stores/authStore.js';
@@ -8,7 +8,7 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { useNow } from '../../../lib/useNow.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { errorCode, errorMessage } from '../../../lib/errors.js';
-import { Banner, Button, Card, cx, EmptyState, Money, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
+import { Avatar, Badge, Banner, Button, Card, EmptyState, IconTile, Illustration, PriceTag, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
 import { itemsOf, useDecideRefund, useOrderBrief, usePendingRefundCount, useRefunds, useUserDirectory } from './api.js';
 import { ageLabel } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
@@ -16,19 +16,18 @@ import { LoadMore, QueryError } from './parts.jsx';
 const TABS = ['requested', 'approved', 'denied'];
 
 const STATE = {
-  requested: { Icon: Clock, tone: 'bg-warning-bg text-warning' },
-  approved: { Icon: CheckCircle2, tone: 'bg-success-bg text-success' },
-  denied: { Icon: XCircle, tone: 'bg-danger-bg text-danger' },
+  requested: { Icon: Clock, tone: 'warning' },
+  approved: { Icon: CheckCircle2, tone: 'success' },
+  denied: { Icon: XCircle, tone: 'danger' },
 };
 
 function StateChip({ status }) {
   const { t } = useTranslation();
   const { Icon, tone } = STATE[status];
   return (
-    <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium', tone)}>
-      <Icon aria-hidden="true" className="size-4" />
+    <Badge tone={tone} icon={Icon}>
       {t(`ops.refunds.state.${status}`)}
-    </span>
+    </Badge>
   );
 }
 
@@ -37,41 +36,50 @@ function RefundCard({ refund, names, now, canAct, onDecide }) {
   const order = useOrderBrief(refund.orderId);
   const who = (id) => names.get(id) ?? t('ops.refunds.unknownStaff');
   const pending = refund.status === 'requested';
+  const requester = who(refund.requestedBy);
+  const decider = refund.decidedBy ? who(refund.decidedBy) : t('ops.refunds.unknownStaff');
 
   return (
-    <Card as="li" className="space-y-2">
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-medium">{order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}</p>
-          <p className="text-text-2">{t(`ops.refunds.reasons.${refund.reasonCode}`)}</p>
+    <Card as="li" variant="raised" className="space-y-3">
+      <div className="flex flex-wrap items-start gap-3">
+        <IconTile icon={Undo2} tone={STATE[refund.status].tone} />
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="type-subheading">{order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <Badge tone="neutral">{t(`ops.refunds.reasons.${refund.reasonCode}`)}</Badge>
+            <StateChip status={refund.status} />
+          </p>
         </div>
-        <p className="text-xl font-bold">
-          <Money paisa={refund.amount} />
-        </p>
+        <PriceTag paisa={refund.amount} size="lg" />
       </div>
-      {refund.note && <p className="text-text">{refund.note}</p>}
-      <p className="text-sm text-text-2">
-        {t('ops.refunds.requestedBy', { name: who(refund.requestedBy) })} · {formatDateTime(refund.requestedAt)} · {ageLabel(t, refund.requestedAt, now)}
-      </p>
-      {!pending && (
-        <p className="text-sm text-text-2">
-          {t('ops.refunds.decidedBy', { name: refund.decidedBy ? who(refund.decidedBy) : t('ops.refunds.unknownStaff') })} · {formatDateTime(refund.decidedAt)}
-          {refund.decisionNote ? ` · ${refund.decisionNote}` : ''}
+      {refund.note && <p className="rounded-xl bg-surface-2 p-3 text-text">{refund.note}</p>}
+      <div className="space-y-1 text-sm text-text-2">
+        <p className="flex items-center gap-2">
+          <Avatar name={requester} size="sm" />
+          <span>
+            {t('ops.refunds.requestedBy', { name: requester })} · {formatDateTime(refund.requestedAt)} · {ageLabel(t, refund.requestedAt, now)}
+          </span>
         </p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <StateChip status={refund.status} />
-        {pending && (
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button variant="secondary" size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'denied')}>
-              {t('ops.refunds.deny')}
-            </Button>
-            <Button size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'approved')}>
-              {t('ops.refunds.approve')}
-            </Button>
-          </div>
+        {!pending && (
+          <p className="flex items-center gap-2">
+            <Avatar name={decider} size="sm" />
+            <span>
+              {t('ops.refunds.decidedBy', { name: decider })} · {formatDateTime(refund.decidedAt)}
+              {refund.decisionNote ? ` · ${refund.decisionNote}` : ''}
+            </span>
+          </p>
         )}
       </div>
+      {pending && (
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border-soft pt-3">
+          <Button variant="secondary" size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'denied')}>
+            {t('ops.refunds.deny')}
+          </Button>
+          <Button size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'approved')}>
+            {t('ops.refunds.approve')}
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -113,7 +121,7 @@ export default function RefundsPage() {
 
   return (
     <section>
-      <PageHeader title={t('ops.refunds.title')} subtitle={t('ops.refunds.subtitle')} />
+      <PageHeader icon={Undo2} title={t('ops.refunds.title')} subtitle={t('ops.refunds.subtitle')} />
       <Tabs tabs={tabs} value={tab} onChange={setTab} label={t('ops.refunds.title')} />
 
       <TabPanel id={tab} className="mt-4">
@@ -127,7 +135,7 @@ export default function RefundsPage() {
         {list.isPending ? (
           <SkeletonList rows={3} rowClassName="h-24" />
         ) : rows.length === 0 ? (
-          !list.isError && <EmptyState title={t(`ops.refunds.empty.${tab}`)} />
+          !list.isError && <EmptyState illustration={<Illustration name="receipt" />} boxed title={t(`ops.refunds.empty.${tab}`)} />
         ) : (
           <ul className="space-y-3">
             {rows.map((r) => (

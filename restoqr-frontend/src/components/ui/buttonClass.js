@@ -1,16 +1,11 @@
 import { cx } from './cx.js';
 
-const BASE =
-  'inline-flex select-none items-center justify-center gap-2 rounded-md font-medium transition-colors duration-fast ease-standard active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
-const VARIANTS = {
-  primary: 'bg-primary text-primary-text hover:bg-primary-hover',
-  secondary: 'border border-border-strong bg-surface text-text hover:bg-surface-2',
-  ghost: 'text-text-2 hover:bg-surface-2',
-  danger: 'bg-danger text-danger-contrast hover:opacity-90',
-};
-const SIZES = { md: 'h-11 staff:h-12 px-4 text-base', lg: 'h-12 px-5 text-lg', kds: 'h-16 px-6 text-kds' };
-const ICON_SIZES = { md: 'size-11 staff:size-12', lg: 'size-12', kds: 'size-16' };
+const BASE = 'ui-btn';
+// Gradient fill + warm glow for primary: white text on every stop is >= 5.18 (dark: dark text on light orange, >= 7.7). See index.css.
+const VARIANTS = { primary: 'ui-btn-primary', secondary: 'ui-btn-secondary', soft: 'ui-btn-soft', ghost: 'ui-btn-ghost', danger: 'ui-btn-danger' };
+const SIZES = { md: 'h-11 staff:h-12 rounded-lg px-4 text-base', lg: 'h-12 rounded-xl px-5 text-lg', kds: 'h-16 rounded-xl px-6 text-kds' };
+const ICON_SIZES = { md: 'size-11 staff:size-12 rounded-lg', lg: 'size-12 rounded-xl', kds: 'size-16 rounded-xl' };
 
-/** The class string, so a router <Link> can look exactly like a button. */
+/** The class string, so a router <Link> can look exactly like a button. Variants: primary | secondary | soft | ghost | danger. */
 export const buttonClass = ({ variant = 'primary', size = 'md', icon = false, className } = {}) =>
   cx(BASE, VARIANTS[variant], icon ? ICON_SIZES[size] : SIZES[size], className);

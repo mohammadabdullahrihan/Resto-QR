@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Armchair, Bell, CircleHelp, Receipt, Utensils } from 'lucide-react';
+import { Armchair, Bell, ChevronRight, CircleHelp, LayoutGrid, Receipt, ShoppingBag, Utensils } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, cx, EmptyState, Money, Sheet, SkeletonList, StatusChip } from '../../components/ui/index.js';
+import PageHeader from '../../components/PageHeader.jsx';
+import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Money, Sheet, Skeleton, StatusChip } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useNow } from '../../lib/useNow.js';
+import { TileSkeletonGrid } from './CardSkeleton.jsx';
 import { useCalls, useSession, useSessions, useTables } from './api.js';
 import CallList from './CallList.jsx';
 import { isOffline } from './isOffline.js';
@@ -14,13 +16,14 @@ import { useServeAction } from './useServe.js';
 
 // Priority: a bill request outranks a call, which outranks "has an open session", which outranks free.
 // `unknown` is for when the sessions could not be loaded: a table is never shown as free on a guess.
-// Every state has its own icon and words; the tint is only a hint (03 §1.4).
+// Every state has its own icon and words; the tint is only a hint (03 §1.4). Whole class names so Tailwind sees them.
+// Text on a tint is text-text (text-2 is only checked on the neutral surfaces); the state word carries the state colour.
 const STATES = {
-  bill: { Icon: Receipt, tile: 'border-info bg-info-bg', label: 'text-info' },
-  call: { Icon: Bell, tile: 'border-warning bg-warning-bg', label: 'text-warning' },
-  occupied: { Icon: Utensils, tile: 'border-success bg-success-bg', label: 'text-success' },
-  free: { Icon: Armchair, tile: 'border-border-strong bg-surface', label: 'text-text-2' },
-  unknown: { Icon: CircleHelp, tile: 'border-dashed border-border-strong bg-surface', label: 'text-text-2' },
+  bill: { Icon: Receipt, tile: 'border-info bg-info-bg', label: 'text-info', pill: 'border-info bg-info-bg text-info' },
+  call: { Icon: Bell, tile: 'border-warning bg-warning-bg', label: 'text-warning', pill: 'border-warning bg-warning-bg text-warning' },
+  occupied: { Icon: Utensils, tile: 'border-success bg-success-bg', label: 'text-success', pill: 'border-success bg-success-bg text-success' },
+  free: { Icon: Armchair, tile: 'border-border bg-surface', label: 'text-text-2', pill: 'border-border bg-surface text-text-2' },
+  unknown: { Icon: CircleHelp, tile: 'border-dashed border-border-strong bg-surface', label: 'text-text-2', pill: 'border-dashed border-border-strong bg-surface text-text-2' },
 };
 
 /** W4: every table at a glance, the open calls, and (tap a table) the orders of its current session. */
@@ -47,14 +50,15 @@ export default function TablesPage() {
   }, [tables.data, sessions.data, sessionsKnown, calls.data]);
 
   const selected = rows.find((r) => r.table.id === openId);
+  const counts = rows.reduce((acc, r) => ({ ...acc, [r.state]: (acc[r.state] ?? 0) + 1 }), {});
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">{t('waiter.tables.title')}</h1>
+      <PageHeader icon={LayoutGrid} title={t('waiter.tables.title')} />
 
       {(calls.data?.length ?? 0) > 0 && (
         <div className="mb-6">
-          <h2 className="mb-2 text-xl font-bold">{t('waiter.calls.title')}</h2>
+          <h2 className="mb-3 type-heading">{t('waiter.calls.title')}</h2>
           <CallList query={calls} now={now} />
         </div>
       )}
@@ -74,19 +78,20 @@ export default function TablesPage() {
         </Banner>
       )}
 
-      <ul className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2" aria-label={t('waiter.tables.legend')}>
+      <ul className="mb-4 flex flex-wrap gap-2" aria-label={t('waiter.tables.legend')}>
         {Object.entries(STATES)
           .filter(([key]) => key !== 'unknown' || !sessionsKnown)
-          .map(([key, { Icon }]) => (
-            <li key={key} className="inline-flex items-center gap-1">
+          .map(([key, { Icon, pill }]) => (
+            <li key={key} className={cx('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium', pill)}>
               <Icon aria-hidden="true" className="size-4" />
               {t(`waiter.tables.state.${key}`)}
+              {rows.length > 0 && <span className="tabular-nums">{counts[key] ?? 0}</span>}
             </li>
           ))}
       </ul>
 
       {tables.isPending || sessions.isPending ? (
-        <SkeletonList rows={3} rowClassName="h-20" />
+        <TileSkeletonGrid />
       ) : tables.isError ? (
         <Banner
           tone="danger"
@@ -99,7 +104,7 @@ export default function TablesPage() {
           {errorMessage(t, tables.error)}
         </Banner>
       ) : rows.length === 0 ? (
-        <EmptyState icon={Armchair} title={t('waiter.manual.noTables')} />
+        <EmptyState icon={Armchair} illustration={<Illustration name="table" />} title={t('waiter.manual.noTables')} />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {rows.map(({ table, session, state }) => {
@@ -109,15 +114,24 @@ export default function TablesPage() {
                 <button
                   type="button"
                   onClick={() => setOpenId(table.id)}
-                  className={cx('flex min-h-24 w-full flex-col items-start gap-1 rounded-lg border-2 p-3 text-left', tile)}
+                  className={cx('flex min-h-32 w-full flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left shadow-sm transition-ui hover:shadow-raised active:translate-y-px', tile)}
                 >
-                  <span className="text-xl font-bold text-text">{table.label}</span>
-                  {table.section && <span className="text-sm text-text-2">{table.section}</span>}
-                  <span className={cx('inline-flex items-center gap-1 text-sm font-medium', label)}>
-                    <Icon aria-hidden="true" className="size-4" />
-                    {t(`waiter.tables.state.${state}`)}
+                  <span className="flex w-full items-start gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate type-title text-text">{table.label}</span>
+                      {table.section && <span className="block truncate text-sm text-text">{table.section}</span>}
+                    </span>
+                    <span aria-hidden="true" className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface shadow-sm', label)}>
+                      <Icon className="size-5" />
+                    </span>
                   </span>
-                  {session && <span className="text-sm text-text-2">{t('waiter.tables.orders', { count: session.orderCount })}</span>}
+                  <span className={cx('mt-auto text-base font-bold', label)}>{t(`waiter.tables.state.${state}`)}</span>
+                  {session && (
+                    <span className="inline-flex items-center gap-1 text-sm text-text">
+                      <ShoppingBag aria-hidden="true" className="size-4" />
+                      {t('waiter.tables.orders', { count: session.orderCount })}
+                    </span>
+                  )}
                 </button>
               </li>
             );
@@ -133,32 +147,40 @@ export default function TablesPage() {
 function TableSheet({ row, onClose }) {
   const { t } = useTranslation();
   const { table, session, state } = row;
+  const { Icon, pill } = STATES[state];
   const detail = useSession(session?.id);
   const { serve, servingId } = useServeAction();
   const orders = detail.data?.bill.orders ?? [];
 
   return (
     <Sheet open onClose={onClose} title={t('waiter.order.table', { label: table.label })}>
-      <p className="mb-3 text-text-2">{t(`waiter.tables.state.${state}`)}</p>
+      <p className={cx('mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium', pill)}>
+        <Icon aria-hidden="true" className="size-4" />
+        {t(`waiter.tables.state.${state}`)}
+      </p>
       {state === 'unknown' ? null : !session ? (
-        <EmptyState title={t('waiter.tables.noOrders')} />
+        <EmptyState icon={Armchair} illustration={<Illustration name="table" />} title={t('waiter.tables.noOrders')} className="py-6" />
       ) : detail.isPending ? (
-        <SkeletonList rows={2} rowClassName="h-16" />
+        <SheetSkeleton />
       ) : detail.isError ? (
         <Banner tone="danger">{errorMessage(t, detail.error)}</Banner>
       ) : orders.length === 0 ? (
-        <EmptyState title={t('waiter.tables.noOrders')} />
+        <EmptyState icon={Armchair} illustration={<Illustration name="table" />} title={t('waiter.tables.noOrders')} className="py-6" />
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {orders.map((o) => (
-            <li key={o.id} className="rounded-lg border border-border bg-surface p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link to={`/staff/waiter/orders/${o.id}`} className="inline-flex min-h-12 items-center text-lg font-medium text-primary underline">
+            <li key={o.id} className="surface-flat p-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Link to={`/staff/waiter/orders/${o.id}`} className="inline-flex min-h-12 items-center gap-1 rounded-lg type-subheading text-primary underline">
                   {t('waiter.order.no', { no: o.orderNo })}
+                  <ChevronRight aria-hidden="true" className="size-4" />
                 </Link>
                 <StatusChip status={o.status} />
-                <span className="ml-auto text-text-2">{t('waiter.order.items', { count: itemCount(o) })}</span>
-                <Money paisa={o.total} className="font-medium" />
+                <span className="ml-auto inline-flex items-center gap-2 text-text-2">
+                  <ShoppingBag aria-hidden="true" className="size-4" />
+                  {t('waiter.order.items', { count: itemCount(o) })}
+                </span>
+                <Money paisa={o.total} className="text-lg font-bold" />
               </div>
               {o.status === 'ready' && (
                 <Button size="lg" className="mt-2 w-full" loading={servingId === o.id} onClick={() => serve(o)}>
@@ -170,5 +192,14 @@ function TableSheet({ row, onClose }) {
         </ul>
       )}
     </Sheet>
+  );
+}
+
+function SheetSkeleton() {
+  return (
+    <LoadingStatus className="space-y-3">
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-20 w-full" />
+    </LoadingStatus>
   );
 }

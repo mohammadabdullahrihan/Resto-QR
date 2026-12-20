@@ -6,9 +6,10 @@ import { thumbnailUrl } from './upload.js';
 /**
  * Fixed-size image box (no layout shift): the placeholder is always there, the picture fades in over it.
  * Tries the small Cloudinary rendition first and falls back to the original if the transform is refused.
- * `fit="contain"` shows the whole picture (a logo) instead of cropping it to fill the box.
+ * `fit="contain"` shows the whole picture (a logo) instead of cropping it to fill the box. `icon` + `tinted` give a dish without a
+ * photo a soft brand tile with a utensil icon instead of a grey "no image" box.
  */
-export default function Thumb({ image, size = 128, alt = '', className, fit = 'cover' }) {
+export default function Thumb({ image, size = 128, alt = '', className, fit = 'cover', icon: Placeholder = ImageOff, tinted = false }) {
   const small = image?.url ? thumbnailUrl(image.url, size, fit === 'contain' ? 'fit' : 'fill') : null;
   const [state, setState] = useState({ for: small, src: small, failed: false });
   // A different image (replace / upload / remove) starts over; derived during render, no effect needed.
@@ -17,7 +18,7 @@ export default function Thumb({ image, size = 128, alt = '', className, fit = 'c
   const { src, failed } = current;
 
   return (
-    <div className={cx('flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-2', className)}>
+    <div className={cx('flex shrink-0 items-center justify-center overflow-hidden rounded-md', tinted ? 'bg-brand-soft text-brand-soft-fg' : 'bg-surface-2 text-text-3', className)}>
       {src && !failed ? (
         <img
           src={src}
@@ -30,7 +31,7 @@ export default function Thumb({ image, size = 128, alt = '', className, fit = 'c
           onError={() => setState(src !== image?.url ? { ...current, src: image?.url } : { ...current, failed: true })}
         />
       ) : (
-        <ImageOff aria-hidden="true" className="size-6 text-text-3" />
+        <Placeholder aria-hidden="true" className="size-6" />
       )}
     </div>
   );

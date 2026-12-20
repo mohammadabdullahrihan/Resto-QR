@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, DoorClosed, Printer } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, DoorClosed, Printer, Receipt, ShieldAlert, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, Money, SkeletonList, toast } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, IconTile, LoadingStatus, Money, PriceTag, Skeleton, toast } from '../../components/ui/index.js';
 import { useAuthStore } from '../../stores/authStore.js';
 import { errorCode, errorMessage, isNetworkError } from '../../lib/errors.js';
 import { formatTaka } from '../../lib/money.js';
@@ -70,7 +70,7 @@ export default function SessionPage() {
       <section className="mx-auto max-w-3xl space-y-4">
         {offlineBanner}
         <BillCallAlert />
-        <SkeletonList rows={4} rowClassName="h-24" />
+        <BillSkeleton />
       </section>
     );
   }
@@ -189,19 +189,27 @@ export default function SessionPage() {
       )}
       {b.unservedCount > 0 && <Banner tone="warning">{t('cashier.bill.unservedWarning', { count: b.unservedCount })}</Banner>}
 
-      <BillOrders orders={b.orders} selectable={!closed && !receipt} deselected={deselected} onToggle={toggle} />
-
-      {billed.length > 0 && (
-        <Card as="section" aria-label={t('cashier.bill.totals')}>
-          <dl className="flex flex-col gap-2">
-            <TotalRow label={t('common.subtotal')} paisa={b.subtotal} />
-            <TotalRow label={t('cashier.bill.vat', { percent: vat })} paisa={b.vat} />
-            <TotalRow label={t('cashier.bill.service', { percent: service })} paisa={b.serviceCharge} />
-            <TotalRow label={t('common.total')} paisa={b.total} className="border-t border-border pt-2 text-xl font-bold" />
-            {b.paid > 0 && <TotalRow label={t('cashier.bill.alreadyPaid')} paisa={b.paid} className="text-text-2" />}
-          </dl>
-        </Card>
-      )}
+      <Card variant="raised" padding="none" className="overflow-hidden">
+        <div className="flex flex-col items-center gap-1 border-b border-dashed border-border bg-gradient-soft p-4 text-center text-text">
+          <IconTile icon={Receipt} solid />
+          {restaurant.data?.name && <p className="type-heading">{restaurant.data.name}</p>}
+          <p className="type-meta">
+            {t('cashier.print.table', { label: session.tableLabel ?? '' })} · {t('cashier.list.orders', { count: b.orders.length })}
+          </p>
+        </div>
+        <BillOrders orders={b.orders} selectable={!closed && !receipt} deselected={deselected} onToggle={toggle} />
+        {billed.length > 0 && (
+          <section aria-label={t('cashier.bill.totals')} className="border-t border-dashed border-border p-4">
+            <dl className="flex flex-col gap-2">
+              <TotalRow label={t('common.subtotal')} paisa={b.subtotal} className="text-text-2" />
+              <TotalRow label={t('cashier.bill.vat', { percent: vat })} paisa={b.vat} className="text-text-2" />
+              <TotalRow label={t('cashier.bill.service', { percent: service })} paisa={b.serviceCharge} className="text-text-2" />
+              <TotalRow label={t('common.total')} paisa={b.total} total />
+              {b.paid > 0 && <TotalRow label={t('cashier.bill.alreadyPaid')} paisa={b.paid} className="text-text-2" />}
+            </dl>
+          </section>
+        )}
+      </Card>
 
       {!closed && !receipt && (
         payable.length > 0 ? (
@@ -225,15 +233,6 @@ export default function SessionPage() {
         )
       )}
 
-      {canWalkout && (
-        <div className="space-y-1">
-          <Button size="lg" variant="secondary" disabled={!online || b.unservedCount > 0} onClick={() => setWalkout({ open: true, busy: false })}>
-            <DoorClosed aria-hidden="true" className="size-5" />
-            {t('cashier.walkout.button')}
-          </Button>
-          {b.unservedCount > 0 && <p className="text-sm text-text-2">{t('cashier.walkout.blocked')}</p>}
-        </div>
-      )}
       <ConfirmDialog
         open={walkout.open}
         tone="danger"
@@ -257,13 +256,40 @@ export default function SessionPage() {
         </Link>
       )}
 
-      {targets.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-xl font-bold">{t('cashier.refund.section')}</h2>
-          {targets.map(({ payment, orders }) => (
-            <PaymentRefunds key={payment.id} payment={payment} orders={orders} online={online} />
-          ))}
-        </div>
+      {(targets.length > 0 || canWalkout) && (
+        <section aria-labelledby="special-title" className="mt-8 space-y-4 rounded-2xl border border-dashed border-danger/40 p-4">
+          <div className="flex items-center gap-3">
+            <IconTile icon={ShieldAlert} tone="danger" size="sm" />
+            <div className="min-w-0">
+              <h2 id="special-title" className="type-subheading text-text">
+                {t('cashier.zone.title')}
+              </h2>
+              <p className="type-meta">{t('cashier.zone.hint')}</p>
+            </div>
+          </div>
+
+          {targets.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="flex items-center gap-2 type-label text-text">
+                <Undo2 aria-hidden="true" className="size-4" />
+                {t('cashier.refund.section')}
+              </h3>
+              {targets.map(({ payment, orders }) => (
+                <PaymentRefunds key={payment.id} payment={payment} orders={orders} online={online} />
+              ))}
+            </div>
+          )}
+
+          {canWalkout && (
+            <div className="space-y-1">
+              <Button size="lg" variant="secondary" disabled={!online || b.unservedCount > 0} onClick={() => setWalkout({ open: true, busy: false })}>
+                <DoorClosed aria-hidden="true" className="size-5" />
+                {t('cashier.walkout.button')}
+              </Button>
+              {b.unservedCount > 0 && <p className="text-sm text-text-2">{t('cashier.walkout.blocked')}</p>}
+            </div>
+          )}
+        </section>
       )}
 
       <PrintableBill restaurant={restaurant.data} tableLabel={session.tableLabel} orders={printable} payment={receipt?.payment} />
@@ -271,13 +297,26 @@ export default function SessionPage() {
   );
 }
 
-function TotalRow({ label, paisa, className }) {
+function TotalRow({ label, paisa, className, total = false }) {
   return (
-    <div className={cx('flex gap-2', className)}>
-      <dt className="flex-1">{label}</dt>
-      <dd>
-        <Money paisa={paisa} />
-      </dd>
+    <div className={cx('flex items-center gap-2', total ? 'mt-2 rounded-2xl bg-gradient-soft p-4 text-text' : className)}>
+      <dt className={cx('flex-1', total && 'type-subheading')}>{label}</dt>
+      <dd>{total ? <PriceTag paisa={paisa} size="xl" tone="brand" /> : <Money paisa={paisa} />}</dd>
     </div>
+  );
+}
+
+/** Receipt-shaped placeholder while the bill opens. */
+function BillSkeleton() {
+  return (
+    <LoadingStatus className="space-y-4">
+      <Skeleton className="h-10 w-56" />
+      <div aria-hidden="true" className="surface-raised space-y-4 p-4">
+        <Skeleton className="mx-auto h-16 w-48" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    </LoadingStatus>
   );
 }

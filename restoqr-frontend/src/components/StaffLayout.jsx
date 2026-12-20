@@ -1,17 +1,20 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LogOut } from 'lucide-react';
+import { Banknote, ChefHat, ConciergeBell, LayoutDashboard, LogOut, QrCode, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore.js';
 import { logout, unsentWork } from '../lib/auth.js';
 import { appsFor } from '../lib/nav.js';
 import { useStaffSocket } from '../lib/staffSocket.js';
 import { useSyncTriggers } from '../lib/syncQueue.js';
 import { useEffect, useRef, useState } from 'react';
-import { Button, ConfirmDialog, cx, ThemeToggle } from './ui/index.js';
+import { Avatar, Button, ConfirmDialog, cx, ThemeToggle } from './ui/index.js';
 import LanguageToggle from './LanguageToggle.jsx';
 import OfflineBadge from './OfflineBadge.jsx';
 import InstallAppButton from '../features/auth/InstallAppButton.jsx';
 import SocketStrip from './SocketStrip.jsx';
+
+// One icon per app (keyed by route) so the top bar reads at a glance; icons live here, not in lib/nav.js (that file is in the entry bundle).
+const APP_ICONS = { '/admin': LayoutDashboard, '/staff/waiter': ConciergeBell, '/staff/kitchen': ChefHat, '/staff/cashier': Banknote, '/super': ShieldCheck };
 
 export default function StaffLayout() {
   const { t } = useTranslation();
@@ -56,7 +59,7 @@ export default function StaffLayout() {
   const apps = user ? appsFor(user.role) : [];
 
   return (
-    <div data-density="staff" className="min-h-screen-dvh bg-bg text-text">
+    <div data-density="staff" className="min-h-screen-dvh text-text">
       <a
         href="#main"
         onClick={(e) => {
@@ -67,37 +70,63 @@ export default function StaffLayout() {
       >
         {t('common.skipToContent')}
       </a>
-      <header className="sticky top-0 z-header border-b border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-          <span className="text-xl font-bold text-primary">{t('app.name')}</span>
+      <header className="sticky top-0 z-header border-b border-border-soft bg-surface/90 shadow-sm backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
+          <span className="order-1 flex items-center gap-2">
+            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-xl bg-gradient-brand text-primary-text shadow-glow">
+              <QrCode className="size-5" />
+            </span>
+            <span className="type-heading sr-only text-text sm:not-sr-only">{t('app.name')}</span>
+          </span>
           {apps.length > 1 && (
-            <nav aria-label={t('nav.apps')} className="flex flex-wrap gap-1">
-              {apps.map((a) => (
-                <NavLink
-                  key={a.to}
-                  to={a.to}
-                  className={({ isActive }) =>
-                    cx('inline-flex min-h-11 staff:min-h-12 items-center rounded-md px-3 text-base font-medium', isActive ? 'bg-surface-2 text-text' : 'text-text-2 hover:bg-surface-2')
-                  }
-                >
-                  {t(a.labelKey)}
-                </NavLink>
-              ))}
+            <nav aria-label={t('nav.apps')} className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-2 no-scrollbar md:order-2 md:mx-0 md:w-auto md:overflow-visible md:px-0 md:pb-0">
+              {apps.map((a) => {
+                const Icon = APP_ICONS[a.to];
+                return (
+                  <NavLink
+                    key={a.to}
+                    to={a.to}
+                    className={({ isActive }) =>
+                      cx(
+                        'relative inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-base font-medium transition-ui',
+                        isActive
+                          ? 'bg-brand-soft text-brand-soft-fg after:absolute after:inset-x-3 after:-bottom-2 after:h-1 after:rounded-full after:bg-primary'
+                          : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {Icon && <Icon aria-hidden="true" className="size-5" />}
+                        {/* Phones: only the current app keeps its word (the other three stay icons + screen-reader names). */}
+                        <span className={isActive ? undefined : 'sr-only md:not-sr-only'}>{t(a.labelKey)}</span>
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
             </nav>
           )}
-          <OfflineBadge />
-          <div className="ml-auto flex flex-wrap items-center gap-1">
+          <div className="order-1 md:order-2">
+            <OfflineBadge />
+          </div>
+          <div className="order-2 ml-auto flex items-center gap-1 md:order-3">
             {user && (
-              <span className="hidden text-sm text-text-2 sm:inline">
-                {user.name} · {t(`roles.${user.role}`)}
+              <span className="mr-1 hidden items-center gap-2 rounded-full bg-surface-2 py-1 pl-1 pr-4 md:inline-flex">
+                <Avatar name={user.name} size="sm" />
+                <span className="flex flex-col leading-tight">
+                  <span className="type-label text-text">{user.name}</span>
+                  <span className="text-caption text-text-2">{t(`roles.${user.role}`)}</span>
+                </span>
               </span>
             )}
+            {user && <Avatar name={user.name} size="sm" label={`${user.name}, ${t(`roles.${user.role}`)}`} className="md:hidden" />}
             <InstallAppButton />
             <ThemeToggle />
             <LanguageToggle />
-            <Button variant="ghost" onClick={onLogoutClick}>
+            <Button variant="ghost" className="px-3" onClick={onLogoutClick}>
               <LogOut aria-hidden="true" className="size-5" />
-              {t('common.logout')}
+              <span className="sr-only md:not-sr-only">{t('common.logout')}</span>
             </Button>
           </div>
         </div>
@@ -112,7 +141,7 @@ export default function StaffLayout() {
           onCancel={() => setUnsent(0)}
         />
       </header>
-      <main id="main" ref={main} tabIndex={-1} className="p-4 focus:outline-none md:p-6">
+      <main id="main" ref={main} tabIndex={-1} className="p-4 focus:outline-none md:p-6 lg:p-8">
         <Outlet />
       </main>
     </div>

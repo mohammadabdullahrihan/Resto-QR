@@ -5,6 +5,8 @@
       "preparing": "রান্নায়",
       "ready": "প্রস্তুত"
     },
+    "activeCount_one": "{{count}}টি অর্ডার চলছে",
+    "activeCount_other": "{{count}}টি অর্ডার চলছে",
     "columnEmpty": "এই কলামে কিছু নেই",
     "empty": "কোনো অর্ডার নেই",
     "emptyBody": "ওয়েটার কনফার্ম করলে অর্ডার এখানে আসবে",
@@ -38,6 +40,8 @@
       "soldOutCount_one": "{{count}}টি আইটেম শেষ",
       "soldOutCount_other": "{{count}}টি আইটেম শেষ",
       "noneSoldOut": "কোনো আইটেম শেষ নয়",
+      "groupCount_one": "{{count}}টি",
+      "groupCount_other": "{{count}}টি",
       "uncategorized": "অন্যান্য",
       "available": "আছে",
       "soldOut": "শেষ",

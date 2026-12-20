@@ -10,7 +10,7 @@ export default function Stepper({ value, onChange, min = 1, max = 20, onRemove, 
   const { t } = useTranslation();
   const atMin = value <= min;
   const asRemove = atMin && onRemove;
-  const btn = 'inline-flex size-11 staff:size-12 items-center justify-center rounded-md border border-border-strong bg-surface text-text transition-colors duration-fast hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50';
+  const btn = 'inline-flex size-11 staff:size-12 items-center justify-center rounded-lg border border-border-strong bg-surface text-text shadow-sm transition-ui hover:bg-surface-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50';
   return (
     <div className={cx('inline-flex items-center gap-2', className)} role="group" aria-label={label ?? t('common.quantity')}>
       <button

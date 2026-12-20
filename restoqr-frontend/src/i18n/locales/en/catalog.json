@@ -15,7 +15,8 @@
       "moveDown": "Move {{name}} down",
       "moved": "{{name}} is now number {{position}} of {{count}}",
       "editCategory": "Edit {{name}}",
-      "categoryActiveName": "Show {{name}} on the menu"
+      "categoryActiveName": "Show {{name}} on the menu",
+      "subtitle": "Categories {{categories}} · Items {{items}}"
     },
     "items": {
       "hidden": "Hidden",

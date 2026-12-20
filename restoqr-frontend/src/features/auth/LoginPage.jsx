@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { login, pinLogin, HOME_BY_ROLE } from '../../lib/auth.js';
 import { errorMessage } from '../../lib/errors.js';
@@ -8,11 +8,13 @@ import LanguageToggle from '../../components/LanguageToggle.jsx';
 import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import TwoFactorStep from './TwoFactorStep.jsx';
-import { Banner, Button, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
+import { Check, QrCode } from 'lucide-react';
+import { Banner, Button, buttonClass, Card, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
+import LogoMark from './Brand.jsx';
 
 const LAST_RESTAURANT = 'lastRestaurantCode'; // a restaurant code is not a secret
 
-export default function LoginPage() {
+function LoginScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -73,80 +75,132 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen-dvh w-customer flex-col justify-center px-5 py-10">
-      <div className="mb-2 flex justify-end gap-1">
-        <ThemeToggle />
-        <LanguageToggle />
-      </div>
-      <h1 className="text-3xl font-bold text-primary">{t('app.name')}</h1>
-      <p className="mb-8 text-text-2">{t('app.tagline')}</p>
+    <main className="min-h-screen-dvh lg:grid lg:grid-cols-2">
+      {/* Brand panel: from lg a gradient column beside the form; on phones the logo row above the card does the job. */}
+      <aside className="relative hidden overflow-hidden bg-gradient-brand p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 size-96 rounded-full bg-primary-text/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-16 size-96 rounded-full bg-primary-text/10" />
+        <p className="relative flex items-center gap-3 text-2xl font-bold">
+          <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-2xl bg-primary-text text-primary shadow-md">
+            <QrCode className="size-6" />
+          </span>
+          {t('app.name')}
+        </p>
+        <div className="relative space-y-8">
+          <p className="max-w-md text-4xl font-bold leading-normal">{t('auth.login.panelTitle')}</p>
+          <ul className="space-y-4 text-lg">
+            {['p1', 'p2', 'p3'].map((k) => (
+              <li key={k} className="flex gap-3">
+                <span aria-hidden="true" className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-text/15">
+                  <Check className="size-4" />
+                </span>
+                {t(`auth.login.${k}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-base">{t('app.tagline')}</p>
+      </aside>
 
-      {challenge ? (
-        // The strings of the 2FA step live in the lazily loaded "auth" area.
-        page(
-          <Area name="auth">
-            <TwoFactorStep
-              challengeToken={challenge}
-              onDone={(u) => navigate(location.state?.from ?? HOME_BY_ROLE[u.role], { replace: true })}
-              onBack={(message) => {
-                setChallenge(null);
-                setError(message ?? null);
-              }}
-            />
-          </Area>,
-        )
-      ) : (
-        <>
-          <Tabs
-            className="mb-5"
-            label={t('auth.signIn')}
-            value={mode}
-            onChange={(m) => {
-              setMode(m);
-              setError(null);
-              setFieldErrors({});
-            }}
-            tabs={[
-              { id: 'email', label: t('auth.tabEmail') },
-              { id: 'pin', label: t('auth.tabPin') },
-            ]}
-          />
+      <div className="flex flex-col px-5 py-6 lg:px-12">
+        <div className="mx-auto flex w-full w-customer items-center gap-3 lg:mx-0 lg:max-w-none lg:justify-end">
+          <LogoMark className="lg:hidden" />
+          <p className="mr-auto text-xl font-bold text-text lg:hidden">{t('app.name')}</p>
+          <span className="mr-auto hidden lg:block" />
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
+        <div className="mx-auto flex w-full w-customer flex-1 flex-col justify-center py-8">
+          <Card variant="raised" padding="lg">
+            <h1 className="type-title text-text">{t('auth.signIn')}</h1>
+            <p className="mb-5 mt-1 text-text-2">{t('auth.login.welcome')}</p>
 
-          <form id={panelId(mode)} role="tabpanel" aria-labelledby={`tab-${mode}`} onSubmit={submit} noValidate className="space-y-4">
-            {mode === 'email' ? (
-              <>
-                <Input name="email" label={t('auth.email')} type="email" autoComplete="username" required value={form.email} onChange={set('email')} error={fieldErrors.email} size="lg" />
-                <Input name="password" label={t('auth.password')} type="password" autoComplete="current-password" required value={form.password} onChange={set('password')} error={fieldErrors.password} size="lg" />
-              </>
-            ) : (
-              <>
-                <Input name="restaurantSlug" label={t('auth.restaurantCode')} autoCapitalize="none" autoCorrect="off" required value={form.restaurantSlug} onChange={set('restaurantSlug')} error={fieldErrors.restaurantSlug} size="lg" />
-                <Input
-                  name="pin"
-                  label={t('auth.pin')}
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={6}
-                  required
-                  value={form.pin}
-                  onChange={set('pin')}
-                  error={fieldErrors.pin}
-                  size="lg"
+          {challenge ? (
+            // The strings of the 2FA step live in the lazily loaded "auth" area.
+            page(
+              <Area name="auth">
+                <TwoFactorStep
+                  challengeToken={challenge}
+                  onDone={(u) => navigate(location.state?.from ?? HOME_BY_ROLE[u.role], { replace: true })}
+                  onBack={(message) => {
+                    setChallenge(null);
+                    setError(message ?? null);
+                  }}
                 />
-              </>
-            )}
+              </Area>,
+            )
+          ) : (
+            <>
+              <Tabs
+                className="mb-5"
+                label={t('auth.signIn')}
+                value={mode}
+                onChange={(m) => {
+                  setMode(m);
+                  setError(null);
+                  setFieldErrors({});
+                }}
+                tabs={[
+                  { id: 'email', label: t('auth.tabEmail') },
+                  { id: 'pin', label: t('auth.tabPin') },
+                ]}
+              />
 
-            <p className="text-sm text-text-2">{t('common.requiredLegend')}</p>
+              <p className="mb-4 text-sm text-text-2">{t(mode === 'email' ? 'auth.login.emailHint' : 'auth.login.pinHint')}</p>
 
-            {error && <Banner tone="danger">{error}</Banner>}
+              <form id={panelId(mode)} role="tabpanel" aria-labelledby={`tab-${mode}`} onSubmit={submit} noValidate className="space-y-4">
+                {mode === 'email' ? (
+                  <>
+                    <Input name="email" label={t('auth.email')} type="email" autoComplete="username" required value={form.email} onChange={set('email')} error={fieldErrors.email} size="lg" />
+                    <Input name="password" label={t('auth.password')} type="password" autoComplete="current-password" required value={form.password} onChange={set('password')} error={fieldErrors.password} size="lg" />
+                  </>
+                ) : (
+                  <>
+                    <Input name="restaurantSlug" label={t('auth.restaurantCode')} autoCapitalize="none" autoCorrect="off" required value={form.restaurantSlug} onChange={set('restaurantSlug')} error={fieldErrors.restaurantSlug} size="lg" />
+                    <Input
+                      name="pin"
+                      label={t('auth.pin')}
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={6}
+                      required
+                      value={form.pin}
+                      onChange={set('pin')}
+                      error={fieldErrors.pin}
+                      size="lg"
+                    />
+                  </>
+                )}
 
-            <Button type="submit" size="lg" className="w-full" loading={busy}>
-              {busy ? t('common.loading') : t('auth.submit')}
-            </Button>
-          </form>
-        </>
-      )}
+                <p className="text-sm text-text-2">{t('common.requiredLegend')}</p>
+
+                {error && <Banner tone="danger">{error}</Banner>}
+
+                <Button type="submit" size="lg" className="w-full" loading={busy}>
+                  {busy ? t('common.loading') : t('auth.submit')}
+                </Button>
+              </form>
+            </>
+          )}
+          </Card>
+          <p className="mt-4 text-center text-sm text-text-2">{t('auth.login.noAccount')}</p>
+          <div className="mt-2 flex justify-center">
+            <Link to="/" className={buttonClass({ variant: 'ghost' })}>
+              {t('auth.login.back')}
+            </Link>
+          </div>
+        </div>
+      </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  // The strings of this screen live in the lazily loaded "auth" area (loaded once, before the form shows).
+  return (
+    <Area name="auth">
+      <LoginScreen />
+    </Area>
   );
 }

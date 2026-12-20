@@ -2,7 +2,7 @@ import { act, configure, fireEvent, screen, waitFor, within } from '@testing-lib
 import i18n from '../src/i18n/index.js';
 import AdminHome from '../src/features/admin/AdminHome.jsx';
 import * as socketModule from '../src/lib/socket.js';
-import { dhakaDate } from '../src/lib/format.js';
+import { addDays, dhakaDate } from '../src/lib/format.js';
 import { renderScreen, mockApi, apiError } from './helpers/render.jsx';
 import { findPageAlert } from './opsPageAlert.js';
 
@@ -46,7 +46,7 @@ describe('Admin dashboard (A0)', () => {
     expect(await screen.findByText('৳12,500')).toBeInTheDocument();
     expect(screen.getByText('৳12,000')).toBeInTheDocument();
 
-    const stat = (label) => screen.getByText(label).closest('a, div.rounded-lg');
+    const stat = (label) => screen.getByText(label).closest('a, div.surface-raised');
     await waitFor(() => expect(within(stat(t('ops.dashboard.pendingConfirm'))).getByText('2')).toBeInTheDocument());
     expect(stat(t('ops.dashboard.pendingConfirm'))).toHaveAttribute('href', '/staff/waiter');
     expect(within(stat(t('ops.dashboard.pendingRefunds'))).getByText('1')).toBeInTheDocument();
@@ -95,20 +95,46 @@ describe('Admin dashboard (A0)', () => {
     await screen.findByText('৳12,500');
     const before = fetch.calls('GET /reports/sales').length;
     act(() => socketModule.__socket.emit('order:new'));
-    await waitFor(() => expect(fetch.calls('GET /reports/sales').length).toBe(before + 1));
+    await waitFor(() => expect(fetch.calls('GET /reports/sales').length).toBe(before + 2)); // today's numbers and the 7-day chart
   });
 
   test('quick links include staff and settings for an owner only', async () => {
     api();
     const { unmount } = show('manager');
     await screen.findByText('৳12,500');
-    expect(screen.queryByRole('link', { name: t('adminNav.staff') })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: t('adminNav.reports') })).toHaveAttribute('href', '/admin/reports');
+    expect(screen.queryByRole('link', { name: new RegExp(t('adminNav.staff')) })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: new RegExp(t('adminNav.reports')) })).toHaveAttribute('href', '/admin/reports');
     unmount();
 
     api();
     show('owner');
-    expect(await screen.findByRole('link', { name: t('adminNav.staff') })).toHaveAttribute('href', '/admin/staff');
-    expect(screen.getByRole('link', { name: t('adminNav.settings') })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: new RegExp(t('adminNav.staff')) })).toHaveAttribute('href', '/admin/staff');
+    expect(screen.getByRole('link', { name: new RegExp(t('adminNav.settings')) })).toBeInTheDocument();
+  });
+
+  describe('last 7 days chart', () => {
+    const days = (grosses) => grosses.map((gross, i) => ({ date: addDays(dhakaDate(), i - 6), orders: gross ? 2 : 0, gross, refunds: 0, net: gross }));
+
+    test('asks the reports endpoint for the last 7 Dhaka days and draws one bar per day with a text summary', async () => {
+      const fetch = api({
+        'GET /reports/sales': (url) => (url.searchParams.get('from') === url.searchParams.get('to') ? SALES : { ...SALES, byDay: days([100000, 0, 250000, 50000, 0, 120000, 80000]) }),
+      });
+      const { container } = show();
+      expect(await screen.findByText(t('ops.dashboard.chart.title'))).toBeInTheDocument();
+      await waitFor(() => expect(container.querySelectorAll('[data-testid="sales-chart"] rect')).toHaveLength(7));
+      const range = fetch.calls('GET /reports/sales').map((c) => c.query).find((q) => q.from !== q.to);
+      expect(range).toEqual({ from: addDays(dhakaDate(), -6), to: dhakaDate() });
+      // the picture is decorative; the same numbers are written out for screen readers (total ৳ 6,000, best day ৳ 2,500)
+      expect(container.querySelector('[data-testid="sales-chart"]')).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getByText(/৳6000/, { selector: 'p.sr-only' })).toHaveTextContent('৳2500');
+      expect(screen.getAllByRole('listitem').filter((li) => li.closest('ul.sr-only'))).toHaveLength(7);
+    });
+
+    test('a week without sales shows an empty state instead of flat bars', async () => {
+      api({ 'GET /reports/sales': { ...SALES, byDay: days([0, 0, 0, 0, 0, 0, 0]), orders: 0, gross: 0 } });
+      const { container } = show();
+      expect(await screen.findByText(t('ops.dashboard.chart.empty'))).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="sales-chart"]')).toBeNull();
+    });
   });
 });

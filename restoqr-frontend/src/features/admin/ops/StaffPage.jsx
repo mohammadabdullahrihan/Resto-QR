@@ -7,7 +7,7 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { ROLES } from '../../../lib/enums.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { formatDateTime } from '../../../lib/format.js';
-import { Banner, Button, ConfirmDialog, cx, EmptyState, Input, Select, Sheet, toast } from '../../../components/ui/index.js';
+import { Avatar, Badge, Banner, Button, ConfirmDialog, EmptyState, Illustration, Input, Select, Sheet, toast } from '../../../components/ui/index.js';
 import ResponsiveList from '../ResponsiveList.jsx';
 import { itemsOf, useCreateUser, useResetPin, useSetUserActive, useUpdateUser, useUsers } from './api.js';
 import { isPin, randomPin } from './helpers.js';
@@ -355,11 +355,18 @@ function EditSheet({ user, onClose, onSaved }) {
 function ActiveChip({ active }) {
   const { t } = useTranslation();
   return (
-    <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium', active ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-2')}>
-      <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+    <Badge tone={active ? 'success' : 'neutral'} dot>
       {active ? t('ops.staff.active') : t('ops.staff.inactive')}
-    </span>
+    </Badge>
   );
+}
+
+// Roles get their own tone so the list reads at a glance (the word is always there too).
+const ROLE_TONE = { owner: 'brand', manager: 'violet', cashier: 'teal', waiter: 'info', kitchen: 'warning' };
+
+function RoleBadge({ role }) {
+  const { t } = useTranslation();
+  return <Badge tone={ROLE_TONE[role] ?? 'neutral'}>{t(`roles.${role}`)}</Badge>;
 }
 
 export default function StaffPage() {
@@ -407,17 +414,20 @@ export default function StaffPage() {
       key: 'name',
       header: t('ops.staff.col.name'),
       render: (u) => (
-        <div className="py-1">
-          <p>{u.name}</p>
-          {u.email && (
-            <p dir="ltr" className="text-sm font-normal text-text-2">
-              {u.email}
-            </p>
-          )}
+        <div className="flex items-center gap-3 py-2">
+          <Avatar name={u.name} />
+          <div className="min-w-0">
+            <p>{u.name}</p>
+            {u.email && (
+              <p dir="ltr" className="text-sm font-normal text-text-2">
+                {u.email}
+              </p>
+            )}
+          </div>
         </div>
       ),
     },
-    { key: 'role', header: t('ops.staff.col.role'), render: (u) => t(`roles.${u.role}`) },
+    { key: 'role', header: t('ops.staff.col.role'), render: (u) => <RoleBadge role={u.role} /> },
     { key: 'active', header: t('ops.staff.col.status'), render: (u) => <ActiveChip active={u.isActive} /> },
     {
       key: 'pin',
@@ -452,21 +462,23 @@ export default function StaffPage() {
 
   // Top of a phone card: who, role, state, and the two facts a table shows in separate columns.
   const staffCard = (u) => (
-    <div className="space-y-2">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-lg font-medium">{u.name}</p>
+    <div className="space-y-3">
+      <div className="flex items-start gap-3">
+        <Avatar name={u.name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="type-subheading">{u.name}</p>
           {u.email && (
-            <p dir="ltr" className="text-sm text-text-2">
+            <p dir="ltr" className="break-all text-sm text-text-2">
               {u.email}
             </p>
           )}
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <RoleBadge role={u.role} />
+            <ActiveChip active={u.isActive} />
+          </p>
         </div>
-        <ActiveChip active={u.isActive} />
       </div>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-        <dt className="text-text-2">{t('ops.staff.col.role')}</dt>
-        <dd>{t(`roles.${u.role}`)}</dd>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-surface-2 p-3 text-sm">
         {usesPin(u.role) && (
           <>
             <dt className="text-text-2">{t('ops.staff.col.pin')}</dt>
@@ -482,6 +494,7 @@ export default function StaffPage() {
   return (
     <section>
       <PageHeader
+        icon={Users}
         title={t('ops.staff.title')}
         actions={
           <Button size="lg" disabled={!online} onClick={() => setCreating(true)}>
@@ -520,11 +533,13 @@ export default function StaffPage() {
           actionsHeader={t('ops.staff.col.actions')}
           actions={rowActions}
           card={staffCard}
+          cardsOnly
           rows={rows}
           loading={list.isPending}
           empty={
             <EmptyState
-              icon={Users}
+              illustration={<Illustration name="table" />}
+              boxed
               title={t('ops.staff.empty')}
               action={
                 <Button disabled={!online} onClick={() => setCreating(true)}>

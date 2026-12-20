@@ -19,3 +19,15 @@ export { default as DataTable } from './DataTable.jsx';
 export { default as Money } from './Money.jsx';
 export { default as Spinner } from './Spinner.jsx';
 export { default as ThemeToggle } from './ThemeToggle.jsx';
+
+// Visual-refresh primitives (03 §7.15). Each one is its own module, so a screen that does not import it does not ship it.
+export { default as Badge } from './Badge.jsx';
+export { default as IconTile } from './IconTile.jsx';
+export { default as StatCard } from './StatCard.jsx';
+export { default as SectionHeader } from './SectionHeader.jsx';
+export { default as Chip, ChipRow } from './Chip.jsx';
+export { default as Avatar, Initials } from './Avatar.jsx';
+export { initialsOf } from './initials.js';
+export { default as PriceTag } from './PriceTag.jsx';
+export { default as Illustration } from './Illustration.jsx';
+export { TONES, TONE_NAMES } from './tones.js';

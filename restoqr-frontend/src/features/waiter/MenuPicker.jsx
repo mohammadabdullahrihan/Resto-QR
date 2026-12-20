@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Ban, Plus } from 'lucide-react';
+import { Ban, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button, cx, EmptyState, Input, Money } from '../../components/ui/index.js';
+import { Button, Chip, EmptyState, IconTile, Illustration, Input, PriceTag } from '../../components/ui/index.js';
 import { localName } from '../../lib/format.js';
 
 const unit = (item, variant) => Math.max(0, item.price + (variant?.priceDelta ?? 0));
@@ -29,55 +29,53 @@ export default function MenuPicker({ menu, onPick }) {
     );
   }, [menu.items, categories, category, query]);
 
-  const chip = (selected) =>
-    cx(
-      'inline-flex min-h-12 shrink-0 items-center rounded-md border px-4 text-base font-medium',
-      selected ? 'border-primary bg-surface-2 text-text' : 'border-border-strong bg-surface text-text-2 hover:bg-surface-2',
-    );
-
   return (
     <div className="space-y-3">
       <Input type="search" size="lg" label={t('common.search')} placeholder={t('waiter.menu.searchPlaceholder')} value={query} onChange={(e) => setQuery(e.target.value)} />
-      <div role="group" aria-label={t('waiter.menu.categories')} className="flex gap-2 overflow-x-auto pb-1">
-        <button type="button" aria-pressed={category === 'all'} className={chip(category === 'all')} onClick={() => setCategory('all')}>
-          {t('waiter.menu.all')}
-        </button>
-        {categories.map((c) => (
-          <button key={c.id} type="button" aria-pressed={category === c.id} className={chip(category === c.id)} onClick={() => setCategory(c.id)}>
-            {localName(c, lng)}
-          </button>
-        ))}
+      <div className="-m-1 overflow-x-auto p-1 no-scrollbar">
+        <div role="group" aria-label={t('waiter.menu.categories')} className="flex gap-2">
+          <Chip active={category === 'all'} onClick={() => setCategory('all')}>
+            {t('waiter.menu.all')}
+          </Chip>
+          {categories.map((c) => (
+            <Chip key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>
+              {localName(c, lng)}
+            </Chip>
+          ))}
+        </div>
       </div>
 
       {visible.length === 0 ? (
-        <EmptyState title={t('common.noResults')} />
+        <EmptyState icon={Search} illustration={<Illustration name="search" />} title={t('common.noResults')} className="py-8" />
       ) : (
         <ul className="space-y-2">
           {visible.map((item) => (
-            <li key={item.id} className="rounded-lg border border-border bg-surface">
+            <li key={item.id} className="surface-flat overflow-hidden">
               {item.variants.length === 0 ? (
                 <button
                   type="button"
                   disabled={!item.isAvailable}
                   onClick={() => onPick(item)}
-                  className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-ui hover:bg-brand-soft focus-visible:-outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                 >
-                  <span className="flex-1 text-base font-medium">{localName(item, lng)}</span>
-                  {!item.isAvailable && <SoldOut />}
-                  <Money paisa={item.price} className="text-text-2" />
-                  <Plus aria-hidden="true" className="size-5 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block type-subheading text-text">{localName(item, lng)}</span>
+                    {!item.isAvailable && <SoldOut />}
+                  </span>
+                  <PriceTag paisa={item.price} />
+                  <IconTile icon={Plus} tone="brand" />
                 </button>
               ) : (
-                <div className="px-3 py-2">
+                <div className="px-3 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="flex-1 text-base font-medium">{localName(item, lng)}</span>
+                    <span className="flex-1 type-subheading text-text">{localName(item, lng)}</span>
                     {!item.isAvailable && <SoldOut />}
                   </div>
                   <div role="group" aria-label={localName(item, lng)} className="mt-2 flex flex-wrap gap-2">
                     {item.variants.map((v) => (
-                      <Button key={v.id} variant="secondary" size="lg" disabled={!item.isAvailable} onClick={() => onPick(item, v)}>
+                      <Button key={v.id} variant="soft" size="lg" disabled={!item.isAvailable} onClick={() => onPick(item, v)}>
                         {v.name}
-                        <Money paisa={unit(item, v)} className="text-text-2" />
+                        <PriceTag paisa={unit(item, v)} size="sm" />
                       </Button>
                     ))}
                   </div>
@@ -94,7 +92,7 @@ export default function MenuPicker({ menu, onPick }) {
 function SoldOut() {
   const { t } = useTranslation();
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 text-sm font-medium text-text-2">
+    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-sm font-medium text-text-2">
       <Ban aria-hidden="true" className="size-4" />
       {t('waiter.menu.soldOut')}
     </span>

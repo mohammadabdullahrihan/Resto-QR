@@ -10,6 +10,10 @@ const CustomerMenu = lazy(() => import('./CustomerMenu.jsx'));
 const CartPage = lazy(() => import('./CartPage.jsx'));
 const OrderPage = lazy(() => import('./OrderPage.jsx'));
 
+// The cart and tracking strings live in their own area file (customerOrder.json): they are only needed on those two
+// screens, so the menu's first load does not carry them (check-bundle counts customer.json, not this one).
+const CHECKOUT_AREAS = ['customer', 'customerOrder'];
+
 // Customer routes (no login, the table token is in the URL). The layout opens the QR entry once for all of them.
 // Owner: P3-13..P3-15.
 export const customerRoutes = [
@@ -22,8 +26,8 @@ export const customerRoutes = [
     ),
     children: [
       { index: true, element: page(<Area name="customer"><CustomerMenu /></Area>) },
-      { path: 'cart', element: page(<Area name="customer"><CartPage /></Area>) },
-      { path: 'order/:orderId', element: page(<Area name="customer"><OrderPage /></Area>) },
+      { path: 'cart', element: page(<Area name={CHECKOUT_AREAS}><CartPage /></Area>) },
+      { path: 'order/:orderId', element: page(<Area name={CHECKOUT_AREAS}><OrderPage /></Area>) },
     ],
   },
 ];

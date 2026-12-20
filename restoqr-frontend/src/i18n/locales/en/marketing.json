@@ -7,7 +7,9 @@
       "how": "How it works",
       "roles": "Who gets what",
       "features": "Features",
-      "pricing": "Pricing"
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "contact": "Contact"
     },
     "hero": {
       "eyebrow": "Made for restaurants in Bangladesh",
@@ -16,7 +18,8 @@
       "login": "Log in",
       "how": "How it works",
       "contact": "Contact us",
-      "note": "Guests need no app and no login."
+      "note": "Guests need no app and no login.",
+      "noCommission": "No commission"
     },
     "preview": {
       "label": "Three RestoQR screens: the guest's menu, the kitchen board and the cashier's bill",
@@ -37,7 +40,16 @@
       "vat": "VAT (5%)",
       "service": "Service charge (5%)",
       "total": "Total",
-      "cash": "Cash"
+      "cash": "Cash",
+      "caption": "Illustration drawn with sample data",
+      "cat1": "Rice & biryani",
+      "cat2": "Fish",
+      "cat3": "Drinks",
+      "ticket2": "#13 · Table 7",
+      "item3": "2 × Lassi",
+      "method": "Payment",
+      "bkash": "bKash",
+      "nagad": "Nagad"
     },
     "how": {
       "title": "How one order travels",
@@ -118,7 +130,9 @@
       },
       "audit": {
         "title": "Who did what is on record",
-        "body": "Price changes, cancellations and refunds, among others, go into an audit log that cannot be erased."
+        "body": "Price changes, cancellations and refunds, among others, go into an audit log that cannot be erased.",
+        "demo1": "Price change",
+        "demo2": "Refund approved"
       },
       "separate": {
         "title": "Every restaurant is separate",
@@ -127,12 +141,15 @@
       "pwa": {
         "title": "No app store",
         "body": "Open it in the browser and add it to the phone's home screen; it behaves like an app."
-      }
+      },
+      "subtitle": "A list of what is really in the product today."
     },
     "honest": {
       "title": "Plainly",
       "money": "RestoQR does not hold your money. Guests pay you directly in cash, bKash or Nagad; we only keep the books.",
-      "accounts": "For now the RestoQR team opens accounts for new restaurants. There is no self sign-up yet."
+      "accounts": "For now the RestoQR team opens accounts for new restaurants. There is no self sign-up yet.",
+      "cloud": "A guest's QR order travels over the internet (the cloud). If your broadband is down but the guest has mobile data, it still works. If nobody has a connection, the waiter takes the order by hand on the app, which keeps working offline.",
+      "payments": "Payments by bKash and Nagad are entered by the cashier with the TrxID. There is no online payment gateway yet."
     },
     "cta": {
       "title": "Want it in your restaurant?",
@@ -145,7 +162,9 @@
     "footer": {
       "rights": "© RestoQR",
       "tagline": "QR ordering for restaurants",
-      "login": "Log in"
+      "login": "Log in",
+      "product": "Product",
+      "account": "Account"
     },
     "pricing": {
       "title": "Pricing",
@@ -159,6 +178,34 @@
         "First 30 days free"
       ],
       "note": "We confirm the price with you directly when the account is opened."
+    },
+    "faq": {
+      "title": "Common questions",
+      "subtitle": "What owners ask before they start.",
+      "q1": {
+        "q": "Do guests need an app or a login?",
+        "a": "No. Scanning the table QR opens the menu in Bangla in the browser. Nothing to download, no login."
+      },
+      "q2": {
+        "q": "Can a wrong or prank order go straight to the kitchen?",
+        "a": "No. A QR order does not reach the kitchen until a waiter confirms it. The waiter can change it, or reject it with a reason."
+      },
+      "q3": {
+        "q": "What happens when the internet goes down?",
+        "a": "The orders a waiter takes are kept on the phone and sent once, by themselves, when the connection returns. A guest's QR order travels over the internet, so if nobody has a connection the waiter takes the order by hand."
+      },
+      "q4": {
+        "q": "Is there a commission? Does my money pass through you?",
+        "a": "No commission and no setup fee. Guests pay you directly, and we never hold your money."
+      },
+      "q5": {
+        "q": "How do I get an account?",
+        "a": "For now our team opens the account for your restaurant and helps you set up the menu and tables. Get in touch from the contact section below."
+      },
+      "q6": {
+        "q": "How are refunds kept under control?",
+        "a": "The cashier requests a refund, and a manager or the owner approves it with their own PIN. Every step is written to the audit log."
+      }
     }
   }
 }

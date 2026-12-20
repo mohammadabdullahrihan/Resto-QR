@@ -86,7 +86,7 @@ test('offline: the staff app shell opens with no network; a cold start offline s
   await expect(page.getByRole('link', { name: tr('waiter.nav.newOrder') }).first()).toBeVisible();
   await context.setOffline(true);
   await page.reload(); // cold start: the worker serves the shell, the refresh cookie cannot be used without the server
-  await expect(page.getByRole('heading', { name: tr('app.name') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: tr('auth.signIn') })).toBeVisible(); // the login card's h1 (the brand name is now a logo row, not a heading)
   await expect(page.getByRole('button', { name: tr('auth.submit') })).toBeVisible();
   await context.setOffline(false);
 });

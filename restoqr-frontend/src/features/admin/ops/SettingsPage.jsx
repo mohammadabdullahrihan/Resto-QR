@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Settings } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { computeTotals, percentToBasisPoints } from '../../../lib/pricing.js';
-import { Banner, Button, Card, Input, Money, Skeleton, Switch, toast } from '../../../components/ui/index.js';
+import { Banner, Button, Card, Input, Money, SectionHeader, Skeleton, Switch, toast } from '../../../components/ui/index.js';
 import ImageField from '../catalog/ImageField.jsx';
 import { uploadLogoImage } from '../catalog/upload.js';
 import { useRestaurant, useUpdateRestaurant } from './api.js';
@@ -60,7 +61,7 @@ function LogoSection({ restaurant }) {
   }
 
   return (
-    <Card className="space-y-4">
+    <Card variant="raised" padding="lg" className="space-y-4">
       <ImageField
         value={restaurant.logo}
         onChange={save}
@@ -68,7 +69,7 @@ function LogoSection({ restaurant }) {
         upload={uploadLogoImage}
         i18nKey="ops.settings.logo"
         fit="contain"
-        previewClassName="h-16 w-full max-w-xs"
+        previewClassName="h-24 w-full max-w-xs rounded-xl border border-border-soft"
       />
       {update.isPending && (
         <p role="status" className="text-sm text-text-2">
@@ -156,54 +157,60 @@ function SettingsForm({ restaurant }) {
 
       <LogoSection restaurant={restaurant} />
 
-      <Card className="space-y-4">
-        <h2 className="text-xl font-bold">{t('ops.settings.profile')}</h2>
-        <Input label={t('ops.settings.name')} value={form.name} maxLength={100} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
-        <Input label={t('ops.settings.phone')} type="tel" dir="ltr" value={form.phone} maxLength={30} onChange={(e) => set('phone')(e.target.value)} error={errors.phone} />
-        <Input label={t('ops.settings.address')} value={form.address} maxLength={200} onChange={(e) => set('address')(e.target.value)} error={errors.address} />
-      </Card>
+      <div>
+        <SectionHeader title={t('ops.settings.profile')} subtitle={t('ops.settings.profileHint')} />
+        <Card variant="raised" padding="lg" className="space-y-4">
+          <Input label={t('ops.settings.name')} value={form.name} maxLength={100} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
+          <Input label={t('ops.settings.phone')} type="tel" dir="ltr" value={form.phone} maxLength={30} onChange={(e) => set('phone')(e.target.value)} error={errors.phone} />
+          <Input label={t('ops.settings.address')} value={form.address} maxLength={200} onChange={(e) => set('address')(e.target.value)} error={errors.address} />
+        </Card>
+      </div>
 
-      <Card className="space-y-4">
-        <h2 className="text-xl font-bold">{t('ops.settings.rates')}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label={t('ops.settings.vat')}
-            hint={t('ops.settings.percentHint')}
-            inputMode="decimal"
-            dir="ltr"
-            value={form.vatPercent}
-            onChange={(e) => set('vatPercent')(e.target.value)}
-            error={errors.vatPercent}
-          />
-          <Input
-            label={t('ops.settings.serviceCharge')}
-            hint={t('ops.settings.percentHint')}
-            inputMode="decimal"
-            dir="ltr"
-            value={form.serviceChargePercent}
-            onChange={(e) => set('serviceChargePercent')(e.target.value)}
-            error={errors.serviceChargePercent}
-          />
-        </div>
-        {preview && (
-          <p className="text-sm text-text-2">
-            {t('ops.settings.preview')} <Money paisa={SAMPLE_SUBTOTAL} /> + {t('common.vat')} <Money paisa={preview.vat} /> + {t('common.serviceCharge')} <Money paisa={preview.serviceCharge} /> = <Money paisa={preview.total} />
-          </p>
-        )}
-        <p className="text-sm text-text-2">{t('ops.settings.ratesNote')}</p>
-      </Card>
+      <div>
+        <SectionHeader title={t('ops.settings.rates')} subtitle={t('ops.settings.ratesHint')} />
+        <Card variant="raised" padding="lg" className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label={t('ops.settings.vat')}
+              hint={t('ops.settings.percentHint')}
+              inputMode="decimal"
+              dir="ltr"
+              value={form.vatPercent}
+              onChange={(e) => set('vatPercent')(e.target.value)}
+              error={errors.vatPercent}
+            />
+            <Input
+              label={t('ops.settings.serviceCharge')}
+              hint={t('ops.settings.percentHint')}
+              inputMode="decimal"
+              dir="ltr"
+              value={form.serviceChargePercent}
+              onChange={(e) => set('serviceChargePercent')(e.target.value)}
+              error={errors.serviceChargePercent}
+            />
+          </div>
+          {preview && (
+            <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-soft-fg">
+              {t('ops.settings.preview')} <Money paisa={SAMPLE_SUBTOTAL} /> + {t('common.vat')} <Money paisa={preview.vat} /> + {t('common.serviceCharge')} <Money paisa={preview.serviceCharge} /> = <Money paisa={preview.total} />
+            </p>
+          )}
+          <p className="text-sm text-text-2">{t('ops.settings.ratesNote')}</p>
+        </Card>
+      </div>
 
-      <Card className="space-y-3">
-        <h2 className="text-xl font-bold">{t('ops.settings.ordering')}</h2>
-        <Switch
-          layout="row"
-          checked={form.ordersEnabled}
-          onChange={set('ordersEnabled')}
-          label={t('ops.settings.ordersEnabled')}
-          hint={form.ordersEnabled ? t('ops.settings.ordersEnabledOn') : t('ops.settings.ordersEnabledOff')}
-        />
-        <Switch layout="row" checked={form.requireWaiterConfirm} onChange={set('requireWaiterConfirm')} label={t('ops.settings.requireWaiterConfirm')} hint={t('ops.settings.requireWaiterConfirmHint')} />
-      </Card>
+      <div>
+        <SectionHeader title={t('ops.settings.ordering')} subtitle={t('ops.settings.orderingHint')} />
+        <Card variant="raised" padding="lg" className="space-y-3">
+          <Switch
+            layout="row"
+            checked={form.ordersEnabled}
+            onChange={set('ordersEnabled')}
+            label={t('ops.settings.ordersEnabled')}
+            hint={form.ordersEnabled ? t('ops.settings.ordersEnabledOn') : t('ops.settings.ordersEnabledOff')}
+          />
+          <Switch layout="row" checked={form.requireWaiterConfirm} onChange={set('requireWaiterConfirm')} label={t('ops.settings.requireWaiterConfirm')} hint={t('ops.settings.requireWaiterConfirmHint')} />
+        </Card>
+      </div>
 
       {formError && <Banner tone="danger">{formError}</Banner>}
       <Button type="submit" size="lg" loading={update.isPending} disabled={!online}>
@@ -218,7 +225,7 @@ export default function SettingsPage() {
   const query = useRestaurant();
   return (
     <section>
-      <PageHeader title={t('ops.settings.title')} subtitle={t('ops.settings.subtitle')} />
+      <PageHeader icon={Settings} title={t('ops.settings.title')} subtitle={t('ops.settings.subtitle')} />
       {query.isPending && (
         <div className="w-form space-y-4" aria-busy="true">
           <Skeleton className="h-48 w-full" />

@@ -3,7 +3,7 @@ import { cx } from './cx.js';
 
 /** A placeholder block the size of the thing it stands for (03 §7.11): no spinner-only pages. */
 export default function Skeleton({ className }) {
-  return <div aria-hidden="true" className={cx('rounded-md bg-surface-2 animate-shimmer', className)} />;
+  return <div aria-hidden="true" className={cx('rounded-xl bg-skeleton animate-shimmer', className)} />;
 }
 
 /** A polite "loading" announcement wrapped around skeleton blocks (the blocks themselves are aria-hidden). */

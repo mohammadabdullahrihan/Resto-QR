@@ -5,6 +5,8 @@
       "preparing": "Cooking",
       "ready": "Ready"
     },
+    "activeCount_one": "{{count}} order in progress",
+    "activeCount_other": "{{count}} orders in progress",
     "columnEmpty": "Nothing here",
     "empty": "No orders",
     "emptyBody": "Orders appear here once a waiter confirms them",
@@ -38,6 +40,8 @@
       "soldOutCount_one": "{{count}} item sold out",
       "soldOutCount_other": "{{count}} items sold out",
       "noneSoldOut": "Nothing is sold out",
+      "groupCount_one": "{{count}} item",
+      "groupCount_other": "{{count}} items",
       "uncategorized": "Other",
       "available": "Available",
       "soldOut": "Sold out",

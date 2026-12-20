@@ -4,13 +4,36 @@ import { ScrollText } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { AUDIT_ACTIONS } from '../../../lib/enums.js';
 import { formatDateTime } from '../../../lib/format.js';
-import { Button, DataTable, EmptyState, Input, Money, Select, Sheet } from '../../../components/ui/index.js';
+import { Avatar, Badge, Button, Card, EmptyState, Illustration, Input, Money, Select, Sheet } from '../../../components/ui/index.js';
 import { itemsOf, useAudit, useUserDirectory } from './api.js';
 import { rangeProblem } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
+import ResponsiveList from '../ResponsiveList.jsx';
 
 const EMPTY_FILTERS = { action: '', actorId: '', from: '', to: '' };
 const json = (v) => JSON.stringify(v, null, 2);
+
+// One tone per kind of change, so a glance down the log separates money and risk from routine edits (the label always says it too).
+const RISKY = new Set(['refund.deny', 'order.reject', 'order.cancel', 'session.close_unpaid', 'auth.pin_locked']);
+const TONE_BY_AREA = { refund: 'warning', payment: 'success', menu: 'brand', user: 'info', table: 'teal', order: 'violet', auth: 'warning', settings: 'neutral', restaurant: 'neutral' };
+const actionTone = (action) => (RISKY.has(action) ? 'danger' : TONE_BY_AREA[action.split('.')[0]] ?? 'neutral');
+
+function ActionBadge({ action }) {
+  const { t } = useTranslation();
+  return <Badge tone={actionTone(action)}>{t(`ops.audit.actions.${action}`, { defaultValue: action })}</Badge>;
+}
+
+/** Who did it: avatar + "Name (Role)", or "System". */
+function Actor({ row }) {
+  const { t } = useTranslation();
+  const name = row.actorName ?? t('ops.audit.system');
+  return (
+    <span className="flex items-center gap-2 py-1">
+      <Avatar name={name} size="sm" tone={row.actorName ? undefined : 'neutral'} />
+      <span>{row.actorName ? `${row.actorName} (${t(`roles.${row.actorRole}`)})` : name}</span>
+    </span>
+  );
+}
 
 /** One-line description of what changed: the amount for money rows, else the names of the fields touched. */
 function Summary({ row }) {
@@ -73,76 +96,88 @@ export default function AuditPage() {
 
   const columns = [
     { key: 'createdAt', header: t('ops.audit.col.time'), render: (r) => <span className="whitespace-nowrap tabular-nums">{formatDateTime(r.createdAt)}</span> },
-    {
-      key: 'actor',
-      header: t('ops.audit.col.actor'),
-      render: (r) => (r.actorName ? `${r.actorName} (${t(`roles.${r.actorRole}`)})` : t('ops.audit.system')),
-    },
-    { key: 'action', header: t('ops.audit.col.action'), render: (r) => t(`ops.audit.actions.${r.action}`, { defaultValue: r.action }) },
+    { key: 'actor', header: t('ops.audit.col.actor'), render: (r) => <Actor row={r} /> },
+    { key: 'action', header: t('ops.audit.col.action'), render: (r) => <ActionBadge action={r.action} /> },
     { key: 'entity', header: t('ops.audit.col.entity'), render: (r) => (r.entity ? t(`ops.audit.entities.${r.entity}`, { defaultValue: r.entity }) : '\u2014') },
     { key: 'summary', header: t('ops.audit.col.summary'), render: (r) => <Summary row={r} /> },
-    {
-      key: 'details',
-      header: t('ops.audit.col.details'),
-      render: (r) => (
-        <Button
-          variant="ghost"
-          aria-label={t('ops.audit.viewLabel', { action: t(`ops.audit.actions.${r.action}`, { defaultValue: r.action }), time: formatDateTime(r.createdAt) })}
-          onClick={() => setOpen(r)}
-        >
-          {t('ops.audit.view')}
-        </Button>
-      ),
-    },
   ];
+
+  const viewLabel = (r) => t('ops.audit.viewLabel', { action: t(`ops.audit.actions.${r.action}`, { defaultValue: r.action }), time: formatDateTime(r.createdAt) });
+  const rowActions = (r, btn) => (
+    <Button {...btn} variant="ghost" aria-label={viewLabel(r)} onClick={() => setOpen(r)}>
+      {t('ops.audit.view')}
+    </Button>
+  );
+
+  // A phone gets a timeline-style card: who and when on top, what they did, what changed.
+  const logCard = (r) => (
+    <div className="space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <Actor row={r} />
+        <span className="shrink-0 pt-1 text-caption tabular-nums text-text-2">{formatDateTime(r.createdAt)}</span>
+      </div>
+      <p className="flex flex-wrap items-center gap-2">
+        <ActionBadge action={r.action} />
+        {r.entity && <span className="text-sm text-text-2">{t(`ops.audit.entities.${r.entity}`, { defaultValue: r.entity })}</span>}
+      </p>
+      <p className="text-sm">
+        <Summary row={r} />
+      </p>
+    </div>
+  );
 
   return (
     <section>
-      <PageHeader title={t('ops.audit.title')} subtitle={t('ops.audit.subtitle')} />
+      <PageHeader icon={ScrollText} title={t('ops.audit.title')} subtitle={t('ops.audit.subtitle')} />
 
-      <form className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label={t('ops.audit.filters')}>
-        <Select label={t('ops.audit.filter.action')} value={filters.action} onChange={set('action')}>
-          <option value="">{t('ops.audit.filter.all')}</option>
-          {AUDIT_ACTIONS.map((a) => (
-            <option key={a} value={a}>
-              {t(`ops.audit.actions.${a}`)}
-            </option>
-          ))}
-        </Select>
-        <Select label={t('ops.audit.filter.actor')} value={filters.actorId} onChange={set('actorId')}>
-          <option value="">{t('ops.audit.filter.everyone')}</option>
-          {(directory.data ?? []).map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name} · {t(`roles.${u.role}`)}
-            </option>
-          ))}
-        </Select>
-        <Input type="date" label={t('ops.audit.filter.from')} value={filters.from} onChange={set('from')} />
-        <Input
-          type="date"
-          label={t('ops.audit.filter.to')}
-          value={filters.to}
-          onChange={set('to')}
-          error={problem && problem !== 'incomplete' ? t(`ops.reports.problem.${problem}`) : undefined}
-        />
-        {filtered && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Button variant="secondary" onClick={() => setFilters(EMPTY_FILTERS)}>
-              {t('ops.audit.filter.clear')}
-            </Button>
-          </div>
-        )}
-      </form>
+      <Card variant="flat" className="mb-4">
+        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label={t('ops.audit.filters')}>
+          <Select label={t('ops.audit.filter.action')} value={filters.action} onChange={set('action')}>
+            <option value="">{t('ops.audit.filter.all')}</option>
+            {AUDIT_ACTIONS.map((a) => (
+              <option key={a} value={a}>
+                {t(`ops.audit.actions.${a}`)}
+              </option>
+            ))}
+          </Select>
+          <Select label={t('ops.audit.filter.actor')} value={filters.actorId} onChange={set('actorId')}>
+            <option value="">{t('ops.audit.filter.everyone')}</option>
+            {(directory.data ?? []).map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name} · {t(`roles.${u.role}`)}
+              </option>
+            ))}
+          </Select>
+          <Input type="date" label={t('ops.audit.filter.from')} value={filters.from} onChange={set('from')} />
+          <Input
+            type="date"
+            label={t('ops.audit.filter.to')}
+            value={filters.to}
+            onChange={set('to')}
+            error={problem && problem !== 'incomplete' ? t(`ops.reports.problem.${problem}`) : undefined}
+          />
+          {filtered && (
+            <div className="sm:col-span-2 lg:col-span-4">
+              <Button variant="secondary" onClick={() => setFilters(EMPTY_FILTERS)}>
+                {t('ops.audit.filter.clear')}
+              </Button>
+            </div>
+          )}
+        </form>
+      </Card>
 
       {query.isError && <QueryError className="mb-4" error={query.error} onRetry={() => query.refetch()} />}
 
       {!query.isError || rows.length > 0 ? (
-        <DataTable
+        <ResponsiveList
           caption={t('ops.audit.title')}
           columns={columns}
+          actionsHeader={t('ops.audit.col.details')}
+          actions={rowActions}
+          card={logCard}
           rows={rows}
           loading={query.isPending && !problem}
-          empty={<EmptyState icon={ScrollText} title={filtered ? t('ops.audit.emptyFiltered') : t('ops.audit.empty')} />}
+          empty={<EmptyState illustration={<Illustration name="search" />} boxed title={filtered ? t('ops.audit.emptyFiltered') : t('ops.audit.empty')} />}
         />
       ) : null}
       <LoadMore query={query} />

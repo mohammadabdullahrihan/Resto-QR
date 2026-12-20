@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, SkeletonList } from '../../components/ui/index.js';
+import { Banner, Button } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
+import { CardSkeletonList } from './CardSkeleton.jsx';
 import { isOffline } from './isOffline.js';
 import OfflineNotice from './OfflineNotice.jsx';
 
@@ -10,7 +11,7 @@ import OfflineNotice from './OfflineNotice.jsx';
  * With no connection the "no internet" banner goes above the cached rows; with nothing cached it stands alone
  * (an empty state would claim "no orders" when we simply do not know).
  */
-export default function QueryBoundary({ query, isEmpty, empty, rows = 3, children }) {
+export default function QueryBoundary({ query, isEmpty, empty, rows = 3, actions = true, children }) {
   const { t } = useTranslation();
   const { data } = query;
   const offline = isOffline(query);
@@ -31,7 +32,7 @@ export default function QueryBoundary({ query, isEmpty, empty, rows = 3, childre
       </Banner>
     )
   );
-  if (data === undefined) return query.isError || offline ? banner : <SkeletonList rows={rows} rowClassName="h-24" />;
+  if (data === undefined) return query.isError || offline ? banner : <CardSkeletonList rows={rows} actions={actions} />;
   return (
     <>
       {banner}

@@ -17,7 +17,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, sort, o
   if (!rows.length) return empty ?? <EmptyState title={t('common.noResults')} />;
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="surface-card overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
@@ -29,7 +29,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, sort, o
                   key={c.key}
                   scope="col"
                   aria-sort={c.sortable ? (active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-                  className={cx('h-12 whitespace-nowrap bg-surface-2 px-4 font-medium text-text-2', c.align === 'right' && 'text-right', i === 0 && 'sticky left-0 z-header')}
+                  className={cx('h-12 whitespace-nowrap border-b border-border-soft bg-surface-2 px-4 font-medium text-text-2', c.align === 'right' && 'text-right', i === 0 && 'sticky left-0 z-header')}
                 >
                   {c.sortable ? (
                     <button
@@ -51,7 +51,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, sort, o
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="h-12 odd:bg-surface even:bg-surface-2">
+            <tr key={rowKey(row)} className="h-12 border-t border-border-soft transition-ui odd:bg-surface even:bg-surface-2 hover:bg-brand-soft">
               {columns.map((c, i) => (
                 <td key={c.key} className={cx('px-4 text-text', c.align === 'right' && 'text-right tabular-nums', i === 0 && 'sticky left-0 bg-inherit font-medium')}>
                   {c.render ? c.render(row) : row[c.key]}

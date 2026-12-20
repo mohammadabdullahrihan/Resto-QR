@@ -55,19 +55,19 @@ describe('Staff list on a phone', () => {
     expect(await screen.findByRole('dialog', { name: t('ops.staff.editTitle', { name: 'ওয়েটার রহিম' }) })).toBeInTheDocument();
   });
 
-  test('md and up keeps the real table', async () => {
+  test('md and up stays a list of cards (a table does not fit next to the admin sidebar)', async () => {
     viewport(true);
     mockApi({ 'GET /users': USERS });
     renderScreen(<StaffPage />, { user: { id: 'o1', role: 'owner' } });
-    expect(await screen.findByRole('table')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: t('ops.staff.title') })).not.toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: t('ops.staff.col.actions') })).toBeInTheDocument();
+    const list = await screen.findByRole('list', { name: t('ops.staff.title') });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
   });
 });
 
-describe('Tables list on a phone', () => {
-  test('below md every table is a card: name, section, seats, state on top, edit / new QR / deactivate below', async () => {
-    viewport(false);
+describe('Tables list: one tile per table at every width', () => {
+  test.each([false, true])('wide=%s: name, section, seats, state and the three actions on each tile; there is no table', async (wide) => {
+    viewport(wide);
     mockApi({ 'GET /tables': TABLES });
     renderScreen(<TablesPage />, { user: { role: 'owner' } });
     const list = await screen.findByRole('list', { name: t('catalog.tables.title') });
@@ -75,20 +75,31 @@ describe('Tables list on a phone', () => {
     const [first, second] = within(list).getAllByRole('listitem');
 
     expect(within(first).getByText('T1')).toBeInTheDocument();
-    expect(within(first).getByText(/নিচতলা/)).toBeInTheDocument();
+    expect(within(first).getByText('নিচতলা')).toBeInTheDocument();
     expect(within(first).getByText(new RegExp(`${t('catalog.tables.capacity')}: 4`))).toBeInTheDocument();
     expect(within(first).getByText(t('catalog.tables.active'))).toBeInTheDocument();
-    const buttons = within(first).getAllByRole('button');
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
+    expect(within(first).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
       t('catalog.tables.editFor', { label: 'T1' }),
       t('catalog.tables.rotateFor', { label: 'T1' }),
       t('catalog.tables.deactivateFor', { label: 'T1' }),
     ]);
-    for (const b of buttons) expect(b.className).toMatch(/(^| )h-12( |$)/);
+    expect(within(second).getByText(t('catalog.tables.inactive'))).toBeInTheDocument();
     expect(within(second).getByRole('button', { name: t('catalog.tables.activateFor', { label: 'T2' }) })).toBeInTheDocument();
   });
 
-  test('the card actions work: New QR asks for confirmation', async () => {
+  test('an active table shows a QR preview of its own link once the restaurant code is known; an inactive one shows none', async () => {
+    viewport(true);
+    mockApi({ 'GET /tables': TABLES, 'GET /restaurant': { restaurant: { id: 'r1', name: 'R', slug: 'demo' } } });
+    renderScreen(<TablesPage />, { user: { role: 'owner' } });
+    const list = await screen.findByRole('list', { name: t('catalog.tables.title') });
+    const [first, second] = within(list).getAllByRole('listitem');
+    const img = await within(first).findByAltText(t('catalog.print.qrAlt', { label: 'T1' }));
+    expect(img).toHaveAttribute('width');
+    expect(img).toHaveAttribute('height');
+    expect(within(second).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  test('the actions work: New QR asks for confirmation', async () => {
     viewport(false);
     mockApi({ 'GET /tables': TABLES });
     renderScreen(<TablesPage />, { user: { role: 'owner' } });
@@ -96,13 +107,7 @@ describe('Tables list on a phone', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent(t('catalog.tables.rotateBody'));
   });
 
-  test('md and up keeps the real table; an empty list shows the empty state at any width', async () => {
-    viewport(true);
-    mockApi({ 'GET /tables': TABLES });
-    const first = renderScreen(<TablesPage />, { user: { role: 'owner' } });
-    expect(await screen.findByRole('table')).toBeInTheDocument();
-    first.unmount();
-
+  test('an empty list shows the empty state', async () => {
     viewport(false);
     mockApi({ 'GET /tables': { items: [] } });
     renderScreen(<TablesPage />, { user: { role: 'owner' } });

@@ -16,7 +16,7 @@ const USERS = {
 const show = () => renderScreen(<StaffPage />, { user: { id: 'o1', role: 'owner' } });
 const dialog = () => screen.getByRole('dialog');
 const editButton = async (name) => {
-  const row = (await screen.findByText(name)).closest('tr');
+  const row = (await screen.findByText(name)).closest('li');
   return within(row).getByRole('button', { name: `${t('common.edit')}: ${name}` });
 };
 const optionValues = (select) => within(select).getAllByRole('option').map((o) => o.value);

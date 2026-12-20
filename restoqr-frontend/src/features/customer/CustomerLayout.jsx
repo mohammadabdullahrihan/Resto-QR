@@ -1,12 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
-import { Skeleton, SkeletonList } from '../../components/ui/index.js';
+import { Skeleton } from '../../components/ui/index.js';
 import { errorCode } from '../../lib/errors.js';
 import { useCartStore } from '../../stores/cartStore.js';
 import { useEntry } from './api.js';
 import { CustomerContext } from './context.js';
+import { TableIcon } from './icons.jsx';
 import { clearSessionToken } from './session.js';
 import { indexMenu } from './util.js';
 
@@ -17,40 +18,35 @@ const LoadFailed = lazy(() => import('./ErrorCards.jsx').then((m) => ({ default:
 
 function Header({ restaurant, table }) {
   const { t } = useTranslation();
-  const ref = useRef(null);
-
-  // The header wraps (long restaurant name, 200% zoom, large text), so its height is not a constant. The sticky chip row
-  // and the scroll offsets read it from --customer-header-h on the page wrapper (index.css: top-customer-header).
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const host = el?.parentElement;
-    if (!el || !host) return undefined;
-    const publish = () => host.style.setProperty('--customer-header-h', `${el.offsetHeight}px`);
-    publish();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(publish);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      host.style.removeProperty('--customer-header-h');
-    };
-  }, []);
-
+  const logo = restaurant.logo;
   return (
-    <header ref={ref} className="sticky top-0 z-header flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-4 py-1">
-      {restaurant.logo && (
-        <img
-          src={restaurant.logo.url}
-          alt=""
-          width={restaurant.logo.width ?? 32}
-          height={restaurant.logo.height ?? 32}
-          decoding="async"
-          className="size-8 shrink-0 rounded-md object-contain"
-        />
-      )}
-      <p className="min-w-0 grow break-words text-lg font-medium">{restaurant.name}</p>
-      <span className="shrink-0 rounded-full bg-surface-2 px-3 py-1 text-sm font-medium text-text">{t('customer.table', { label: table.label })}</span>
-      <LanguageToggle />
+    <header className="relative overflow-hidden rounded-b-3xl border-b border-brand-edge bg-gradient-soft px-4 pb-5 pt-3 shadow-sm">
+      <span aria-hidden="true" className="absolute -right-10 -top-12 size-44 rounded-full bg-brand-soft-2/60" />
+      <span aria-hidden="true" className="absolute -bottom-10 left-1/3 size-24 rounded-full bg-brand-soft-2/50" />
+      <div className="relative flex flex-wrap items-start gap-x-3 gap-y-1">
+        {logo ? (
+          <img
+            src={logo.url}
+            alt=""
+            width={logo.width ?? 64}
+            height={logo.height ?? 64}
+            decoding="async"
+            className="size-16 shrink-0 rounded-2xl border border-brand-edge bg-surface object-contain p-1 shadow-md"
+          />
+        ) : (
+          <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-brand type-title text-primary-text shadow-glow">
+            {[...restaurant.name.trim()][0]}
+          </span>
+        )}
+        <div className="min-w-0 flex-1 basis-32 pt-1">
+          <p className="break-words type-heading">{restaurant.name}</p>
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-brand-edge bg-surface px-3 text-sm font-medium text-text shadow-sm">
+            <TableIcon className="size-4 text-primary" />
+            {t('customer.table', { label: table.label })}
+          </span>
+        </div>
+        <LanguageToggle />
+      </div>
     </header>
   );
 }
@@ -58,12 +54,25 @@ function Header({ restaurant, table }) {
 function PageSkeleton() {
   const { t } = useTranslation();
   return (
-    <main className="p-4">
+    <main className="mx-auto w-full w-customer">
       <div role="status" aria-label={t('common.loading')}>
-        <Skeleton className="h-12 w-full rounded-none" />
-        <div className="space-y-3 p-4">
-          <Skeleton className="h-11 w-full" />
-          <SkeletonList rows={5} rowClassName="h-24" />
+        <Skeleton className="h-28 w-full rounded-t-none rounded-b-3xl" />
+        <div className="flex gap-2 overflow-hidden p-4">
+          <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
+          <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
+          <Skeleton className="h-11 w-28 shrink-0 rounded-full" />
+        </div>
+        <div className="space-y-3 px-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="surface-card flex gap-3 p-3">
+              <div className="min-w-0 flex-1 space-y-2 py-1">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-5 w-16 max-w-full" />
+              </div>
+              <Skeleton className="size-28 shrink-0" />
+            </div>
+          ))}
         </div>
       </div>
     </main>
@@ -120,7 +129,7 @@ export default function CustomerLayout() {
   else {
     return (
       <CustomerContext.Provider value={ctx}>
-        <div className="mx-auto flex min-h-screen-dvh w-full w-customer flex-col bg-bg text-text">
+        <div className="mx-auto flex min-h-screen-dvh w-full w-customer flex-col text-text">
           <Header restaurant={ctx.restaurant} table={ctx.table} />
           <main className="flex flex-1 flex-col">
             <Outlet />

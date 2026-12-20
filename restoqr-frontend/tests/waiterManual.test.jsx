@@ -32,7 +32,7 @@ describe('W3 manual order', () => {
     const api = mockApi({ ...menuRoutes, 'POST /orders': [201, { order: { id: 'o1' } }] });
     open();
     await fillOrder();
-    expect(await screen.findByText('৳575')).toBeInTheDocument(); // 2 × 250 + 5 % + 10 % (estimate)
+    expect(await screen.findAllByText('৳575')).toHaveLength(2); // 2 × 250 + 5 % + 10 % (estimate): in the cart's total and in the send bar
     fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
     expect(await screen.findByText('inbox page')).toBeInTheDocument();
     const [post] = api.calls('POST /orders');

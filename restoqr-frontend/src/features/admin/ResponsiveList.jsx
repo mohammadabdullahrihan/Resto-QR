@@ -25,11 +25,13 @@ const STACKED_BUTTON = { size: 'lg', className: 'min-w-0 grow' };
  * - `actions(row, buttonProps)`: the row's buttons; spread `buttonProps` on each `Button` so they are
  *   full-size touch targets on a phone (it is `{}` in the table).
  * - `actionsHeader`: the table's last column header. Loading, empty and `rowKey` behave as in DataTable.
+ * - `cardsOnly`: lists whose rows carry too much for a table next to the admin sidebar (Staff) stay cards on every width,
+ *   two to a row from `md` up.
  */
-export default function ResponsiveList({ columns, rows, rowKey = (r) => r.id, loading = false, empty, caption, card, actions, actionsHeader }) {
+export default function ResponsiveList({ columns, rows, rowKey = (r) => r.id, loading = false, empty, caption, card, actions, actionsHeader, cardsOnly = false }) {
   const wide = useIsWide();
 
-  if (wide || loading || !rows.length) {
+  if ((wide && !cardsOnly) || loading || !rows.length) {
     const all = [
       ...columns,
       { key: 'actions', header: actionsHeader, render: (row) => <div className="flex gap-2 whitespace-nowrap py-1">{actions(row, {})}</div> },
@@ -38,10 +40,10 @@ export default function ResponsiveList({ columns, rows, rowKey = (r) => r.id, lo
   }
 
   return (
-    <ul aria-label={caption} className="space-y-3">
+    <ul aria-label={caption} className={cardsOnly ? 'grid gap-3 md:grid-cols-2' : 'space-y-3'}>
       {rows.map((row) => (
         <li key={rowKey(row)}>
-          <Card className="min-w-0 space-y-3 break-words">
+          <Card className="h-full min-w-0 space-y-3 break-words">
             {card(row)}
             <div className="flex flex-wrap gap-2">{actions(row, STACKED_BUTTON)}</div>
           </Card>

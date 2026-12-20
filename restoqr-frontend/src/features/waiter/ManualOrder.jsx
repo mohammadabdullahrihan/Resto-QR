@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, SendHorizontal, UtensilsCrossed } from 'lucide-react';
+import { Armchair, Check, SendHorizontal, ShoppingBag, SquarePlus, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Card, cx, EmptyState, Input, Money, SkeletonList, Stepper, Textarea, toast } from '../../components/ui/index.js';
+import PageHeader from '../../components/PageHeader.jsx';
+import { Banner, Button, Card, cx, EmptyState, IconTile, Illustration, Input, LoadingStatus, Money, PriceTag, Skeleton, Stepper, Textarea, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { db } from '../../lib/offlineDb.js';
 import { computeTotals } from '../../lib/pricing.js';
@@ -99,26 +100,28 @@ export default function ManualOrder() {
       </Banner>
     );
   }
-  if (loading) return <SkeletonList rows={4} rowClassName="h-16" />;
-  if (!tableList.length) return <EmptyState icon={UtensilsCrossed} title={t('waiter.manual.noTables')} />;
+  if (loading) return <ManualSkeleton />;
+  if (!tableList.length) return <EmptyState icon={UtensilsCrossed} illustration={<Illustration name="table" />} title={t('waiter.manual.noTables')} />;
 
   const stale = tables.data?.fromCache || menu.data?.fromCache;
+  const itemTotal = lines.reduce((n, l) => n + l.qty, 0);
+  const needs = !tableId || lines.length === 0;
 
   return (
-    <section>
-      <h1 className="mb-4 text-2xl font-bold">{t('waiter.manual.title')}</h1>
+    <section className="pb-32">
+      <PageHeader icon={SquarePlus} title={t('waiter.manual.title')} />
       {stale && (
         <Banner tone="info" className="mb-3">
           {t('waiter.manual.cached')}
         </Banner>
       )}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6">
-          <div>
-            <h2 className="mb-2 text-xl font-bold">{t('waiter.manual.pickTable')}</h2>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <Card as="section" padding="lg">
+            <Heading icon={Armchair}>{t('waiter.manual.pickTable')}</Heading>
             {sections.map(([section, list]) => (
-              <div key={section} role="group" aria-label={section || t('waiter.tables.noSection')} className="mb-3">
-                <p className="mb-1 text-sm text-text-2">{section || t('waiter.tables.noSection')}</p>
+              <div key={section} role="group" aria-label={section || t('waiter.tables.noSection')} className="mb-4 last:mb-0">
+                <p className="mb-2 type-meta">{section || t('waiter.tables.noSection')}</p>
                 <div className="flex flex-wrap gap-2">
                   {list.map((tb) => {
                     const on = tb.id === tableId;
@@ -129,11 +132,11 @@ export default function ManualOrder() {
                         aria-pressed={on}
                         onClick={() => setTableId(tb.id)}
                         className={cx(
-                          'inline-flex min-h-12 min-w-16 items-center justify-center gap-1 rounded-md border px-3 text-base font-medium',
-                          on ? 'border-2 border-primary bg-surface-2 font-bold text-text' : 'border-border-strong bg-surface text-text-2 hover:bg-surface-2',
+                          'inline-flex min-h-14 min-w-16 items-center justify-center gap-1 rounded-xl border-2 px-4 text-lg transition-ui active:translate-y-px',
+                          on ? 'border-primary bg-brand-soft font-bold text-brand-soft-fg shadow-sm' : 'border-border bg-surface font-medium text-text shadow-sm hover:border-border-strong hover:bg-surface-2',
                         )}
                       >
-                        {on && <Check aria-hidden="true" className="size-4" />}
+                        {on && <Check aria-hidden="true" className="size-5" />}
                         {tb.label}
                       </button>
                     );
@@ -141,38 +144,39 @@ export default function ManualOrder() {
                 </div>
               </div>
             ))}
-          </div>
-          <div>
-            <h2 className="mb-2 text-xl font-bold">{t('waiter.manual.pickItems')}</h2>
+          </Card>
+          <Card as="section" padding="lg">
+            <Heading icon={UtensilsCrossed}>{t('waiter.manual.pickItems')}</Heading>
             {menu.data && <MenuPicker menu={menu.data} onPick={(item, variant) => setLines((ls) => addToLines(ls, item, variant))} />}
-          </div>
+          </Card>
         </div>
 
-        <div>
-          <h2 ref={cartHeadingRef} tabIndex={-1} className="mb-2 text-xl font-bold">
-            {t('waiter.manual.cart')}
-          </h2>
-          <RemovedBar pending={pending} onUndo={undo} className="mb-3" />
-          {lines.length === 0 ? (
-            <p className="rounded-lg border border-border bg-surface p-4 text-text-2">{t('waiter.manual.cartEmpty')}</p>
-          ) : (
-            <ul ref={listRef} className="space-y-3" aria-label={t('waiter.manual.cart')}>
-              {lines.map((line, index) => (
-                <li key={line.key} data-line-key={line.key}>
-                  <Card>
-                    <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 space-y-3">
+          <Card as="section" padding="lg" variant="raised">
+            <Heading icon={ShoppingBag} headingRef={cartHeadingRef}>
+              {t('waiter.manual.cart')}
+            </Heading>
+            <RemovedBar pending={pending} onUndo={undo} className="mb-3" />
+            {lines.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border bg-surface-2 p-4 text-center text-text-2">{t('waiter.manual.cartEmpty')}</p>
+            ) : (
+              <ul ref={listRef} className="space-y-3" aria-label={t('waiter.manual.cart')}>
+                {lines.map((line, index) => (
+                  <li key={line.key} data-line-key={line.key} className="surface-flat p-3">
+                    <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-base font-medium">{nameOfLine(line)}</p>
-                        {line.variantName && <p className="text-text-2">{line.variantName}</p>}
+                        <p className="type-subheading text-text">{nameOfLine(line)}</p>
+                        {line.variantName && <p className="type-meta">{line.variantName}</p>}
                       </div>
-                      <Stepper
-                        value={line.qty}
-                        onChange={(qty) => setLines((ls) => ls.map((l) => (l.key === line.key ? { ...l, qty } : l)))}
-                        onRemove={() => remove(line, index)}
-                        label={t('waiter.review.qtyOf', { name: nameOfLine(line) })}
-                      />
-                      <Money paisa={line.unitPrice * line.qty} className="min-w-16 text-right text-lg font-medium" />
+                      <PriceTag paisa={line.unitPrice * line.qty} className="pt-1" />
                     </div>
+                    <Stepper
+                      className="mt-2"
+                      value={line.qty}
+                      onChange={(qty) => setLines((ls) => ls.map((l) => (l.key === line.key ? { ...l, qty } : l)))}
+                      onRemove={() => remove(line, index)}
+                      label={t('waiter.review.qtyOf', { name: nameOfLine(line) })}
+                    />
                     <div className="mt-2">
                       <Input
                         label={t('waiter.review.note')}
@@ -181,42 +185,77 @@ export default function ManualOrder() {
                         onChange={(e) => setLines((ls) => ls.map((l) => (l.key === line.key ? { ...l, note: e.target.value } : l)))}
                       />
                     </div>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          )}
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          <div className="mt-3">
-            <Textarea label={t('waiter.manual.tableNote')} hint={t('common.optional')} maxLength={200} value={tableNote} onChange={(e) => setTableNote(e.target.value)} />
+            <div className="mt-4">
+              <Textarea label={t('waiter.manual.tableNote')} hint={t('common.optional')} maxLength={200} value={tableNote} onChange={(e) => setTableNote(e.target.value)} />
+            </div>
+
+            {totals && (
+              <div className="mt-4 border-t border-dashed border-border pt-3">
+                <dl className="space-y-1">
+                  <Line label={t('common.subtotal')} paisa={totals.subtotal} />
+                  {pct && <Line label={t('common.vat')} paisa={totals.vat} />}
+                  {pct && <Line label={t('common.serviceCharge')} paisa={totals.serviceCharge} />}
+                  {pct && <Line label={t('common.total')} paisa={totals.total} strong />}
+                </dl>
+                <p className="mt-2 text-sm text-text-2">{t('waiter.review.estimate')}</p>
+              </div>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border-soft bg-surface p-3 pb-safe shadow-lg">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="min-w-0 flex-1">
+            {needs ? (
+              <p className="text-sm text-text-2">{t('waiter.manual.needs')}</p>
+            ) : (
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <span className="text-text-2">{t('waiter.order.items', { count: itemTotal })}</span>
+                {totals && <PriceTag paisa={pct ? totals.total : totals.subtotal} size="lg" />}
+              </p>
+            )}
           </div>
-
-          {totals && (
-            <Card className="mt-3">
-              <dl className="space-y-1">
-                <Line label={t('common.subtotal')} paisa={totals.subtotal} />
-                {pct && <Line label={t('common.vat')} paisa={totals.vat} />}
-                {pct && <Line label={t('common.serviceCharge')} paisa={totals.serviceCharge} />}
-                {pct && <Line label={t('common.total')} paisa={totals.total} strong />}
-              </dl>
-              <p className="mt-2 text-sm text-text-2">{t('waiter.review.estimate')}</p>
-            </Card>
-          )}
-
-          <Button size="lg" className="mt-4 w-full" disabled={!tableId || lines.length === 0} loading={sending} onClick={submit}>
+          <Button size="lg" disabled={needs} loading={sending} onClick={submit}>
             <SendHorizontal aria-hidden="true" className="size-5" />
             {t('waiter.manual.send')}
           </Button>
-          {(!tableId || lines.length === 0) && <p className="mt-2 text-sm text-text-2">{t('waiter.manual.needs')}</p>}
         </div>
       </div>
     </section>
   );
 }
 
+/** A section heading with its icon tile; `headingRef` lets the cart heading take focus when its last line is removed. */
+function Heading({ icon, headingRef, children }) {
+  return (
+    <div className="mb-3 flex items-center gap-3">
+      <IconTile icon={icon} size="sm" />
+      <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="type-heading">
+        {children}
+      </h2>
+    </div>
+  );
+}
+
+function ManualSkeleton() {
+  return (
+    <LoadingStatus className="space-y-4">
+      <Skeleton className="h-10 w-48" />
+      <Skeleton className="h-36 w-full rounded-2xl" />
+      <Skeleton className="h-64 w-full rounded-2xl" />
+    </LoadingStatus>
+  );
+}
+
 function Line({ label, paisa, strong = false }) {
   return (
-    <div className={cx('flex items-center justify-between gap-2', strong ? 'text-lg font-bold' : 'text-text-2')}>
+    <div className={cx('flex items-center justify-between gap-2', strong ? 'text-lg font-bold text-text' : 'text-text-2')}>
       <dt>{label}</dt>
       <dd>
         <Money paisa={paisa} />

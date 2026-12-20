@@ -1,7 +1,19 @@
 {
   "waiter": {
-    "nav": { "label": "Waiter menu", "inbox": "Inbox", "tables": "Tables", "newOrder": "New order" },
-    "sound": { "enable": "Turn sound on", "disable": "Turn sound off", "failed": "Sound could not be turned on on this device", "on": "Sound is on", "off": "Sound is off", "blocked": "The browser is blocking sound: tap the screen once" },
+    "nav": {
+      "label": "Waiter menu",
+      "inbox": "Inbox",
+      "tables": "Tables",
+      "newOrder": "New order"
+    },
+    "sound": {
+      "enable": "Turn sound on",
+      "disable": "Turn sound off",
+      "failed": "Sound could not be turned on on this device",
+      "on": "Sound is on",
+      "off": "Sound is off",
+      "blocked": "The browser is blocking sound: tap the screen once"
+    },
     "alerts": {
       "newOrder": "New order — table {{table}}",
       "waiterCall": "Table {{table}} is calling the waiter",
@@ -9,10 +21,17 @@
       "newCount_one": "{{count}} new order",
       "newCount_other": "{{count}} new orders"
     },
-    "age": { "warn": "Waiting", "late": "Very late" },
+    "age": {
+      "warn": "Waiting",
+      "late": "Very late"
+    },
     "inbox": {
       "title": "Order inbox",
-      "tabs": { "new": "New", "ongoing": "In progress", "calls": "Calls" },
+      "tabs": {
+        "new": "New",
+        "ongoing": "In progress",
+        "calls": "Calls"
+      },
       "emptyNew": "No new orders",
       "emptyOngoing": "No orders in progress",
       "newOrder": "New order",
@@ -24,7 +43,11 @@
       "new": "New",
       "items_one": "{{count}} item",
       "items_other": "{{count}} items",
-      "source": { "qr": "QR", "waiter": "Waiter", "marketplace": "Marketplace" }
+      "source": {
+        "qr": "QR",
+        "waiter": "Waiter",
+        "marketplace": "Marketplace"
+      }
     },
     "actions": {
       "serve": "Mark served",
@@ -35,7 +58,10 @@
       "title": "Calls",
       "empty": "No calls",
       "handled": "I handled it",
-      "type": { "waiter": "Calling the waiter", "bill": "Wants the bill" }
+      "type": {
+        "waiter": "Calling the waiter",
+        "bill": "Wants the bill"
+      }
     },
     "review": {
       "lines": "Order items",
@@ -73,7 +99,12 @@
         "other": "Other reason"
       }
     },
-    "menu": { "all": "All", "categories": "Categories", "searchPlaceholder": "Item name", "soldOut": "Sold out" },
+    "menu": {
+      "all": "All",
+      "categories": "Categories",
+      "searchPlaceholder": "Item name",
+      "soldOut": "Sold out"
+    },
     "manual": {
       "title": "New order",
       "pickTable": "Pick a table",
@@ -107,7 +138,13 @@
       "noOrders": "No orders at this table right now",
       "orders_one": "1 order",
       "orders_other": "{{count}} orders",
-      "state": { "free": "Free", "occupied": "Has orders", "call": "Calling waiter", "bill": "Bill requested", "unknown": "Status unknown" }
+      "state": {
+        "free": "Free",
+        "occupied": "Has orders",
+        "call": "Calling waiter",
+        "bill": "Bill requested",
+        "unknown": "Status unknown"
+      }
     }
   }
 }

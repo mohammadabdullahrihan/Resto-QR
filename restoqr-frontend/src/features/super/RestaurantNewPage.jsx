@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Copy } from 'lucide-react';
+import { Building2, Copy } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, Input, Select, toast } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, Input, SectionHeader, Select, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { PLANS } from '../../lib/enums.js';
@@ -69,8 +69,8 @@ export default function RestaurantNewPage() {
   if (created) {
     return (
       <section className="mx-auto w-form">
-        <Card className="space-y-4">
-          <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold">
+        <Card variant="raised" padding="lg" className="space-y-4">
+          <h1 ref={heading} tabIndex={-1} className="type-title">
             {t('super.created.title')}
           </h1>
           <p className="text-text-2">{t('super.created.body', { name: created.name })}</p>
@@ -120,61 +120,65 @@ export default function RestaurantNewPage() {
 
   return (
     <section className="mx-auto w-form">
-      <PageHeader title={t('super.create.title')} />
+      <PageHeader icon={Building2} title={t('super.create.title')} />
       {!online && (
         <Banner tone="warning" className="mb-4">
           {t('super.create.needsInternet')}
         </Banner>
       )}
       <form onSubmit={submit} noValidate className="space-y-6">
-        <Card className="space-y-4">
-          <h2 className="text-xl font-bold">{t('super.create.restaurantSection')}</h2>
-          <Input label={t('super.create.name')} required value={form.name} onChange={set('name')} error={message('name')} autoComplete="off" />
-          <Input
-            label={t('super.create.slug')}
-            hint={t('super.create.slugHint')}
-            required
-            dir="ltr"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            value={form.slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              set('slug')(e);
-            }}
-            error={message('slug')}
-          />
-          <Select label={t('super.create.plan')} value={form.plan} onChange={set('plan')}>
-            {PLANS.map((p) => (
-              <option key={p} value={p}>
-                {t(`super.plan.${p}`)}
-              </option>
-            ))}
-          </Select>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input label={t('super.create.vat')} inputMode="decimal" value={form.vatPercent} onChange={set('vatPercent')} error={message('vatPercent')} />
-            <Input label={t('super.create.service')} inputMode="decimal" value={form.serviceChargePercent} onChange={set('serviceChargePercent')} error={message('serviceChargePercent')} />
-          </div>
-          <Input label={t('super.create.phone')} type="tel" autoComplete="off" value={form.phone} onChange={set('phone')} error={message('phone')} />
-          <Input label={t('super.create.address')} autoComplete="off" value={form.address} onChange={set('address')} error={message('address')} />
-        </Card>
+        <div>
+          <SectionHeader title={t('super.create.restaurantSection')} />
+          <Card variant="raised" padding="lg" className="space-y-4">
+            <Input label={t('super.create.name')} required value={form.name} onChange={set('name')} error={message('name')} autoComplete="off" />
+            <Input
+              label={t('super.create.slug')}
+              hint={t('super.create.slugHint')}
+              required
+              dir="ltr"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={form.slug}
+              onChange={(e) => {
+                setSlugTouched(true);
+                set('slug')(e);
+              }}
+              error={message('slug')}
+            />
+            <Select label={t('super.create.plan')} value={form.plan} onChange={set('plan')}>
+              {PLANS.map((p) => (
+                <option key={p} value={p}>
+                  {t(`super.plan.${p}`)}
+                </option>
+              ))}
+            </Select>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label={t('super.create.vat')} inputMode="decimal" value={form.vatPercent} onChange={set('vatPercent')} error={message('vatPercent')} />
+              <Input label={t('super.create.service')} inputMode="decimal" value={form.serviceChargePercent} onChange={set('serviceChargePercent')} error={message('serviceChargePercent')} />
+            </div>
+            <Input label={t('super.create.phone')} type="tel" autoComplete="off" value={form.phone} onChange={set('phone')} error={message('phone')} />
+            <Input label={t('super.create.address')} autoComplete="off" value={form.address} onChange={set('address')} error={message('address')} />
+          </Card>
+        </div>
 
-        <Card className="space-y-4">
-          <h2 className="text-xl font-bold">{t('super.create.ownerSection')}</h2>
-          <Input label={t('super.create.ownerName')} required autoComplete="off" value={form.ownerName} onChange={set('ownerName')} error={message('owner.name')} />
-          <Input
-            label={t('super.create.ownerEmail')}
-            hint={t('super.create.ownerHint')}
-            type="email"
-            required
-            dir="ltr"
-            autoComplete="off"
-            value={form.ownerEmail}
-            onChange={set('ownerEmail')}
-            error={message('owner.email')}
-          />
-        </Card>
+        <div>
+          <SectionHeader title={t('super.create.ownerSection')} />
+          <Card variant="raised" padding="lg" className="space-y-4">
+            <Input label={t('super.create.ownerName')} required autoComplete="off" value={form.ownerName} onChange={set('ownerName')} error={message('owner.name')} />
+            <Input
+              label={t('super.create.ownerEmail')}
+              hint={t('super.create.ownerHint')}
+              type="email"
+              required
+              dir="ltr"
+              autoComplete="off"
+              value={form.ownerEmail}
+              onChange={set('ownerEmail')}
+              error={message('owner.email')}
+            />
+          </Card>
+        </div>
 
         {formError && <Banner tone="danger">{formError}</Banner>}
 

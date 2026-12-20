@@ -90,11 +90,11 @@ describe('Audit log (A7)', () => {
   test('lists entries newest first with actor, action, entity and summary; Load more fetches the next page by cursor', async () => {
     const fetch = mockApi(routes());
     renderScreen(<AuditPage />, { user: { role: 'manager' } });
-    expect(await screen.findByText(t('ops.audit.actions.refund.approve'), { selector: 'td' })).toBeInTheDocument();
+    expect(await screen.findByText(t('ops.audit.actions.refund.approve'), { selector: 'td span' })).toBeInTheDocument();
     expect(screen.getAllByText(/মালিক/).length).toBeGreaterThan(0);
     expect(screen.getByText('৳250')).toBeInTheDocument(); // money rows show the amount
     fireEvent.click(screen.getByRole('button', { name: t('common.moreItems') }));
-    expect(await screen.findByText(t('ops.audit.actions.user.create'), { selector: 'td' })).toBeInTheDocument();
+    expect(await screen.findByText(t('ops.audit.actions.user.create'), { selector: 'td span' })).toBeInTheDocument();
     expect(fetch.calls('GET /audit').at(-1).query.cursor).toBe('a2');
     expect(screen.queryByRole('button', { name: t('common.moreItems') })).not.toBeInTheDocument();
   });

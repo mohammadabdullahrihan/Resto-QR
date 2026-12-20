@@ -15,7 +15,8 @@
       "moveDown": "{{name}} নিচে নিন",
       "moved": "{{name}} এখন {{count}}টির মধ্যে {{position}} নম্বরে",
       "editCategory": "{{name}} এডিট করুন",
-      "categoryActiveName": "{{name}} মেনুতে দেখানো হবে"
+      "categoryActiveName": "{{name}} মেনুতে দেখানো হবে",
+      "subtitle": "ক্যাটাগরি {{categories}} · আইটেম {{items}}"
     },
     "items": {
       "hidden": "লুকানো",

@@ -5,28 +5,46 @@
 
 /*
  * Design tokens: docs/03_UI_Spec.md is the source of truth. Components use ONLY the semantic
- * tokens below (bg-bg, bg-surface, text-text, bg-primary text-primary-text, …). The raw palette
- * lives here and nowhere else; tests/tokenLint.test.js fails on raw hex, raw palette classes,
+ * tokens below (bg-bg, bg-surface, text-text, bg-primary text-primary-text, bg-brand-soft, shadow-raised, …).
+ * The raw palette lives here and nowhere else; tests/tokenLint.test.js fails on raw hex, raw palette classes,
  * arbitrary values and `dark:` colour variants in src/. `npm run check:contrast` re-computes the
- * WCAG ratios of every text/background pair from THIS file.
+ * WCAG ratios of every text/background pair from THIS file (every colour token that holds text needs a
+ * light, a dark and (kitchen) value, and a pair in scripts/check-contrast.mjs).
  */
 
 /* ---- 1. Semantic tokens, light (default) ------------------------------------------------- */
 :root {
   color-scheme: light dark;
 
+  /* Page: a warm paper with a soft glow at the top (the glow fades into --bg over 32rem, see body). */
   --bg: #fffaf5;
+  --bg-glow: #ffeedd;
   --surface: #ffffff;
   --surface-2: #f5f5f4;
   --border: #d6d3d1;
+  --border-soft: #ece5de;
   --border-strong: #78716c;
+  --skeleton: #efe8e1;
+  --skeleton-hi: #fbf8f5;
   --text: #1c1917;
   --text-2: #57534e;
-  --text-3: #78716c;
+  --text-3: #6f6862;
+
+  /* Brand: filled primary, a gradient pair for hero fills and primary buttons (white text >= 4.5 on every stop),
+     and a soft tint family for highlights, icon tiles and chips. */
   --primary: #c2410c;
   --primary-hover: #9a3412;
   --primary-text: #ffffff;
+  --brand-from: #c2410c;
+  --brand-to: #a8230c;
+  --brand-from-hover: #9a3412;
+  --brand-to-hover: #7f1d0a;
+  --brand-soft: #fff1e0;
+  --brand-soft-2: #ffe2c4;
+  --brand-soft-fg: #9a3412;
+  --brand-edge: #fdba74;
   --focus: #c2410c;
+
   --success: #15803d;
   --success-bg: #dcfce7;
   --warning: #b45309;
@@ -37,8 +55,13 @@
   --info: #1d4ed8;
   --info-bg: #dbeafe;
   --overlay: rgb(28 25 23 / 0.5);
-  --elevation-sm: 0 1px 2px rgb(28 25 23 / 0.06);
-  --elevation-md: 0 4px 12px rgb(28 25 23 / 0.08);
+
+  /* Elevation (warm, layered). Dark mode redefines them with black shadows. */
+  --elevation-sm: 0 1px 2px rgb(60 28 8 / 0.06), 0 1px 3px rgb(60 28 8 / 0.04);
+  --elevation-md: 0 2px 4px rgb(60 28 8 / 0.04), 0 8px 20px -4px rgb(60 28 8 / 0.1);
+  --elevation-lg: 0 4px 8px rgb(60 28 8 / 0.04), 0 24px 48px -12px rgb(60 28 8 / 0.22);
+  --elevation-raised: 0 4px 6px -2px rgb(60 28 8 / 0.06), 0 14px 28px -8px rgb(60 28 8 / 0.16);
+  --elevation-glow: 0 6px 16px -4px rgb(194 65 12 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.18);
 
   /* Order-status chips: label AND colour, never colour alone (03 §2.3). */
   --status-placed-fg: #92400e;
@@ -60,7 +83,10 @@
 
   /* Kitchen board: always dark, whatever the user's theme. */
   --kds-board: #0c0a09;
+  --kds-glow: #1f1410;
   --kds-ticket: #292524;
+  --kds-ticket-2: #332f2d;
+  --kds-edge: #44403c;
   --kds-note-bg: #451a03;
   --kds-note-fg: #fcd34d;
   --timer-ok: #4ade80;
@@ -74,16 +100,28 @@
   color-scheme: dark;
 
   --bg: #1c1917;
+  --bg-glow: #2a1b12;
   --surface: #292524;
   --surface-2: #332f2d;
   --border: #44403c;
+  --border-soft: #3a3532;
   --border-strong: #a8a29e;
+  --skeleton: #3a3532;
+  --skeleton-hi: #4a4440;
   --text: #fafaf9;
   --text-2: #d6d3d1;
   --text-3: #a8a29e;
   --primary: #fb923c;
   --primary-hover: #fdba74;
   --primary-text: #1c1917;
+  --brand-from: #fdba74;
+  --brand-to: #fb923c;
+  --brand-from-hover: #fed7aa;
+  --brand-to-hover: #fdba74;
+  --brand-soft: #3a2113;
+  --brand-soft-2: #4e2a14;
+  --brand-soft-fg: #fdba74;
+  --brand-edge: #9a3412;
   --focus: #fb923c;
   --success: #4ade80;
   --success-bg: #052e16;
@@ -95,8 +133,11 @@
   --info: #60a5fa;
   --info-bg: #172554;
   --overlay: rgb(0 0 0 / 0.6);
-  --elevation-sm: none;
-  --elevation-md: none;
+  --elevation-sm: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --elevation-md: 0 6px 16px -4px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --elevation-lg: 0 24px 48px -12px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --elevation-raised: 0 10px 24px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --elevation-glow: 0 6px 16px -6px rgb(251 146 60 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.25);
 
   --status-placed-fg: #fcd34d;
   --status-placed-bg: #451a03;
@@ -121,16 +162,23 @@
   --font-sans: 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
+  --color-bg-glow: var(--bg-glow);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
   --color-border-strong: var(--border-strong);
+  --color-skeleton: var(--skeleton);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-text: var(--primary-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-2: var(--brand-soft-2);
+  --color-brand-soft-fg: var(--brand-soft-fg);
+  --color-brand-edge: var(--brand-edge);
   --color-focus: var(--focus);
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
@@ -161,7 +209,10 @@
   --color-status-cancelled-bg: var(--status-cancelled-bg);
 
   --color-kds-board: var(--kds-board);
+  --color-kds-glow: var(--kds-glow);
   --color-kds-ticket: var(--kds-ticket);
+  --color-kds-ticket-2: var(--kds-ticket-2);
+  --color-kds-edge: var(--kds-edge);
   --color-kds-note-bg: var(--kds-note-bg);
   --color-kds-note-fg: var(--kds-note-fg);
   --color-timer-ok: var(--timer-ok);
@@ -191,13 +242,21 @@
   --text-kds-lg: 2.5rem;
   --text-kds-lg--line-height: 3.25rem;
 
-  /* Shape (03 §5). */
+  /* Shape (03 §5): rounded-sm 6 · md 8 · lg 12 · xl 16 · 2xl 20 · 3xl 28 · full. */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --shadow-sm: 0 1px 2px rgb(28 25 23 / 0.06);
-  --shadow-md: 0 4px 12px rgb(28 25 23 / 0.08);
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
+
+  /* Elevation: shadow-sm | md | lg | raised (hover on interactive cards) | glow (warm halo under primary fills).
+     They read the --elevation-* tokens, so dark mode switches them without a dark: variant. */
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --shadow-raised: var(--elevation-raised);
+  --shadow-glow: var(--elevation-glow);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -225,12 +284,21 @@
 @utility z-toast { z-index: 70; }
 
 @utility duration-fast { transition-duration: 100ms; }
-@utility duration-base { transition-duration: 160ms; }
+@utility duration-base { transition-duration: 150ms; }
 @utility duration-slow { transition-duration: 240ms; }
 
-/* Elevation: a soft shadow in light mode; in dark mode depth comes from lighter surfaces + borders (03 §3). */
+/* The one transition for interactive things: colour, edge, shadow and a 1 px nudge in 150 ms. */
+@utility transition-ui {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-standard);
+}
+
+/* Elevation: layered soft shadows in light mode; dark mode swaps in black shadows + a top highlight (03 §3). */
 @utility elevate-sm { box-shadow: var(--elevation-sm); }
 @utility elevate-md { box-shadow: var(--elevation-md); }
+@utility elevate-lg { box-shadow: var(--elevation-lg); }
+@utility elevate-raised { box-shadow: var(--elevation-raised); }
 
 @utility max-h-sheet { max-height: 90dvh; }
 @utility min-h-screen-dvh { min-height: 100dvh; }
@@ -240,10 +308,152 @@
 @utility w-customer { max-width: 30rem; }
 @utility w-site { width: 100%; max-width: 72rem; }
 @utility w-form { max-width: 45rem; }
+@utility w-sidebar { width: 15rem; }
+@utility top-sidebar { top: 6rem; }
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
 
 /* Staff density (03 §7, touch targets): StaffLayout sets data-density="staff" on its root (and on <body> while mounted,
    so portalled dialogs and sheets match too). `staff:h-12` etc. then lift the kit's 44 px controls to 48 px. */
 @custom-variant staff (&:where([data-density='staff'], [data-density='staff'] *));
+
+/* ---- 4b. Surfaces, gradients, type roles (03 §5, §4, §7.3) -------------------------------- */
+/* Brand gradient: primary -> deeper red-orange. Always pair with text-primary-text (white on >= 5.18, dark text in dark mode). */
+@utility bg-gradient-brand {
+  background-color: var(--primary);
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+}
+@utility bg-gradient-brand-hover {
+  background-image: linear-gradient(135deg, var(--brand-from-hover), var(--brand-to-hover));
+}
+/* Soft brand wash for highlight panels: pair with text-text / text-text-2 / text-brand-soft-fg. */
+@utility bg-gradient-soft {
+  background-color: var(--brand-soft);
+  background-image: linear-gradient(135deg, var(--brand-soft), var(--brand-soft-2));
+}
+
+/* Buttons (components/ui/buttonClass.js composes these; the look lives here so the JS stays tiny). Hover is off while
+   disabled / aria-disabled (loading); press nudges 1 px. Sizes and radius stay Tailwind classes (h-11, rounded-lg …). */
+@utility ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  user-select: none;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-standard);
+  &:active { transform: translateY(1px); }
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.5;
+    box-shadow: none;
+    transform: none;
+  }
+}
+@utility ui-btn-primary {
+  color: var(--primary-text);
+  background-color: var(--primary);
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  box-shadow: var(--elevation-glow);
+  &:not(:disabled, [aria-disabled='true']):hover {
+    background-image: linear-gradient(135deg, var(--brand-from-hover), var(--brand-to-hover));
+  }
+}
+@utility ui-btn-secondary {
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation-sm);
+  &:not(:disabled, [aria-disabled='true']):hover {
+    background-color: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+}
+@utility ui-btn-soft {
+  color: var(--brand-soft-fg);
+  background-color: var(--brand-soft);
+  border: 1px solid var(--brand-edge);
+  &:not(:disabled, [aria-disabled='true']):hover { background-color: var(--brand-soft-2); }
+}
+@utility ui-btn-ghost {
+  color: var(--text-2);
+  &:not(:disabled, [aria-disabled='true']):hover {
+    color: var(--text);
+    background-color: var(--surface-2);
+  }
+}
+@utility ui-btn-danger {
+  color: var(--danger-contrast);
+  background-color: var(--danger);
+  box-shadow: var(--elevation-sm);
+  &:not(:disabled, [aria-disabled='true']):hover { opacity: 0.9; }
+}
+
+/* Card surfaces (components/ui/Card.jsx composes these). Radius 2xl, hairline edge, layered shadow. */
+@utility surface-flat {
+  background-color: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-2xl);
+}
+@utility surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--elevation-sm);
+}
+@utility surface-raised {
+  background-color: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--elevation-md);
+}
+@utility surface-tinted {
+  background-color: var(--brand-soft);
+  background-image: linear-gradient(135deg, var(--brand-soft), var(--brand-soft-2));
+  border: 1px solid var(--brand-soft-2);
+  border-radius: var(--radius-2xl);
+}
+/* Hover/press feedback for whole-card hit areas. Lift only when motion is allowed. */
+@utility surface-interactive {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-standard);
+  &:hover {
+    border-color: var(--brand-edge);
+    box-shadow: var(--elevation-raised);
+  }
+  &:active {
+    box-shadow: var(--elevation-sm);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover { transform: translateY(-1px); }
+    &:active { transform: none; }
+  }
+}
+
+/* Type roles. Weights 400/500/700 only, no tracking, no uppercase. Bengali keeps line-height >= 1.6. */
+@utility type-display {
+  font-size: 1.875rem;
+  line-height: 2.625rem;
+  font-weight: 700;
+  @media (min-width: 48rem) {
+    font-size: 2.25rem;
+    line-height: 3rem;
+  }
+}
+@utility type-title { font-size: 1.5rem; line-height: 2.25rem; font-weight: 700; }
+@utility type-heading { font-size: 1.25rem; line-height: 2rem; font-weight: 700; }
+@utility type-subheading { font-size: 1.125rem; line-height: 1.75rem; font-weight: 500; }
+@utility type-label { font-size: 0.875rem; line-height: 1.5rem; font-weight: 500; }
+@utility type-meta { font-size: 0.875rem; line-height: 1.5rem; color: var(--text-2); }
+@utility type-caption { font-size: 0.75rem; line-height: 1.25rem; color: var(--text-3); }
+@utility type-stat { font-size: 1.875rem; line-height: 2.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+@utility type-stat-lg { font-size: 2.25rem; line-height: 3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ---- 5. Base ------------------------------------------------------------------------------- */
 @layer base {
@@ -265,12 +475,22 @@
     scroll-padding-bottom: 10rem;
   }
 
+  /* Layered page: warm paper, with a glow that fades into it over the first 32rem. */
   body {
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image: linear-gradient(180deg, var(--bg-glow), var(--bg));
+    background-repeat: no-repeat;
+    background-size: 100% 32rem;
     color: var(--text);
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.75rem; /* Bengali conjuncts clip at tighter values (03 §4) */
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--brand-soft-2);
+    color: var(--text);
   }
 
   /* Visible focus is never removed (03 §7.1). */
@@ -293,7 +513,9 @@
 
   /* The kitchen board is always dark; set data-theme="dark" on its root and it follows the tokens. */
   [data-surface='kds'] {
-    background: var(--kds-board);
+    background-color: var(--kds-board);
+    background-image: linear-gradient(180deg, var(--kds-glow), var(--kds-board) 24rem);
+    background-repeat: no-repeat;
     color: var(--on-board);
   }
 }
@@ -304,17 +526,39 @@
   from { background-color: var(--warning-bg); }
 }
 @keyframes rq-shimmer {
-  from { opacity: 0.55; }
-  to { opacity: 1; }
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
 }
 @keyframes rq-pulse-border {
   50% { border-color: transparent; }
 }
+@keyframes rq-fade-in {
+  from { opacity: 0; }
+}
+@keyframes rq-sheet-in {
+  from { opacity: 0; transform: translateY(1.5rem); }
+}
+@keyframes rq-pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes rq-toast-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .animate-new-order { animation: rq-highlight 1.2s var(--ease-standard) 1; }
-  .animate-shimmer { animation: rq-shimmer 1s ease-in-out infinite alternate; }
+  /* Skeleton: a soft highlight sweeps across the block (the block's own bg-skeleton shows through). */
+  .animate-shimmer {
+    background-image: linear-gradient(100deg, transparent 30%, var(--skeleton-hi) 50%, transparent 70%);
+    background-repeat: no-repeat;
+    background-size: 250% 100%;
+    animation: rq-shimmer 1.4s linear infinite;
+  }
   /* Icon and text already carry the late state, so the pulse stops after a few beats. */
   .animate-late { animation: rq-pulse-border 1.2s ease-in-out 5; }
+  .animate-fade-in { animation: rq-fade-in 150ms var(--ease-standard) both; }
+  .animate-sheet-in { animation: rq-sheet-in 240ms var(--ease-standard) both; }
+  .animate-pop-in { animation: rq-pop-in 200ms var(--ease-standard) both; }
+  .animate-toast-in { animation: rq-toast-in 200ms var(--ease-standard) both; }
 }
 /* Reduced motion: a colour cue only (no movement, no fade), held for a moment, then gone. */
 @media (prefers-reduced-motion: reduce) {
@@ -328,16 +572,28 @@
   [data-theme] {
     color-scheme: light;
     --bg: #ffffff;
+    --bg-glow: #ffffff;
     --surface: #ffffff;
     --surface-2: #ffffff;
     --border: #000000;
+    --border-soft: #000000;
     --border-strong: #000000;
+    --skeleton: #ffffff;
+    --skeleton-hi: #ffffff;
     --text: #000000;
     --text-2: #000000;
     --text-3: #000000;
     --primary: #000000;
     --primary-hover: #000000;
     --primary-text: #ffffff;
+    --brand-from: #000000;
+    --brand-to: #000000;
+    --brand-from-hover: #000000;
+    --brand-to-hover: #000000;
+    --brand-soft: #ffffff;
+    --brand-soft-2: #ffffff;
+    --brand-soft-fg: #000000;
+    --brand-edge: #000000;
     --focus: #000000;
     --success: #000000;
     --success-bg: #ffffff;
@@ -351,6 +607,9 @@
     --overlay: transparent;
     --elevation-sm: none;
     --elevation-md: none;
+    --elevation-lg: none;
+    --elevation-raised: none;
+    --elevation-glow: none;
     --status-placed-fg: #000000;
     --status-placed-bg: #ffffff;
     --status-confirmed-fg: #000000;
@@ -368,13 +627,19 @@
     --status-cancelled-fg: #000000;
     --status-cancelled-bg: #ffffff;
     --kds-board: #ffffff;
+    --kds-glow: #ffffff;
     --kds-ticket: #ffffff;
+    --kds-ticket-2: #ffffff;
+    --kds-edge: #000000;
     --kds-note-bg: #ffffff;
     --kds-note-fg: #000000;
     --timer-ok: #000000;
     --timer-warn: #000000;
     --timer-late: #000000;
     --on-board: #000000;
+  }
+  body {
+    background-image: none;
   }
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { CircleCheck, CircleX, Hourglass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ApproverPinModal from '../../components/ApproverPinModal.jsx';
 import { Banner, Button, Card, Input, Money, Select, Sheet, Textarea, cx, toast } from '../../components/ui/index.js';
@@ -8,10 +9,11 @@ import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { formatTaka, fromPaisa, toPaisa } from '../../lib/money.js';
 import { decideRefund, refundCap, requestRefund, useRefunds } from './api.js';
 
+// Icon + words + tint: a refund's state is never colour alone.
 const CHIP = {
-  requested: 'bg-warning-bg text-warning',
-  approved: 'bg-success-bg text-success',
-  denied: 'bg-danger-bg text-danger',
+  requested: ['bg-warning-bg text-warning', Hourglass],
+  approved: ['bg-success-bg text-success', CircleCheck],
+  denied: ['bg-danger-bg text-danger', CircleX],
 };
 
 /**
@@ -52,16 +54,16 @@ export default function PaymentRefunds({ payment, orders, online }) {
   }
 
   return (
-    <Card className="space-y-3">
+    <Card variant="flat" className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h3 className="text-lg font-bold">{payment.method ? t('cashier.refund.paymentTitle', { method: t(`cashier.methods.${payment.method}`) }) : t('cashier.refund.paymentTitleAny')}</h3>
+        <h3 className="type-subheading font-bold">{payment.method ? t('cashier.refund.paymentTitle', { method: t(`cashier.methods.${payment.method}`) }) : t('cashier.refund.paymentTitleAny')}</h3>
         <Money paisa={payment.amount} className="font-bold" />
-        {approved > 0 && <span className="text-text-2">{t('cashier.refund.refundedSoFar', { amount: formatTaka(approved) })}</span>}
+        {approved > 0 && <span className="text-sm text-text-2">{t('cashier.refund.refundedSoFar', { amount: formatTaka(approved) })}</span>}
       </div>
 
       <ul className="space-y-2">
         {orders.map((o) => (
-          <li key={o.id} className="flex flex-wrap items-center gap-2">
+          <li key={o.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 p-2 pl-3">
             <span className="flex-1">
               {t('cashier.bill.order', { orderNo: o.orderNo })} · <Money paisa={o.total} />
             </span>
@@ -79,25 +81,31 @@ export default function PaymentRefunds({ payment, orders, online }) {
       )}
 
       {list.length > 0 && (
-        <ul className="space-y-2 border-t border-border pt-3" aria-label={t('cashier.refund.list')}>
-          {list.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-2">
-              <span className="flex-1">
-                {t('cashier.bill.order', { orderNo: orderNo(r.orderId) ?? '' })} · <Money paisa={r.amount} /> · {t(`cashier.refund.reasons.${r.reasonCode}`)}
-              </span>
-              <span className={cx('rounded-full px-3 py-1 text-sm font-medium', CHIP[r.status])}>{t(`cashier.refund.status.${r.status}`)}</span>
-              {r.status === 'requested' && (
-                <>
-                  <Button size="lg" disabled={!online} onClick={() => setDeciding({ refund: r, decision: 'approved' })}>
-                    {t('cashier.refund.approve')}
-                  </Button>
-                  <Button variant="secondary" size="lg" disabled={!online} onClick={() => setDeciding({ refund: r, decision: 'denied' })}>
-                    {t('cashier.refund.deny')}
-                  </Button>
-                </>
-              )}
-            </li>
-          ))}
+        <ul className="space-y-2 border-t border-dashed border-border pt-3" aria-label={t('cashier.refund.list')}>
+          {list.map((r) => {
+            const [chipTone, ChipIcon] = CHIP[r.status] ?? CHIP.requested;
+            return (
+              <li key={r.id} className="flex flex-wrap items-center gap-2">
+                <span className="flex-1">
+                  {t('cashier.bill.order', { orderNo: orderNo(r.orderId) ?? '' })} · <Money paisa={r.amount} /> · {t(`cashier.refund.reasons.${r.reasonCode}`)}
+                </span>
+                <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset ring-current/15', chipTone)}>
+                  <ChipIcon aria-hidden="true" className="size-4" />
+                  {t(`cashier.refund.status.${r.status}`)}
+                </span>
+                {r.status === 'requested' && (
+                  <>
+                    <Button size="lg" disabled={!online} onClick={() => setDeciding({ refund: r, decision: 'approved' })}>
+                      {t('cashier.refund.approve')}
+                    </Button>
+                    <Button variant="secondary" size="lg" disabled={!online} onClick={() => setDeciding({ refund: r, decision: 'denied' })}>
+                      {t('cashier.refund.deny')}
+                    </Button>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 

@@ -23,7 +23,25 @@
       "statusUnavailable": "Order statuses cannot be shown right now",
       "noOrdersToday": "No orders yet today",
       "quickLinks": "Quick links",
-      "unavailable": "Unavailable right now"
+      "unavailable": "Unavailable right now",
+      "chart": {
+        "title": "Sales, last 7 days",
+        "subtitle": "Total sales per day, today in the darker colour",
+        "total": "Total, 7 days",
+        "best": "Best day",
+        "empty": "No sales in the last 7 days",
+        "unavailable": "The sales chart cannot be shown right now",
+        "summary": "Total sales over the last 7 days: {{total}}. Best day {{day}}, {{best}}.",
+        "orders": "{{count}} orders"
+      },
+      "quick": {
+        "menu": "Dishes, prices and sold out",
+        "tables": "Add tables, print QR codes",
+        "reports": "Sales and best sellers",
+        "audit": "Who changed what",
+        "staff": "Staff and PINs",
+        "settings": "VAT, logo, taking orders"
+      }
     },
     "refunds": {
       "title": "Refund approvals",
@@ -318,7 +336,10 @@
           "NETWORK": "No internet connection, try again",
           "CLOUD": "The image did not upload, try again"
         }
-      }
+      },
+      "profileHint": "Your restaurant's name, phone and address",
+      "ratesHint": "Added to every bill at these rates",
+      "orderingHint": "How guests' orders come in"
     }
   }
 }

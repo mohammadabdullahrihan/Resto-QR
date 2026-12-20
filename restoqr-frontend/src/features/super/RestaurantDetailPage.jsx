@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Building2, Table2, Users } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, EmptyState, Skeleton } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, Card, EmptyState, SectionHeader, Skeleton, StatCard } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { formatDateTime } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -74,6 +74,7 @@ export default function RestaurantDetailPage() {
     <section className="mx-auto max-w-3xl">
       <div className="mb-2">{back}</div>
       <PageHeader
+        icon={Building2}
         title={r.name}
         subtitle={<span dir="ltr">{r.slug}</span>}
         actions={
@@ -89,29 +90,30 @@ export default function RestaurantDetailPage() {
       )}
 
       <div className="space-y-4">
-        <Card>
-          <h2 className="mb-2 text-xl font-bold">{t('super.detail.info')}</h2>
-          <dl className="divide-y divide-border">
-            <Row label={t('super.col.status')}>
-              <RestaurantStatus status={r.subscriptionStatus} />
-            </Row>
-            <Row label={t('super.col.plan')}>{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Row>
-            <Row label={t('super.detail.vat')}>{r.vatPercent}%</Row>
-            <Row label={t('super.detail.service')}>{r.serviceChargePercent}%</Row>
-            <Row label={t('super.detail.phone')}>{r.phone ? <span dir="ltr">{r.phone}</span> : none}</Row>
-            <Row label={t('super.detail.address')}>{r.address ?? none}</Row>
-            <Row label={t('super.detail.created')}>{r.createdAt ? formatDateTime(r.createdAt) : none}</Row>
-          </dl>
-        </Card>
+        <div>
+          <SectionHeader title={t('super.detail.info')} />
+          <Card variant="raised" padding="lg">
+            <dl className="divide-y divide-border-soft">
+              <Row label={t('super.col.status')}>
+                <RestaurantStatus status={r.subscriptionStatus} />
+              </Row>
+              <Row label={t('super.col.plan')}>{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Row>
+              <Row label={t('super.detail.vat')}>{r.vatPercent}%</Row>
+              <Row label={t('super.detail.service')}>{r.serviceChargePercent}%</Row>
+              <Row label={t('super.detail.phone')}>{r.phone ? <span dir="ltr">{r.phone}</span> : none}</Row>
+              <Row label={t('super.detail.address')}>{r.address ?? none}</Row>
+              <Row label={t('super.detail.created')}>{r.createdAt ? formatDateTime(r.createdAt) : none}</Row>
+            </dl>
+          </Card>
+        </div>
 
-        <Card>
-          <h2 className="mb-2 text-xl font-bold">{t('super.detail.counts')}</h2>
-          <dl className="divide-y divide-border">
-            <Row label={t('super.detail.users')}>{counts.users}</Row>
-            <Row label={t('super.detail.tables')}>{counts.tables}</Row>
-          </dl>
-          <p className="mt-3 text-sm text-text-2">{t('super.detail.scope')}</p>
-        </Card>
+        <div>
+          <SectionHeader title={t('super.detail.counts')} subtitle={t('super.detail.scope')} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <StatCard label={t('super.detail.users')} icon={Users} tone="info" value={counts.users} />
+            <StatCard label={t('super.detail.tables')} icon={Table2} tone="violet" value={counts.tables} />
+          </div>
+        </div>
       </div>
 
       <SuspendDialog restaurant={confirming ? r : null} onClose={() => setConfirming(false)} />

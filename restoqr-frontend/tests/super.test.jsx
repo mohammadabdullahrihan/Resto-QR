@@ -62,6 +62,11 @@ describe('S1 restaurants list', () => {
     expect(screen.getByText('স্থগিত')).toBeInTheDocument(); // status chip carries a label, not colour alone
     expect(screen.getByText('QR বেসিক')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'নতুন রেস্টুরেন্ট' })).toHaveAttribute('href', '/super/restaurants/new');
+    // the summary cards count what is loaded: 2 restaurants, 1 active, 1 suspended
+    const card = (label) => screen.getByText(label).closest('div.surface-raised');
+    expect(card('মোট রেস্টুরেন্ট')).toHaveTextContent('2');
+    expect(card('চালু রেস্টুরেন্ট')).toHaveTextContent('1');
+    expect(card('স্থগিত রেস্টুরেন্ট')).toHaveTextContent('1');
   });
 
   test('suspends after a confirmation dialog, then shows a toast', async () => {

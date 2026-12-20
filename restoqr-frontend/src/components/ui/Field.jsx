@@ -3,7 +3,7 @@ import { AlertCircle, ChevronDown } from 'lucide-react';
 import { cx } from './cx.js';
 
 const CONTROL =
-  'block w-full rounded-md border border-border-strong bg-surface px-3 text-text placeholder:text-text-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus/25 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 aria-invalid:border-danger read-only:border-transparent read-only:bg-transparent';
+  'block w-full rounded-lg border border-border-strong bg-surface px-3 text-text shadow-sm transition-ui placeholder:text-text-3 hover:border-text-2 focus:border-primary focus:outline-none focus:ring-4 focus:ring-focus/20 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:shadow-none aria-invalid:border-danger aria-invalid:focus:ring-danger/20 read-only:border-transparent read-only:bg-transparent read-only:shadow-none';
 const HEIGHT = { md: 'h-11 staff:h-12', lg: 'h-12' };
 
 /**
@@ -16,7 +16,7 @@ export function FieldShell({ id, label, hint, error, required = false, children 
     <div className="block">
       {label && (
         // The " *" sits beside the <label>, not inside it, so the control's accessible name stays the plain label.
-        <div className="mb-1 text-sm font-medium text-text">
+        <div className="mb-1 type-label text-text">
           <label htmlFor={id}>{label}</label>
           {required && <span aria-hidden="true"> *</span>}
         </div>

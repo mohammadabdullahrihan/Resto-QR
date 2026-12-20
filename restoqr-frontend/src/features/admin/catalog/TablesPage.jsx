@@ -1,22 +1,75 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, Printer, QrCode } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, toast } from '../../../components/ui/index.js';
+import { Plus, Printer, QrCode, Users } from 'lucide-react';
+import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Illustration, Skeleton, SkeletonList, toast } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
-import { useRotateQr, useSaveTable, useTables } from './api.js';
+import { useRestaurantInfo, useRotateQr, useSaveTable, useTables } from './api.js';
+import { publicAppOrigin, tableQrUrl, useQrCodes } from './qr.js';
 import TableSheet from './TableSheet.jsx';
-import ResponsiveList from '../ResponsiveList.jsx';
 
 function ActiveChip({ active }) {
   const { t } = useTranslation();
   return (
-    <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium', active ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-2')}>
-      <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+    <Badge tone={active ? 'success' : 'neutral'} dot>
       {active ? t('catalog.tables.active') : t('catalog.tables.inactive')}
-    </span>
+    </Badge>
+  );
+}
+
+/** One table: its QR (so the owner sees what the sticker will hold), name, section, seats, state, and the actions. */
+function TableTile({ table, qr, online, onEdit, onRotate, onDeactivate, onActivate }) {
+  const { t } = useTranslation();
+  const label = table.label;
+  return (
+    <li>
+      <Card padding="none" variant="raised" className="flex h-full flex-col">
+        <div className="flex items-start gap-4 p-4">
+          <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-soft bg-surface-2 text-text-3">
+            {qr ? (
+              <img src={qr} width={96} height={96} alt={t('catalog.print.qrAlt', { label })} className={table.isActive ? 'size-full' : 'size-full opacity-30'} />
+            ) : table.isActive ? (
+              <Skeleton className="size-full rounded-none" />
+            ) : (
+              <QrCode aria-hidden="true" className="size-8" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <p className="min-w-0 break-words type-heading">{label}</p>
+              <ActiveChip active={table.isActive} />
+            </div>
+            {table.section && <p className="type-meta">{table.section}</p>}
+            <p className="flex items-center gap-1 type-meta">
+              <Users aria-hidden="true" className="size-4 shrink-0" />
+              <span>
+                {t('catalog.tables.capacity')}: {table.capacity}
+              </span>
+            </p>
+          </div>
+        </div>
+        <div className="mt-auto flex flex-wrap gap-2 border-t border-border-soft p-3">
+          <Button variant="secondary" disabled={!online} aria-label={t('catalog.tables.editFor', { label })} onClick={() => onEdit(table)}>
+            {t('common.edit')}
+          </Button>
+          <Button variant="soft" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label })} onClick={() => onRotate(table)}>
+            <QrCode aria-hidden="true" className="size-5" />
+            {t('catalog.tables.rotate')}
+          </Button>
+          {table.isActive ? (
+            <Button variant="ghost" disabled={!online} aria-label={t('catalog.tables.deactivateFor', { label })} onClick={() => onDeactivate(table)}>
+              {t('catalog.tables.deactivate')}
+            </Button>
+          ) : (
+            <Button variant="ghost" disabled={!online} aria-label={t('catalog.tables.activateFor', { label })} onClick={() => onActivate(table, true)}>
+              {t('catalog.tables.activate')}
+            </Button>
+          )}
+        </div>
+      </Card>
+    </li>
   );
 }
 
@@ -54,53 +107,18 @@ export default function TablesPage() {
     setToDeactivate(null);
   }
 
-  const columns = [
-    { key: 'label', header: t('catalog.tables.label') },
-    { key: 'section', header: t('catalog.tables.section'), render: (r) => r.section ?? '' },
-    { key: 'capacity', header: t('catalog.tables.capacity'), align: 'right' },
-    { key: 'isActive', header: t('catalog.tables.status'), render: (r) => <ActiveChip active={r.isActive} /> },
-  ];
-
-  // The buttons of one row: in a table cell on md and up, a full-width row of 48 px buttons in a phone card.
-  const rowActions = (r, btn) => (
-    <>
-      <Button {...btn} variant="secondary" disabled={!online} aria-label={t('catalog.tables.editFor', { label: r.label })} onClick={() => setSheet({ table: r })}>
-        {t('common.edit')}
-      </Button>
-      <Button {...btn} variant="secondary" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label: r.label })} onClick={() => setToRotate(r)}>
-        <QrCode aria-hidden="true" className="size-5" />
-        {t('catalog.tables.rotate')}
-      </Button>
-      {r.isActive ? (
-        <Button {...btn} variant="ghost" disabled={!online} aria-label={t('catalog.tables.deactivateFor', { label: r.label })} onClick={() => setToDeactivate(r)}>
-          {t('catalog.tables.deactivate')}
-        </Button>
-      ) : (
-        <Button {...btn} variant="ghost" disabled={!online} aria-label={t('catalog.tables.activateFor', { label: r.label })} onClick={() => setActive(r, true)}>
-          {t('catalog.tables.activate')}
-        </Button>
-      )}
-    </>
-  );
-
-  // Top of a phone card: name, section, seats and state.
-  const tableCard = (r) => (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-lg font-medium">{r.label}</p>
-        <p className="text-sm text-text-2">
-          {r.section ? `${r.section} · ` : ''}
-          {t('catalog.tables.capacity')}: {r.capacity}
-        </p>
-      </div>
-      <ActiveChip active={r.isActive} />
-    </div>
-  );
+  // The QR of every active table, drawn here as small previews (the same URLs the print sheet encodes). If the restaurant
+  // cannot be read the tiles simply show no preview.
+  const restaurant = useRestaurantInfo();
+  const slug = restaurant.data?.slug;
+  const origin = publicAppOrigin();
+  const urlOf = (table) => (slug && table.isActive && table.qrToken ? tableQrUrl(slug, table.qrToken, origin) : null);
+  const { codes } = useQrCodes(rows.map(urlOf).filter(Boolean));
 
   if (tables.isError && !tables.data) {
     return (
       <section>
-        <PageHeader title={title} />
+        <PageHeader icon={QrCode} title={title} />
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <p role="alert" className="text-lg font-medium">
             {errorMessage(t, tables.error)}
@@ -119,6 +137,7 @@ export default function TablesPage() {
   return (
     <section>
       <PageHeader
+        icon={QrCode}
         title={title}
         actions={
           <>
@@ -147,27 +166,27 @@ export default function TablesPage() {
             {errorMessage(t, tables.error)}
           </Banner>
         )}
-        <ResponsiveList
-          caption={title}
-          columns={columns}
-          actionsHeader={t('catalog.tables.actions')}
-          actions={rowActions}
-          card={tableCard}
-          rows={rows}
-          loading={tables.isPending}
-          empty={
-            <EmptyState
-              icon={QrCode}
-              title={t('catalog.tables.emptyTitle')}
-              body={t('catalog.tables.emptyBody')}
-              action={
-                <Button disabled={!online} onClick={() => setSheet({})}>
-                  {t('catalog.tables.add')}
-                </Button>
-              }
-            />
-          }
-        />
+        {tables.isPending ? (
+          <SkeletonList rows={4} rowClassName="h-32" />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            illustration={<Illustration name="table" />}
+            boxed
+            title={t('catalog.tables.emptyTitle')}
+            body={t('catalog.tables.emptyBody')}
+            action={
+              <Button disabled={!online} onClick={() => setSheet({})}>
+                {t('catalog.tables.add')}
+              </Button>
+            }
+          />
+        ) : (
+          <ul aria-label={title} className="grid gap-4 lg:grid-cols-2">
+            {rows.map((r) => (
+              <TableTile key={r.id} table={r} qr={codes[urlOf(r)]} online={online} onEdit={(table) => setSheet({ table })} onRotate={setToRotate} onDeactivate={setToDeactivate} onActivate={setActive} />
+            ))}
+          </ul>
+        )}
       </div>
 
       {sheet && <TableSheet table={sheet.table} online={online} onClose={() => setSheet(null)} onSaved={() => setSheet(null)} />}

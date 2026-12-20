@@ -69,7 +69,7 @@ describe('K1 sold-out switch dialog', () => {
   test('every switch is at least 48 px tall (staff density) and the filter chip too', async () => {
     await openDialog();
     expect(sw('লাচ্ছি')).toHaveClass('staff:min-h-12');
-    expect(screen.getByRole('button', { name: 'শুধু শেষ' })).toHaveClass('min-h-12');
+    expect(screen.getByRole('button', { name: 'শুধু শেষ' })).toHaveClass('staff:min-h-12');
   });
 
   test('search narrows the list; "শুধু শেষ" shows only the sold-out dishes', async () => {

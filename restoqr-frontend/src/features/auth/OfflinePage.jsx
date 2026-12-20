@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { WifiOff } from 'lucide-react';
-import { Button, buttonClass, Card } from '../../components/ui/index.js';
+import { Button, buttonClass, IconTile } from '../../components/ui/index.js';
 import AuthShell from './AuthShell.jsx';
 import { safePath } from './safePath.js';
 
@@ -15,15 +15,15 @@ export default function OfflinePage() {
   const from = safePath(params.get('from'));
   return (
     <AuthShell title={t('auth.offline.title')} intro={t('auth.offline.body')}>
-      <Card className="flex flex-col items-center gap-4 text-center">
-        <WifiOff aria-hidden="true" className="size-12 text-text-3" />
+      <div className="flex flex-col items-center gap-4 text-center">
+        <IconTile icon={WifiOff} tone="warning" size="lg" />
         <Button size="lg" className="w-full" onClick={() => window.location.assign(from)}>
           {t('auth.offline.retry')}
         </Button>
         <Link to="/" className={buttonClass({ variant: 'ghost' })}>
           {t('common.home')}
         </Link>
-      </Card>
+      </div>
     </AuthShell>
   );
 }

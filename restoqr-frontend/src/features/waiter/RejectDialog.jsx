@@ -28,18 +28,18 @@ export default function RejectDialog({ onClose, onSubmit, busy }) {
       }
     >
       <fieldset>
-        <legend className="mb-2 text-base font-medium">{t('waiter.reject.reason')}</legend>
+        <legend className="mb-2 type-label">{t('waiter.reject.reason')}</legend>
         <div className="space-y-2">
           {REJECT_REASONS.map((code) => (
             <label
               key={code}
               className={cx(
-                'flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3',
-                reason === code ? 'border-2 border-primary bg-surface-2' : 'border-border-strong bg-surface hover:bg-surface-2',
+                'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 shadow-sm transition-ui focus-within:ring-2 focus-within:ring-focus',
+                reason === code ? 'border-primary bg-brand-soft text-brand-soft-fg' : 'border-border bg-surface text-text hover:bg-surface-2',
               )}
             >
               <input type="radio" name="reject-reason" value={code} checked={reason === code} onChange={() => setReason(code)} className="size-5 accent-primary" />
-              <span className="text-base">{t(`waiter.reject.reasons.${code}`)}</span>
+              <span className={cx('text-base', reason === code && 'font-bold')}>{t(`waiter.reject.reasons.${code}`)}</span>
             </label>
           ))}
         </div>

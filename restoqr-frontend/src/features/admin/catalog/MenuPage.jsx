@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Money, SkeletonList, Switch, toast } from '../../../components/ui/index.js';
+import { ArrowDown, ArrowUp, EyeOff, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, Illustration, PriceTag, SectionHeader, SkeletonList, Switch, toast } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
@@ -15,30 +15,36 @@ function ItemRow({ item, online, onDelete }) {
   const setAvailability = useSetAvailability();
   return (
     <li>
-      <Card className="flex flex-wrap items-center gap-3 p-3">
-        <Thumb image={item.image} size={128} className="size-16" />
-        <div className="min-w-0 flex-1">
-          <Link to={`/admin/menu/items/${item.id}`} className="block min-h-11 line-clamp-2 break-words text-lg font-medium text-text hover:underline">
+      <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+        <Thumb image={item.image} size={128} icon={UtensilsCrossed} tinted className="size-16 rounded-xl" />
+        <div className="min-w-0 flex-1 basis-40">
+          <Link to={`/admin/menu/items/${item.id}`} className="block line-clamp-2 min-h-6 break-words type-subheading text-text hover:text-primary hover:underline">
             {item.nameBn}
           </Link>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-text-2">
-            <Money paisa={item.price} />
-            {!item.isActive && <span className="rounded-full bg-surface-2 px-2 text-caption text-text-2">{t('catalog.items.hidden')}</span>}
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <PriceTag paisa={item.price} size="md" tone="brand" />
+            {!item.isActive && (
+              <Badge icon={EyeOff} tone="neutral">
+                {t('catalog.items.hidden')}
+              </Badge>
+            )}
           </p>
         </div>
-        <Switch
-          checked={item.isAvailable}
-          disabled={!online}
-          busy={setAvailability.isPending}
-          onChange={(isAvailable) => setAvailability.mutate({ id: item.id, isAvailable })}
-          label={t('catalog.items.availabilityName', { name: item.nameBn })}
-          hideLabel
-          onLabel={t('catalog.items.available')}
-          offLabel={t('catalog.items.soldOut')}
-        />
-        <Button variant="ghost" icon disabled={!online} aria-label={t('catalog.items.delete', { name: item.nameBn })} onClick={() => onDelete(item)}>
-          <Trash2 aria-hidden="true" className="size-5" />
-        </Button>
+        <div className="ml-auto flex items-center gap-1">
+          <Switch
+            checked={item.isAvailable}
+            disabled={!online}
+            busy={setAvailability.isPending}
+            onChange={(isAvailable) => setAvailability.mutate({ id: item.id, isAvailable })}
+            label={t('catalog.items.availabilityName', { name: item.nameBn })}
+            hideLabel
+            onLabel={t('catalog.items.available')}
+            offLabel={t('catalog.items.soldOut')}
+          />
+          <Button variant="ghost" icon disabled={!online} aria-label={t('catalog.items.delete', { name: item.nameBn })} onClick={() => onDelete(item)}>
+            <Trash2 aria-hidden="true" className="size-5" />
+          </Button>
+        </div>
       </Card>
     </li>
   );
@@ -48,18 +54,19 @@ function CategoryRow({ category, count, selected, index, total, online, busy, on
   const { t } = useTranslation();
   const save = useSaveCategory();
   return (
-    <li>
-      <Card selected={selected} className="p-2">
+    <li className="w-56 shrink-0 md:w-auto">
+      <Card selected={selected} padding="none" className="p-2">
         <button
           type="button"
           aria-current={selected ? 'true' : undefined}
           onClick={() => onSelect(category.id)}
-          className="flex min-h-12 w-full items-center justify-between gap-2 rounded-md px-2 text-left hover:bg-surface-2"
+          className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-2 rounded-lg px-2 text-left transition-ui hover:bg-surface-2"
         >
-          <span className="min-w-0 line-clamp-2 break-words text-base font-medium text-text">{category.nameBn}</span>
-          <span className="shrink-0 text-sm text-text-2">{t('catalog.menu.itemCount', { count })}</span>
+          <span className={cx('min-w-0 line-clamp-2 break-words text-base', selected ? 'font-bold text-text' : 'font-medium text-text')}>{category.nameBn}</span>
+          <span className="shrink-0 rounded-full bg-surface-2 px-2 text-caption text-text-2">{t('catalog.menu.itemCount', { count })}</span>
         </button>
-        <div className="mt-1 flex flex-wrap items-center gap-2">
+        {/* On a phone only the selected category shows its controls, so the strip stays short; from md every category has them. */}
+        <div className={cx('mt-1 flex-wrap items-center gap-1 border-t border-border-soft pt-1', selected ? 'flex' : 'hidden md:flex')}>
           <Button variant="ghost" icon disabled={!online || busy || index === 0} aria-label={t('catalog.menu.moveUp', { name: category.nameBn })} onClick={() => onMove(category.id, -1)}>
             <ArrowUp aria-hidden="true" className="size-5" />
           </Button>
@@ -138,7 +145,7 @@ export default function MenuPage() {
   if (loading) {
     return (
       <section>
-        <PageHeader title={title} />
+        <PageHeader icon={UtensilsCrossed} title={title} />
         <SkeletonList rows={5} rowClassName="h-16" />
       </section>
     );
@@ -146,7 +153,7 @@ export default function MenuPage() {
   if (failure && !(categories.data && items.data)) {
     return (
       <section>
-        <PageHeader title={title} />
+        <PageHeader icon={UtensilsCrossed} title={title} />
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <p role="alert" className="text-lg font-medium">
             {errorMessage(t, failure)}
@@ -165,7 +172,9 @@ export default function MenuPage() {
   return (
     <section>
       <PageHeader
+        icon={UtensilsCrossed}
         title={title}
+        subtitle={t('catalog.menu.subtitle', { categories: cats.length, items: allItems.length })}
         actions={
           <Button variant="secondary" disabled={!online} onClick={() => setSheet({})}>
             <Plus aria-hidden="true" className="size-5" />
@@ -190,7 +199,8 @@ export default function MenuPage() {
 
         {cats.length === 0 ? (
           <EmptyState
-            icon={UtensilsCrossed}
+            illustration={<Illustration name="plate" />}
+            boxed
             title={t('catalog.menu.emptyTitle')}
             body={t('catalog.menu.emptyBody')}
             action={
@@ -200,9 +210,9 @@ export default function MenuPage() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-3">
-            <nav aria-label={t('catalog.menu.categoriesLabel')} className="md:col-span-1">
-              <ul className="space-y-2">
+          <div className="grid gap-4 md:grid-cols-3 md:items-start">
+            <nav aria-label={t('catalog.menu.categoriesLabel')} className="min-w-0 md:col-span-1">
+              <ul className="-mx-4 flex items-start gap-2 overflow-x-auto px-4 py-1 no-scrollbar md:mx-0 md:block md:space-y-2 md:overflow-visible md:p-0">
                 {cats.map((c, i) => (
                   <CategoryRow
                     key={c.id}
@@ -221,24 +231,28 @@ export default function MenuPage() {
               </ul>
             </nav>
 
-            <div className="md:col-span-2">
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <h2 className="min-w-0 flex-1 line-clamp-2 break-words text-xl font-bold">{selected?.nameBn}</h2>
-                {online ? (
-                  <Link to={`/admin/menu/items/new?categoryId=${selected.id}`} className={buttonClass({})}>
-                    <Plus aria-hidden="true" className="size-5" />
-                    {t('catalog.menu.addItem')}
-                  </Link>
-                ) : (
-                  <Button disabled>
-                    <Plus aria-hidden="true" className="size-5" />
-                    {t('catalog.menu.addItem')}
-                  </Button>
-                )}
-              </div>
+            <div className="min-w-0 md:col-span-2">
+              <SectionHeader
+                title={<span className="line-clamp-2 break-words">{selected?.nameBn}</span>}
+                subtitle={t('catalog.menu.itemCount', { count: visible.length })}
+                action={
+                  online ? (
+                    <Link to={`/admin/menu/items/new?categoryId=${selected.id}`} className={buttonClass({})}>
+                      <Plus aria-hidden="true" className="size-5" />
+                      {t('catalog.menu.addItem')}
+                    </Link>
+                  ) : (
+                    <Button disabled>
+                      <Plus aria-hidden="true" className="size-5" />
+                      {t('catalog.menu.addItem')}
+                    </Button>
+                  )
+                }
+              />
               {visible.length === 0 ? (
                 <EmptyState
-                  icon={UtensilsCrossed}
+                  illustration={<Illustration name="plate" className="w-32" />}
+                  boxed
                   title={t('catalog.menu.noItemsTitle')}
                   action={
                     online ? (

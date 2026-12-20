@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CheckCheck, Plus, QrCode, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCheck, Plus, QrCode, UserRound, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Card, cx, Input, Money, Sheet, Skeleton, Stepper, StatusChip, toast } from '../../components/ui/index.js';
+import { Banner, Button, Card, cx, Input, LoadingStatus, Money, PriceTag, Sheet, Skeleton, Stepper, StatusChip, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { elapsedSeconds, formatTime } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -58,11 +58,12 @@ export default function OrderReview() {
     );
   }
   return (
-    <div className="space-y-3" aria-busy="true" role="status" aria-label={t('common.loading')}>
-      <Skeleton className="h-10 w-48" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
-    </div>
+    <LoadingStatus className="mx-auto max-w-3xl space-y-3">
+      <Skeleton className="h-12 w-48" />
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <Skeleton className="h-32 w-full rounded-2xl" />
+    </LoadingStatus>
   );
 }
 
@@ -138,22 +139,24 @@ function ReviewBody({ order, tableLabel }) {
 
   return (
     <section className={cx('mx-auto max-w-3xl', placed && 'pb-24')}>
-      <Link to={INBOX} className="mb-2 inline-flex min-h-12 items-center gap-2 rounded-md px-2 text-base font-medium text-text-2 hover:bg-surface-2">
+      <Link to={INBOX} className="mb-3 inline-flex min-h-12 items-center gap-2 rounded-xl px-3 text-base font-medium text-text-2 transition-ui hover:bg-surface-2 hover:text-text">
         <ArrowLeft aria-hidden="true" className="size-5" />
         {t('common.back')}
       </Link>
 
-      <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
+      <header className="surface-raised mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
+        <h1 ref={headingRef} tabIndex={-1} className="type-title">
           {t('waiter.order.table', { label })}
         </h1>
-        <span className="text-text-2">{t('waiter.order.no', { no: order.orderNo })}</span>
+        <span className="text-base font-medium tabular-nums text-text-2">{t('waiter.order.no', { no: order.orderNo })}</span>
         <StatusChip status={order.status} />
-        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 text-sm text-text-2">
+        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-sm font-medium text-text-2">
           <SourceIcon aria-hidden="true" className="size-4" />
           {t(`waiter.order.source.${order.source}`, { defaultValue: order.source })}
         </span>
-        {placed ? <OrderAge seconds={elapsedSeconds(order.placedAt, now)} /> : <span className="text-sm text-text-2">{t('waiter.review.placedAt', { time: formatTime(order.placedAt) })}</span>}
+        <span className="ml-auto">
+          {placed ? <OrderAge seconds={elapsedSeconds(order.placedAt, now)} /> : <span className="text-sm text-text-2">{t('waiter.review.placedAt', { time: formatTime(order.placedAt) })}</span>}
+        </span>
       </header>
 
       {order.tableNote && (
@@ -191,10 +194,10 @@ function ReviewBody({ order, tableLabel }) {
           return (
             <li key={line.key} data-line-key={line.key}>
               <Card className={cx(soldOut && 'outline outline-2 outline-danger')}>
-                <div className="flex flex-wrap items-start gap-3">
+                <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-lg font-medium">{name}</p>
-                    {line.variantName && <p className="text-text-2">{line.variantName}</p>}
+                    <p className="type-subheading text-text">{name}</p>
+                    {line.variantName && <p className="type-meta">{line.variantName}</p>}
                     {soldOut && (
                       <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-danger">
                         <AlertCircle aria-hidden="true" className="size-4" />
@@ -203,6 +206,9 @@ function ReviewBody({ order, tableLabel }) {
                     )}
                     {!canEdit && line.note && <p className="mt-1 text-text-2">{t('waiter.review.noteShown', { note: line.note })}</p>}
                   </div>
+                  <PriceTag paisa={line.unitPrice * line.qty} className="pt-1" />
+                </div>
+                <div className="mt-2">
                   {canEdit ? (
                     <Stepper
                       value={line.qty}
@@ -211,9 +217,8 @@ function ReviewBody({ order, tableLabel }) {
                       label={t('waiter.review.qtyOf', { name })}
                     />
                   ) : (
-                    <span className="text-lg font-medium tabular-nums">{t('waiter.review.qty', { qty: line.qty })}</span>
+                    <span className="rounded-full bg-brand-soft-2 px-3 py-1 text-base font-bold tabular-nums text-brand-soft-fg">{t('waiter.review.qty', { qty: line.qty })}</span>
                   )}
-                  <Money paisa={line.unitPrice * line.qty} className="min-w-16 text-right text-lg font-medium" />
                 </div>
                 {canEdit && (
                   <div className="mt-2">
@@ -239,7 +244,7 @@ function ReviewBody({ order, tableLabel }) {
         </Button>
       )}
 
-      <Card className="mt-4">
+      <Card variant="raised" padding="lg" className="mt-4">
         <dl className="space-y-1">
           <Row label={t('common.subtotal')} paisa={shown.subtotal} />
           <Row label={t('common.vat')} paisa={shown.vat} />
@@ -250,12 +255,13 @@ function ReviewBody({ order, tableLabel }) {
       </Card>
 
       {placed && (
-        <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border bg-surface p-3 pb-safe">
-          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-2">
+        <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border-soft bg-surface p-3 pb-safe shadow-lg">
+          <div className="mx-auto flex max-w-3xl items-center gap-2">
             <Button variant="danger" size="lg" disabled={!online} onClick={() => setRejectOpen(true)}>
+              <X aria-hidden="true" className="size-5" />
               {t('waiter.review.reject')}
             </Button>
-            <Button size="lg" disabled={!online} loading={confirm.isPending} onClick={onConfirm}>
+            <Button size="lg" className="flex-1" disabled={!online} loading={confirm.isPending} onClick={onConfirm}>
               <CheckCheck aria-hidden="true" className="size-5" />
               {t('waiter.review.confirm')}
             </Button>
@@ -308,11 +314,9 @@ function ReviewBody({ order, tableLabel }) {
 
 function Row({ label, paisa, strong = false }) {
   return (
-    <div className={cx('flex items-center justify-between gap-2', strong ? 'text-lg font-bold' : 'text-text-2')}>
-      <dt>{label}</dt>
-      <dd>
-        <Money paisa={paisa} />
-      </dd>
+    <div className={cx('flex items-center justify-between gap-2', strong ? 'mt-2 border-t border-dashed border-border pt-3' : 'text-text-2')}>
+      <dt className={strong ? 'type-subheading text-text' : undefined}>{label}</dt>
+      <dd>{strong ? <PriceTag paisa={paisa} size="lg" tone="brand" /> : <Money paisa={paisa} />}</dd>
     </div>
   );
 }

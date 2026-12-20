@@ -26,8 +26,8 @@ export default function Switch({ checked, onChange, label, hint, hideLabel = fal
       disabled={disabled}
       onClick={() => !busy && onChange(!checked)}
       className={cx(
-        'inline-flex min-h-11 staff:min-h-12 min-w-11 items-center gap-3 rounded-md text-left disabled:cursor-not-allowed disabled:opacity-50',
-        row ? 'w-full border border-border-strong bg-surface px-3 py-2 hover:bg-surface-2' : 'px-1',
+        'inline-flex min-h-11 staff:min-h-12 min-w-11 items-center gap-3 rounded-lg text-left disabled:cursor-not-allowed disabled:opacity-50',
+        row ? 'w-full rounded-xl border border-border-strong bg-surface px-3 py-2 shadow-sm transition-ui hover:bg-surface-2' : 'px-1',
         className,
       )}
     >
@@ -44,8 +44,8 @@ export default function Switch({ checked, onChange, label, hint, hideLabel = fal
       <span id={`${base}-state`} className="min-w-8 text-sm font-medium text-text-2">
         {word}
       </span>
-      <span aria-hidden="true" className={cx('flex h-8 w-12 shrink-0 items-center rounded-full border border-border-strong', checked ? 'bg-primary' : 'bg-surface-2')}>
-        <span className={cx('size-6 rounded-full motion-safe:transition-transform motion-safe:duration-fast', checked ? 'translate-x-5 bg-primary-text' : 'translate-x-1 bg-text-2')} />
+      <span aria-hidden="true" className={cx('flex h-8 w-12 shrink-0 items-center rounded-full border border-border-strong transition-ui', checked ? 'border-transparent bg-gradient-brand' : 'bg-surface-2')}>
+        <span className={cx('size-6 rounded-full motion-safe:transition-transform motion-safe:duration-fast', checked ? 'translate-x-5 bg-primary-text shadow-sm' : 'translate-x-1 bg-text-2')} />
       </span>
     </button>
   );

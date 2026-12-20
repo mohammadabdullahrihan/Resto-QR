@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Money, Sheet, Stepper, Textarea } from '../../components/ui/index.js';
+import { UtensilsCrossed } from 'lucide-react';
+import { Banner, Button, Money, PriceTag, Sheet, Stepper, Textarea } from '../../components/ui/index.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { descriptionLang, localDescription, localName, nameLang, thumbUrl } from './util.js';
 
@@ -31,12 +32,25 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
         </Button>
       }
     >
-      <div className="space-y-4">
-        {item.image && (
-          <div className="aspect-4/3 w-full overflow-hidden rounded-lg bg-surface-2">
+      <div className="space-y-5">
+        <div className="aspect-4/3 w-full overflow-hidden rounded-2xl bg-gradient-soft shadow-md">
+          {item.image ? (
             <img src={thumbUrl(item.image.url, 800, 600)} alt={name} width={item.image.width ?? 800} height={item.image.height ?? 600} decoding="async" className="size-full object-cover" />
-          </div>
-        )}
+          ) : (
+            <div aria-hidden="true" className="flex size-full items-center justify-center text-brand-soft-fg">
+              <UtensilsCrossed className="size-16" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <PriceTag paisa={unit} tone="brand" size="xl" />
+          {item.tags.slice(0, 3).map((tag) => (
+            <span key={tag} className="rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg">
+              {tag}
+            </span>
+          ))}
+        </div>
         {description && (
           <p lang={descriptionLang(i18n.language)} className="break-words text-text-2">
             {description}
@@ -47,21 +61,24 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
 
         {item.variants.length > 0 && (
           <fieldset>
-            <legend className="mb-1 text-sm font-medium">{t('customer.item.variant')}</legend>
+            <legend className="mb-2 type-label">{t('customer.item.variant')}</legend>
             <div className="space-y-2">
               {item.variants.map((v) => (
-                <label key={v.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border-strong bg-surface px-3 has-checked:border-2 has-checked:border-primary">
+                <label
+                  key={v.id}
+                  className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 transition-ui hover:border-brand-edge has-checked:border-primary has-checked:bg-brand-soft has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                >
                   <input type="radio" name={groupId} value={v.id} checked={variantId === v.id} onChange={() => setVariantId(v.id)} className="size-5 accent-primary" />
-                  <span className="flex-1 text-base">{v.name}</span>
-                  <Money paisa={item.price + v.priceDelta} className="text-base font-medium" />
+                  <span className="flex-1 text-base font-medium">{v.name}</span>
+                  <Money paisa={item.price + v.priceDelta} className="text-base font-bold" />
                 </label>
               ))}
             </div>
           </fieldset>
         )}
 
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-base font-medium">{t('common.quantity')}</span>
+        <div className="surface-flat flex items-center justify-between gap-3 p-3">
+          <span className="type-label">{t('common.quantity')}</span>
           <Stepper value={qty} onChange={setQty} min={1} max={LIMITS.maxQty} />
         </div>
 

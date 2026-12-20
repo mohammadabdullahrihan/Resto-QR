@@ -97,7 +97,7 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
   const isSheet = variant === 'sheet';
   return createPortal(
     <div className="fixed inset-0 z-scrim">
-      <div className="absolute inset-0 bg-overlay" onClick={requestClose} aria-hidden="true" />
+      <div className="absolute inset-0 animate-fade-in bg-overlay backdrop-blur-sm" onClick={requestClose} aria-hidden="true" />
       <div className={cx('absolute inset-0 flex p-0', isSheet ? 'items-end justify-center' : 'items-center justify-center p-4')} onClick={(e) => e.target === e.currentTarget && requestClose()}>
         <div
           ref={panel}
@@ -106,25 +106,25 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
           aria-labelledby={titleId}
           tabIndex={-1}
           className={cx(
-            'relative z-modal flex max-h-sheet w-full flex-col bg-surface text-text elevate-md',
-            isSheet ? 'max-w-lg rounded-t-xl pb-safe' : 'max-w-md rounded-xl',
+            'relative z-modal flex max-h-sheet w-full flex-col border border-border-soft bg-surface text-text elevate-lg',
+            isSheet ? 'animate-sheet-in max-w-lg rounded-t-3xl pb-safe' : 'animate-pop-in max-w-md rounded-3xl',
             className,
           )}
         >
-          {isSheet && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong" />}
-          <div inert={confirmLeave || undefined} className="flex items-start gap-2 px-4 pt-4">
-            <h2 id={titleId} className="flex-1 text-xl font-bold">
+          {isSheet && <div aria-hidden="true" className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-border" />}
+          <div inert={confirmLeave || undefined} className="flex items-start gap-2 px-5 pt-5">
+            <h2 id={titleId} className="flex-1 type-heading">
               {title}
             </h2>
             <Button variant="ghost" icon aria-label={t('common.close')} onClick={requestClose}>
               <X aria-hidden="true" className="size-5" />
             </Button>
           </div>
-          <div inert={confirmLeave || undefined} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <div inert={confirmLeave || undefined} className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
             {children}
           </div>
           {footer && (
-            <div inert={confirmLeave || undefined} className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <div inert={confirmLeave || undefined} className="flex flex-wrap items-center justify-end gap-2 border-t border-border-soft px-5 py-4">
               {footer}
             </div>
           )}
@@ -136,9 +136,9 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
               aria-modal="true"
               aria-label={t('common.unsavedTitle')}
               aria-describedby={promptId}
-              className="absolute inset-0 z-modal flex items-center justify-center rounded-xl bg-overlay p-4"
+              className="absolute inset-0 z-modal flex items-center justify-center rounded-3xl bg-overlay p-4"
             >
-              <div className="w-full rounded-lg bg-surface p-4 elevate-md">
+              <div className="surface-raised w-full p-4">
                 <p className="text-lg font-medium">{t('common.unsavedTitle')}</p>
                 <p id={promptId} className="mt-1 text-text-2">
                   {t('common.unsavedBody')}

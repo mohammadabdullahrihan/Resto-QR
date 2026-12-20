@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, cx, EmptyState, Input, Sheet, SkeletonList, Switch } from '../../components/ui/index.js';
+import { Ban, CircleCheck, Search, UtensilsCrossed } from 'lucide-react';
+import { Badge, Banner, Button, Chip, EmptyState, IconTile, Illustration, Input, LoadingStatus, Sheet, Skeleton, Switch } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { localName } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -56,14 +57,9 @@ export default function StockDialog({ open, onClose }) {
     };
   }, [query.data, search, onlySoldOut, i18n.language, t]);
 
-  const chip = cx(
-    'inline-flex min-h-12 items-center rounded-md border px-4 text-base font-medium',
-    onlySoldOut ? 'border-primary bg-surface-2 text-text' : 'border-border-strong bg-surface text-text-2 hover:bg-surface-2',
-  );
-
   return (
-    <Sheet open={open} onClose={onClose} title={t('kitchen.stock.title')} variant="dialog">
-      <div className="space-y-3">
+    <Sheet open={open} onClose={onClose} title={t('kitchen.stock.title')} variant="dialog" className="max-w-xl">
+      <div className="space-y-4">
         {!online && <Banner tone="warning">{t('kitchen.stock.offline')}</Banner>}
         {query.isError && (
           <Banner tone={isNetworkError(query.error) ? 'warning' : 'danger'} action={<Button variant="secondary" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
@@ -71,29 +67,46 @@ export default function StockDialog({ open, onClose }) {
           </Banner>
         )}
 
-        <Input type="search" size="lg" label={t('kitchen.stock.search')} value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" aria-pressed={onlySoldOut} className={chip} onClick={() => setOnlySoldOut((v) => !v)}>
-            {t('kitchen.stock.onlySoldOut')}
-          </button>
-          {query.isSuccess && (
-            <p data-testid="sold-out-count" className="text-base text-text-2">
-              {soldOutCount > 0 ? t('kitchen.stock.soldOutCount', { count: soldOutCount }) : t('kitchen.stock.noneSoldOut')}
-            </p>
-          )}
+        <div className="surface-flat space-y-3 bg-surface-2 p-3">
+          <Input type="search" size="lg" label={t('kitchen.stock.search')} value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
+          <div className="flex flex-wrap items-center gap-3">
+            <Chip icon={Ban} active={onlySoldOut} onClick={() => setOnlySoldOut((v) => !v)}>
+              {t('kitchen.stock.onlySoldOut')}
+            </Chip>
+            {query.isSuccess && (
+              <p data-testid="sold-out-count" className="inline-flex items-center gap-2 text-base font-medium text-text-2">
+                {soldOutCount > 0 ? <Ban aria-hidden="true" className="size-5 text-danger" /> : <CircleCheck aria-hidden="true" className="size-5 text-success" />}
+                {soldOutCount > 0 ? t('kitchen.stock.soldOutCount', { count: soldOutCount }) : t('kitchen.stock.noneSoldOut')}
+              </p>
+            )}
+          </div>
         </div>
 
-        {query.isPending && <SkeletonList rows={4} rowClassName="h-12" />}
+        {query.isPending && (
+          <LoadingStatus className="space-y-3">
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </LoadingStatus>
+        )}
 
-        {query.isSuccess && total === 0 && <EmptyState title={t('kitchen.stock.empty')} />}
-        {query.isSuccess && total > 0 && groups.length === 0 && <EmptyState title={onlySoldOut && !search.trim() ? t('kitchen.stock.noneSoldOut') : t('common.noResults')} />}
+        {query.isSuccess && total === 0 && <EmptyState illustration={<Illustration name="plate" />} title={t('kitchen.stock.empty')} className="py-6" />}
+        {query.isSuccess && total > 0 && groups.length === 0 && (
+          <EmptyState icon={Search} illustration={<Illustration name="search" />} title={onlySoldOut && !search.trim() ? t('kitchen.stock.noneSoldOut') : t('common.noResults')} className="py-6" />
+        )}
 
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`stock-cat-${g.id}`} className="space-y-2">
-            <h3 id={`stock-cat-${g.id}`} className="text-lg font-bold">
-              {g.title}
-            </h3>
+            <div className="flex items-center gap-3">
+              <IconTile icon={UtensilsCrossed} size="sm" />
+              <h3 id={`stock-cat-${g.id}`} className="type-heading flex-1">
+                {g.title}
+              </h3>
+              <Badge tone="neutral" className="px-3 py-1 text-sm">
+                {t('kitchen.stock.groupCount', { count: g.items.length })}
+              </Badge>
+            </div>
             <ul className="space-y-2">
               {g.items.map((item) => (
                 <StockRow key={item.id} item={item} name={localName(item, i18n.language)} online={online} />

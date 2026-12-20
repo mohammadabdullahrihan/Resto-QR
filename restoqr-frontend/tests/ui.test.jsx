@@ -30,9 +30,9 @@ describe('Button', () => {
 
   test('every variant and size is token-only (no raw colours)', () => {
     const { container } = render(
-      ['primary', 'secondary', 'ghost', 'danger'].flatMap((v) => ['md', 'lg', 'kds'].map((s) => <Button key={v + s} variant={v} size={s}>b</Button>)),
+      ['primary', 'secondary', 'soft', 'ghost', 'danger'].flatMap((v) => ['md', 'lg', 'kds'].map((s) => <Button key={v + s} variant={v} size={s}>b</Button>)),
     );
-    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}|stone-|brand-|text-white/i);
+    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}|stone-|brand-\d|text-white/i);
   });
 });
 

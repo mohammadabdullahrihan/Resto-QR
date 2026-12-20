@@ -25,7 +25,7 @@ function ToastItem({ item }) {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) release(item.id, 'focus');
       }}
-      className={cx('pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-border p-3 elevate-md', tone)}
+      className={cx('pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-2xl border border-current/15 p-3 elevate-lg', tone)}
     >
       <Icon aria-hidden="true" className="mt-1 size-5 shrink-0" />
       <p className="flex-1 text-base text-text">{item.message}</p>

@@ -43,6 +43,34 @@ describe('C1 menu', () => {
     expect(imgs.map((i) => i.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'eager', 'lazy', 'lazy']);
   });
 
+  test('a dish without a photo gets a soft placeholder tile instead of an image; the owner\'s tags show (first two)', async () => {
+    const dish = item({ id: 'p1', nameBn: 'ডাল', image: null, tags: ['ঝাল', 'নিরামিষ', 'তৃতীয়'] });
+    mockApi({ [ENTRY]: entryBody({ categories: [{ id: 'c1', nameBn: 'সব', nameEn: null, items: [dish] }] }) });
+    const { container } = renderCustomer();
+    const row = await screen.findByRole('button', { name: /ডাল/ });
+    expect(container.querySelector('li img')).toBeNull();
+    expect(row.querySelector('svg')).not.toBeNull(); // the dish icon tile (decorative)
+    expect(row).toHaveTextContent('ঝাল');
+    expect(row).toHaveTextContent('নিরামিষ');
+    expect(row).not.toHaveTextContent('তৃতীয়');
+  });
+
+  test('the category chips highlight the first section, follow a tap, and tapping jumps to the section', async () => {
+    const jump = vi.fn();
+    Element.prototype.scrollIntoView = jump;
+    mockApi({ [ENTRY]: entryBody() });
+    renderCustomer();
+    const nav = await screen.findByRole('navigation', { name: 'মেনুর বিভাগ' });
+    const chips = within(nav).getAllByRole('button');
+    expect(chips[0]).toHaveAttribute('aria-current', 'true');
+    expect(chips[1]).not.toHaveAttribute('aria-current');
+    fireEvent.click(chips[1]);
+    expect(chips[1]).toHaveAttribute('aria-current', 'true');
+    expect(chips[0]).not.toHaveAttribute('aria-current');
+    expect(jump).toHaveBeenCalledWith({ block: 'start' });
+    delete Element.prototype.scrollIntoView;
+  });
+
   test('keeps the table token in sessionStorage only', async () => {
     mockApi({ [ENTRY]: entryBody() });
     renderCustomer();
@@ -75,7 +103,7 @@ describe('C1 menu', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(useCartStore.getState().lines).toMatchObject([{ menuItemId: 'i2', variantId: 'v2', qty: 2, note: 'ঝাল কম' }]);
-    const bar = screen.getByRole('link', { name: /কার্ট দেখুন/ });
+    const bar = await screen.findByRole('link', { name: /কার্ট দেখুন/ }); // the cart pill is its own lazy chunk
     expect(bar).toHaveTextContent('2 আইটেম');
     expect(bar).toHaveTextContent('৳598'); // 520 + 5 % VAT + 10 % service
     expect(bar).toHaveAttribute('href', `${BASE}/cart`);
@@ -119,17 +147,30 @@ describe('C1 menu', () => {
     expect(screen.getAllByText('Kacchi Biryani')[0]).not.toHaveAttribute('lang');
   });
 
-  test('the header wraps instead of truncating and publishes its height for the sticky chip row', async () => {
+  test('the header wraps instead of truncating, and the chip row sticks to the top on its own', async () => {
     mockApi({ [ENTRY]: entryBody({ restaurant: { name: 'একটি খুব লম্বা নামের রেস্টুরেন্ট এবং কাবাব হাউস' } }) });
     const { container } = renderCustomer();
     await screen.findByText('কাচ্চি বিরিয়ানি');
     const header = container.querySelector('header');
-    expect(header.className).toContain('min-h-12');
-    expect(header.className).toContain('flex-wrap');
-    expect(header.className).not.toMatch(/(^|\s)h-12(\s|$)/);
+    expect(screen.getByText(/লম্বা নামের/).closest('.flex-wrap')).not.toBeNull(); // name, table chip and language toggle wrap at 200 % zoom
     expect(screen.getByText(/লম্বা নামের/).className).toContain('break-words');
-    expect(header.parentElement.style.getPropertyValue('--customer-header-h')).toMatch(/px$/);
-    expect(screen.getByRole('navigation', { name: 'মেনুর বিভাগ' }).className).toContain('top-customer-header');
+    expect(header).toHaveTextContent('টেবিল 5');
+    expect(screen.getByRole('navigation', { name: 'মেনুর বিভাগ' }).className).toContain('sticky');
+  });
+
+  test('without a logo the header shows a tile with the first letter; with one it shows the image at its size', async () => {
+    mockApi({ [ENTRY]: entryBody() });
+    const first = renderCustomer();
+    await screen.findByText('কাচ্চি বিরিয়ানি');
+    expect(first.container.querySelector('header img')).toBeNull();
+    expect(first.container.querySelector('header')).toHaveTextContent('ডে');
+    first.unmount();
+    mockApi({ [ENTRY]: entryBody({ restaurant: { logo: { url: 'https://example.test/logo.png', width: 120, height: 120 } } }) });
+    const second = renderCustomer();
+    await screen.findByText('কাচ্চি বিরিয়ানি');
+    const logo = second.container.querySelector('header img');
+    expect(logo).toHaveAttribute('width', '120');
+    expect(logo).toHaveAttribute('height', '120');
   });
 
   test('the bottom strip lets taps through except on its own buttons, and rows keep clear of it', async () => {

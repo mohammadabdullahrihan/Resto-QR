@@ -25,7 +25,7 @@ export default function Tabs({ tabs, value, onChange, label, size = 'md', classN
 
   return (
     <div className={cx('-m-1 overflow-x-auto p-1', className)}>
-      <div role="tablist" aria-label={label} className="flex w-full min-w-max rounded-lg bg-surface-2 p-1">
+      <div role="tablist" aria-label={label} className="flex w-full min-w-max rounded-xl bg-surface-2 p-1">
         {tabs.map((tab, i) => {
           const selected = tab.id === value;
           return (
@@ -41,14 +41,14 @@ export default function Tabs({ tabs, value, onChange, label, size = 'md', classN
               onClick={() => onChange(tab.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cx(
-                'flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-base font-medium transition-colors duration-fast',
+                'flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-base font-medium transition-ui',
                 SIZES[size],
                 selected ? 'bg-surface text-text elevate-sm' : 'text-text-2 hover:text-text',
               )}
             >
               {tab.label}
               {tab.badge ? (
-                <span className="rounded-full bg-primary px-2 text-caption text-primary-text">{tab.badge}</span>
+                <span className="rounded-full bg-gradient-brand px-2 text-caption text-primary-text">{tab.badge}</span>
               ) : null}
             </button>
           );

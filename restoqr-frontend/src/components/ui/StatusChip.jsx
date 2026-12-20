@@ -16,7 +16,7 @@ const TONE = {
 export default function StatusChip({ status, className }) {
   const { t } = useTranslation();
   return (
-    <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium', TONE[status] ?? TONE.cancelled, className)}>
+    <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset ring-current/15', TONE[status] ?? TONE.cancelled, className)}>
       <span aria-hidden="true" className="size-2 rounded-full bg-current" />
       {t(`status.${status}`, { defaultValue: status })}
     </span>

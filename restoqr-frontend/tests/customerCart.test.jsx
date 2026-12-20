@@ -34,8 +34,9 @@ describe('C3 cart', () => {
     expect(screen.getAllByText('৳500')).toHaveLength(2); // line and subtotal
     expect(screen.getByText('৳25')).toBeInTheDocument(); // 5 % VAT
     expect(screen.getByText('৳50')).toBeInTheDocument(); // 10 % service
-    expect(screen.getByText('৳575')).toBeInTheDocument();
+    expect(screen.getAllByText('৳575')).toHaveLength(2); // the summary total and the total beside the send button
     expect(screen.getByText(/আনুমানিক হিসাব/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'বিলের হিসাব' })).toHaveTextContent('৳575');
   });
 
   test('stepper changes the quantity; minus at 1 removes the line with an undo', async () => {

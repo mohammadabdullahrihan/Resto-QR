@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { Inbox, LayoutGrid, SquarePlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
 import { toast, cx } from '../../components/ui/index.js';
@@ -11,9 +12,9 @@ import { useOrders } from './api.js';
 import QueuePanel from './QueuePanel.jsx';
 
 const LINKS = [
-  { to: '/staff/waiter', key: 'inbox', end: true },
-  { to: '/staff/waiter/tables', key: 'tables' },
-  { to: '/staff/waiter/new', key: 'newOrder' },
+  { to: '/staff/waiter', key: 'inbox', end: true, Icon: Inbox },
+  { to: '/staff/waiter/tables', key: 'tables', Icon: LayoutGrid },
+  { to: '/staff/waiter/new', key: 'newOrder', Icon: SquarePlus },
 ];
 
 // A new-order toast must not vanish while the waiter is busy elsewhere: it stays until dismissed. (The toast store
@@ -53,23 +54,29 @@ export default function WaiterLayout() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <nav aria-label={t('waiter.nav.label')} className="flex flex-wrap gap-1">
-          {LINKS.map((l) => (
+      <div className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
+        <nav aria-label={t('waiter.nav.label')} className="surface-card flex w-full min-w-0 gap-1 p-1 sm:w-auto">
+          {LINKS.map(({ to, key, end, Icon }) => (
             <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
+              key={to}
+              to={to}
+              end={end}
               className={({ isActive }) =>
-                cx('inline-flex min-h-12 items-center rounded-md px-4 text-base font-medium', isActive ? 'bg-surface-2 text-text' : 'text-text-2 hover:bg-surface-2')
+                cx(
+                  'inline-flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0 rounded-xl px-2 text-sm font-medium transition-ui sm:min-h-12 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-base',
+                  isActive ? 'bg-gradient-soft text-brand-soft-fg ring-1 ring-inset ring-brand-edge' : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                )
               }
             >
-              {t(`waiter.nav.${l.key}`)}
-              {l.key === 'inbox' && placedCount > 0 && (
-                <span className="ml-2 rounded-full bg-primary px-2 text-caption text-primary-text" data-testid="inbox-badge">
-                  {placedCount}
-                </span>
-              )}
+              <Icon aria-hidden="true" className="size-5 shrink-0" />
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                {t(`waiter.nav.${key}`)}
+                {key === 'inbox' && placedCount > 0 && (
+                  <span className="rounded-full bg-gradient-brand px-2 text-caption text-primary-text" data-testid="inbox-badge">
+                    {placedCount}
+                  </span>
+                )}
+              </span>
             </NavLink>
           ))}
         </nav>

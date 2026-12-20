@@ -57,6 +57,20 @@ describe('the public home', () => {
     expect(screen.getByText(/তিনটি স্ক্রিন/)).toHaveClass('sr-only');
   });
 
+  test('the FAQ is native details/summary, and the honest limits (cloud orders, manual payments) are on the page', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'anonymous' });
+    const { container } = view(router);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('heading', { level: 2, name: 'সাধারণ প্রশ্ন' })).toBeInTheDocument();
+    const items = container.querySelectorAll('details');
+    expect(items).toHaveLength(6);
+    for (const d of items) expect(d.querySelector(':scope > summary')).toBeTruthy();
+    expect(screen.getByText(/ইন্টারনেট \(ক্লাউড\) দিয়ে আসে/)).toBeInTheDocument();
+    expect(screen.getByText(/অনলাইন পেমেন্ট গেটওয়ে এখনও নেই/)).toBeInTheDocument();
+    expect(screen.getByText('৳999')).toBeInTheDocument(); // still exactly one price line
+  });
+
   test('there is no contact button until a contact number is configured', async () => {
     const { router, store } = await open();
     store.setState({ user: null, status: 'anonymous' });

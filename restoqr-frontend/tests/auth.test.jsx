@@ -47,6 +47,22 @@ describe('lib/auth: two-factor login contract', () => {
   });
 });
 
+describe('login screen', () => {
+  test('email and PIN are two tabs; each form keeps its panel id and its hint; the brand panel states real product facts', async () => {
+    const { container } = renderScreen(<LoginPage />, { path: '/login', route: '/login' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'সাইন ইন' })).toBeInTheDocument();
+    expect(container.querySelector('form#panel-email')).toBeTruthy();
+    expect(screen.getByText(/ইমেইল ও পাসওয়ার্ড দিয়ে ঢোকেন/)).toBeInTheDocument();
+    expect(screen.getByText(/ওয়েটার কনফার্ম না করা পর্যন্ত QR-এর অর্ডার রান্নাঘরে যায় না/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'পিন দিয়ে' }));
+    expect(container.querySelector('form#panel-pin')).toBeTruthy();
+    expect(container.querySelector('form#panel-email')).toBeNull();
+    expect(screen.getByLabelText('রেস্টুরেন্ট কোড')).toBeInTheDocument();
+    expect(screen.getByText(/রেস্টুরেন্ট কোড ও পিন দিয়ে ঢোকেন/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'হোমে ফিরুন' })).toHaveAttribute('href', '/');
+  });
+});
+
 describe('login with two-factor', () => {
   const toCodeStep = async (api) => {
     renderScreen(<LoginPage />, { path: '/login', route: '/login' });

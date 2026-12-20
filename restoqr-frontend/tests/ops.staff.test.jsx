@@ -130,7 +130,7 @@ describe('Staff (A8)', () => {
   test('reset a waiter PIN shows the new PIN once; setting a manager approval PIN only confirms', async () => {
     const fetch = mockApi({ 'GET /users': USERS, 'POST /users/:id/reset-pin': (_u, _i, body) => ({ user: user('x', 'x', 'waiter', { hasPin: true }), echo: body }) });
     show();
-    const waiterRow = (await screen.findByText('ওয়েটার রহিম')).closest('tr');
+    const waiterRow = (await screen.findByText('ওয়েটার রহিম')).closest('li');
     fireEvent.click(within(waiterRow).getByRole('button', { name: t('ops.staff.resetPin') }));
     fireEvent.change(within(dialog()).getByLabelText(t('ops.staff.pinLabel')), { target: { value: '5656' } });
     fireEvent.click(within(dialog()).getByRole('button', { name: t('common.save') }));
@@ -140,7 +140,7 @@ describe('Staff (A8)', () => {
     expect(within(once).getByText('5656')).toBeInTheDocument();
     fireEvent.click(within(once).getByRole('button', { name: t('ops.staff.secret.done') }));
 
-    const managerRow = (await screen.findByText('m1@demo.test')).closest('tr');
+    const managerRow = (await screen.findByText('m1@demo.test')).closest('li');
     fireEvent.click(within(managerRow).getByRole('button', { name: t('ops.staff.setApprovalPin') }));
     const field = within(dialog()).getByLabelText(t('ops.staff.approvalPin'));
     expect(field).toHaveAttribute('type', 'password');
@@ -158,18 +158,18 @@ describe('Staff (A8)', () => {
       'POST /users/:id/reactivate': { user: user('k1', 'x', 'kitchen') },
     });
     show();
-    const row = (await screen.findByText('ওয়েটার রহিম')).closest('tr');
+    const row = (await screen.findByText('ওয়েটার রহিম')).closest('li');
     fireEvent.click(within(row).getByRole('button', { name: new RegExp(t('ops.staff.deactivate')) }));
     expect(fetch.calls('POST /users/:id/deactivate')).toHaveLength(0); // nothing until confirmed
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t('ops.staff.deactivate') }));
     expect(await screen.findByText(t('errors.LAST_OWNER'))).toBeInTheDocument();
 
     lastOwner = false;
-    fireEvent.click(within((await screen.findByText('ওয়েটার রহিম')).closest('tr')).getByRole('button', { name: new RegExp(t('ops.staff.deactivate')) }));
+    fireEvent.click(within((await screen.findByText('ওয়েটার রহিম')).closest('li')).getByRole('button', { name: new RegExp(t('ops.staff.deactivate')) }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t('ops.staff.deactivate') }));
     expect(await screen.findByText(t('ops.staff.deactivatedToast', { name: 'ওয়েটার রহিম' }))).toBeInTheDocument();
 
-    fireEvent.click(within((await screen.findByText('পুরনো কিচেন')).closest('tr')).getByRole('button', { name: new RegExp(t('ops.staff.reactivate')) }));
+    fireEvent.click(within((await screen.findByText('পুরনো কিচেন')).closest('li')).getByRole('button', { name: new RegExp(t('ops.staff.reactivate')) }));
     await waitFor(() => expect(fetch.calls('POST /users/:id/reactivate')).toHaveLength(1));
   });
 

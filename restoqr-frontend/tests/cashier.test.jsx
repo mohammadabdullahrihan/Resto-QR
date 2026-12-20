@@ -551,18 +551,20 @@ describe('X2 hit areas, states and offline', () => {
     expect(box).not.toBeChecked(); // a click on the label toggles it
   });
 
-  test('the selected payment method has a check icon and a thick primary border, not only a tint', async () => {
+  test('the selected payment method has a check mark and a thick primary border, not only a tint; every method has its icon', async () => {
     mockApi(base());
     openSession();
     const cash = (await screen.findByRole('radio', { name: 'ক্যাশ' })).closest('label');
     expect(cash).toHaveClass('border-2', 'border-primary');
-    expect(cash.querySelector('svg')).not.toBeNull();
+    expect(within(cash).getByTestId('method-check')).toBeInTheDocument();
     const bkash = screen.getByRole('radio', { name: 'বিকাশ' }).closest('label');
     expect(bkash).not.toHaveClass('border-primary');
-    expect(bkash.querySelector('svg')).toBeNull();
+    expect(within(bkash).queryByTestId('method-check')).not.toBeInTheDocument();
+    expect(bkash.querySelector('svg')).not.toBeNull(); // the method's own icon
     fireEvent.click(screen.getByRole('radio', { name: 'বিকাশ' }));
     expect(bkash).toHaveClass('border-primary');
-    expect(bkash.querySelector('svg')).not.toBeNull();
+    expect(within(bkash).getByTestId('method-check')).toBeInTheDocument();
+    expect(within(cash).queryByTestId('method-check')).not.toBeInTheDocument();
   });
 
   test('the totals are a definition list (term / amount pairs)', async () => {
@@ -632,5 +634,57 @@ describe('cashier route gating', () => {
     visit({ role });
     expect(await screen.findByText(`${role} home`)).toBeInTheDocument();
     expect(screen.queryByText('কোনো খোলা টেবিল নেই')).not.toBeInTheDocument();
+  });
+});
+
+describe('X1/X2 restyle: summary, receipt and the separated special actions', () => {
+  const served = order('o1', 7, 'served');
+  const base = () => ({ 'GET /sessions/s1': sessionBody([served]), 'POST /sessions/s1/bill': sessionBody([served]), 'GET /restaurant': RESTAURANT });
+
+  test('the list opens with a summary: money still owed, open tables, tables at billing', async () => {
+    mockApi({
+      'GET /sessions': {
+        items: [
+          { id: 's1', tableId: 't1', tableLabel: 'T5', status: 'billing', openedAt: ago(40), orderCount: 2, runningTotal: 43000 },
+          { id: 's2', tableId: 't2', tableLabel: 'T9', status: 'open', openedAt: ago(5), orderCount: 1, runningTotal: 21500 },
+        ],
+      },
+    });
+    renderScreen(<CashierHome />, { user: cashier });
+    await screen.findByRole('link', { name: /T5/ });
+    const card = (label) => screen.getByText(label).closest('div.surface-raised');
+    expect(card('মোট বকেয়া')).toHaveTextContent('৳645');
+    expect(card('খোলা টেবিল')).toHaveTextContent('2');
+    expect(card('বিলিং-এ আছে')).toHaveTextContent('1');
+    // each row says its state in words and with an icon, not only with the strip colour
+    const row = screen.getByRole('link', { name: /T5/ });
+    expect(row).toHaveTextContent('বিলিং');
+    expect(row.querySelector('svg')).not.toBeNull();
+  });
+
+  test('the bill reads as one receipt: restaurant, orders with big quantities, then the totals and a big total', async () => {
+    mockApi(base());
+    openSession();
+    const totals = await screen.findByRole('region', { name: 'বিলের হিসাব' });
+    const receipt = totals.closest('div.surface-raised');
+    await waitFor(() => expect(receipt).toHaveTextContent('ডেমো রেস্টুরেন্ট'));
+    expect(within(receipt).getByText('2×')).toBeInTheDocument(); // the quantity badge of the line
+    expect(within(receipt).getByText('অর্ডার #7')).toBeInTheDocument();
+    expect(totals).toHaveTextContent('৳215');
+  });
+
+  test('walkout and refunds live together in a separate "special actions" zone; a cashier never sees the walkout', async () => {
+    mockApi(base());
+    const { unmount } = openSession({ user: { role: 'manager' } });
+    const zone = await screen.findByRole('region', { name: 'বিশেষ কাজ' });
+    expect(within(zone).getByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' })).toBeEnabled();
+    expect(screen.getAllByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' })).toHaveLength(1);
+    unmount();
+
+    mockApi(base());
+    openSession();
+    await screen.findByRole('region', { name: 'বিলের হিসাব' });
+    expect(screen.queryByRole('button', { name: 'বিল ছাড়া টেবিল বন্ধ করুন' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'বিশেষ কাজ' })).not.toBeInTheDocument();
   });
 });

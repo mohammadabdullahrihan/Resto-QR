@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
+import { Banknote, Check, CircleCheck, Coins, CreditCard, Smartphone, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Card, Input, Money, cx } from '../../components/ui/index.js';
+import { Banner, Button, Card, IconTile, Input, Money, PriceTag, cx } from '../../components/ui/index.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { fromPaisa, toPaisa } from '../../lib/money.js';
 import { METHODS, MOBILE_METHODS, TRX_ID, sum } from './constants.js';
 import { postPayment } from './api.js';
+
+const METHOD_ICON = { cash: Banknote, bkash: Smartphone, nagad: Wallet, card: CreditCard };
 
 /**
  * Take the payment for the ticked (served) orders. The amount is never sent: the server adds up the orders.
@@ -65,51 +67,67 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
   }
 
   return (
-    <Card as="form" onSubmit={submit} noValidate aria-labelledby="pay-title" className="space-y-4">
-      <h2 id="pay-title" className="text-xl font-bold">
-        {t('cashier.pay.title')}
-      </h2>
+    <Card as="form" onSubmit={submit} noValidate aria-labelledby="pay-title" variant="raised" padding="lg" className="space-y-5">
+      <div className="flex items-center gap-3">
+        <IconTile icon={Banknote} solid />
+        <h2 id="pay-title" className="type-heading">
+          {t('cashier.pay.title')}
+        </h2>
+      </div>
+
+      <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-soft p-4 text-text">
+        <span className="type-subheading">{t('cashier.bill.payable')}</span>
+        <PriceTag paisa={amount} size="xl" />
+      </p>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium">{t('cashier.pay.method')}</legend>
-        <div className="flex flex-wrap gap-2 rounded-lg bg-surface-2 p-1">
-          {METHODS.map((m) => (
-            <label
-              key={m}
-              className={cx(
-                'flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border-2 px-3 text-base font-medium focus-within:ring-2 focus-within:ring-focus',
-                method === m ? 'border-primary bg-surface text-text elevate-sm' : 'border-transparent text-text-2 hover:text-text',
-              )}
-            >
-              <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setErrors({}); setBanner(null); }} className="sr-only" />
-              {method === m && <Check aria-hidden="true" className="size-5" />}
-              {t(`cashier.methods.${m}`)}
-            </label>
-          ))}
+        <legend className="mb-2 type-label">{t('cashier.pay.method')}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {METHODS.map((m) => {
+            const on = method === m;
+            return (
+              <label
+                key={m}
+                className={cx(
+                  'relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 text-center shadow-sm transition-ui focus-within:ring-2 focus-within:ring-focus active:translate-y-px',
+                  on ? 'border-primary bg-brand-soft text-brand-soft-fg' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2',
+                )}
+              >
+                <input type="radio" name="method" value={m} checked={on} onChange={() => { setMethod(m); setErrors({}); setBanner(null); }} className="sr-only" />
+                <IconTile icon={METHOD_ICON[m]} tone={on ? 'brand' : 'neutral'} />
+                <span className={cx('text-base', on ? 'font-bold' : 'font-medium')}>{t(`cashier.methods.${m}`)}</span>
+                {on && (
+                  <span data-testid="method-check" aria-hidden="true" className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-gradient-brand text-primary-text">
+                    <Check className="size-4" />
+                  </span>
+                )}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
 
-      <p className="flex items-baseline justify-between text-lg">
-        <span>{t('cashier.bill.payable')}</span>
-        <Money paisa={amount} className="text-2xl font-bold" />
-      </p>
-
       {cash && (
-        <div className="space-y-2">
-          <Input
-            label={t('cashier.pay.tendered')}
-            inputMode="decimal"
-            autoComplete="off"
-            size="lg"
-            value={tenderedText}
-            onChange={(e) => setTenderedText(e.target.value)}
-            error={errors.tendered ?? (tenderedLow ? t('cashier.pay.tenderedLow') : undefined)}
-          />
-          <Button variant="secondary" size="lg" onClick={() => setTenderedText(fromPaisa(amount))} disabled={!orders.length}>
-            {t('cashier.pay.exact')}
-          </Button>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-48 flex-1">
+              <Input
+                label={t('cashier.pay.tendered')}
+                inputMode="decimal"
+                autoComplete="off"
+                size="lg"
+                value={tenderedText}
+                onChange={(e) => setTenderedText(e.target.value)}
+                error={errors.tendered ?? (tenderedLow ? t('cashier.pay.tenderedLow') : undefined)}
+              />
+            </div>
+            <Button variant="soft" size="lg" onClick={() => setTenderedText(fromPaisa(amount))} disabled={!orders.length}>
+              <Coins aria-hidden="true" className="size-5" />
+              {t('cashier.pay.exact')}
+            </Button>
+          </div>
           {tendered !== null && tendered >= amount && (
-            <p className="flex items-baseline justify-between rounded-md bg-success-bg p-3 text-lg text-success" role="status">
+            <p className="flex items-baseline justify-between rounded-2xl bg-success-bg p-4 text-lg font-medium text-success ring-1 ring-inset ring-current/15" role="status">
               <span>{t('cashier.pay.change')}</span>
               <Money paisa={tendered - amount} className="text-2xl font-bold" />
             </p>
@@ -138,6 +156,7 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
       {!online && <Banner tone="warning">{t('cashier.offlineBanner')}</Banner>}
 
       <Button type="submit" size="lg" className="w-full" loading={pay.isPending} disabled={!ready || pay.isPending}>
+        <CircleCheck aria-hidden="true" className="size-5" />
         {t('cashier.pay.submit')}
       </Button>
     </Card>

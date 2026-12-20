@@ -22,8 +22,10 @@
       "age": "for {{minutes}} min",
       "ageHours": "for {{hours}} h {{minutes}} min",
       "table": "Table {{label}}",
-      "unknownTable": "Table"
+      "unknownTable": "Table",
+      "stats": { "outstanding": "Total outstanding", "tables": "Open tables", "billing": "At billing" }
     },
+    "zone": { "title": "Special actions", "hint": "Outside a normal payment: refunds, closing a table without a bill" },
     "session": {
       "open": "Open",
       "billing": "Billing",

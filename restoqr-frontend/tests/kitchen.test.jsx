@@ -73,6 +73,18 @@ describe('K1 kitchen board', () => {
     expect(resolveTheme('light')).toBe('light');
   });
 
+  test('item lines lead with a big quantity badge ("2×") and each column header shows its own count', async () => {
+    mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'confirmed'), order('o2', 6, 'preparing'), order('o3', 7, 'preparing')], nextCursor: null } });
+    renderScreen(<KitchenHome />, { user: kitchen });
+    const ticket = await screen.findByRole('article', { name: /#5/ });
+    expect(within(ticket).getByText('2×')).toBeInTheDocument();
+    expect(within(ticket).getByText('বিরিয়ানি')).toBeInTheDocument();
+    expect(within(col('নতুন')).getByRole('heading', { level: 2 })).toHaveTextContent('1');
+    expect(within(col('রান্নায়')).getByRole('heading', { level: 2 })).toHaveTextContent('2');
+    expect(within(col('প্রস্তুত')).getByRole('heading', { level: 2 })).toHaveTextContent('0');
+    expect(screen.getByText('3টি অর্ডার চলছে')).toBeInTheDocument();
+  });
+
   test('a ticket waiting over 15 minutes turns late (pulsing border, warning text)', async () => {
     mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'confirmed', { confirmedAt: ago(20), placedAt: ago(21) }), order('o2', 6, 'confirmed', { confirmedAt: ago(9) })], nextCursor: null } });
     renderScreen(<KitchenHome />, { user: kitchen });

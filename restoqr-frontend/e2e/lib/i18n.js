@@ -5,8 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/i18n/locales/bn');
+// Deep merge: one area may be split over several files (customer.json + customerOrder.json both hold `customer.*` keys).
+const merge = (into, from) => {
+  for (const [k, v] of Object.entries(from)) into[k] = v && typeof v === 'object' ? merge(into[k] ?? {}, v) : v;
+  return into;
+};
 const tree = {};
-for (const file of fs.readdirSync(DIR).filter((f) => f.endsWith('.json'))) Object.assign(tree, JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8')));
+for (const file of fs.readdirSync(DIR).filter((f) => f.endsWith('.json'))) merge(tree, JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8')));
 
 const plural = new Intl.PluralRules('bn');
 const walk = (key) => key.split('.').reduce((node, part) => (node && typeof node === 'object' ? node[part] : undefined), tree);

@@ -131,5 +131,16 @@ describe('W4 tables & calls', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'আবার চেষ্টা করুন' }));
     expect(await screen.findByRole('button', { name: /^5/ })).toBeInTheDocument();
   });
+  test('the legend counts the tables in each state (icon, word and number)', async () => {
+    mockApi({ 'GET /tables': { items: tables }, 'GET /sessions': { items: sessions }, 'GET /calls': { items: calls } });
+    open();
+    await screen.findByRole('button', { name: /^5/ });
+    const legend = screen.getByRole('list', { name: 'টেবিলের অবস্থা' });
+    const item = (word) => within(legend).getByText(word).closest('li');
+    expect(item('ওয়েটার ডাকছে')).toHaveTextContent('1');
+    expect(item('অর্ডার চলছে')).toHaveTextContent('1');
+    expect(item('বিল চাইছে')).toHaveTextContent('1');
+    expect(item('খালি')).toHaveTextContent('0');
+  });
 });
 

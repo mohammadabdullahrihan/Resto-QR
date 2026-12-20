@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BarChart3 } from 'lucide-react';
+import { Banknote, BarChart3, HandCoins, Percent, ShoppingBag, TrendingUp, Undo2 } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { dhakaDate } from '../../../lib/format.js';
 import { useNow } from '../../../lib/useNow.js';
-import { Card, DataTable, EmptyState, Input, Money, Skeleton, Tabs, TabPanel } from '../../../components/ui/index.js';
+import { Badge, DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Skeleton, StatCard, Tabs, TabPanel } from '../../../components/ui/index.js';
 import { useSalesReport, useTopItems } from './api.js';
 import { dayLabel, presetRange, rangeProblem } from './helpers.js';
 import { QueryError, SignedMoney } from './parts.jsx';
 
 const PRESETS = ['today', 'days7', 'days30', 'custom'];
 const CARDS = [
-  ['orders', 'ops.reports.cards.orders', 'count'],
-  ['gross', 'ops.reports.cards.gross', 'money'],
-  ['vat', 'ops.reports.cards.vat', 'money'],
-  ['serviceCharge', 'ops.reports.cards.serviceCharge', 'money'],
-  ['refunds', 'ops.reports.cards.refunds', 'money'],
-  ['net', 'ops.reports.cards.net', 'signed'],
+  ['orders', 'ops.reports.cards.orders', 'count', ShoppingBag, 'violet'],
+  ['gross', 'ops.reports.cards.gross', 'money', Banknote, 'success'],
+  ['vat', 'ops.reports.cards.vat', 'money', Percent, 'info'],
+  ['serviceCharge', 'ops.reports.cards.serviceCharge', 'money', HandCoins, 'warning'],
+  ['refunds', 'ops.reports.cards.refunds', 'money', Undo2, 'danger'],
+  ['net', 'ops.reports.cards.net', 'signed', TrendingUp, 'teal'],
 ];
 
 function Figure({ value, kind }) {
@@ -48,15 +48,25 @@ export default function ReportsPage() {
     { key: 'refunds', header: t('ops.reports.byDay.refunds'), align: 'right', render: (r) => <Money paisa={r.refunds} /> },
     { key: 'net', header: t('ops.reports.byDay.net'), align: 'right', render: (r) => <SignedMoney paisa={r.net} /> },
   ];
+  const topRows = top.data ?? [];
   const topColumns = [
-    { key: 'name', header: t('ops.reports.top.name') },
+    {
+      key: 'name',
+      header: t('ops.reports.top.name'),
+      render: (r) => (
+        <span className="flex items-center gap-3 py-1">
+          <Badge tone={topRows.indexOf(r) < 3 ? 'brand' : 'neutral'} className="min-w-6 justify-center">{topRows.indexOf(r) + 1}</Badge>
+          <span>{r.name}</span>
+        </span>
+      ),
+    },
     { key: 'qty', header: t('ops.reports.top.qty'), align: 'right' },
     { key: 'revenue', header: t('ops.reports.top.revenue'), align: 'right', render: (r) => <Money paisa={r.revenue} /> },
   ];
 
   return (
     <section>
-      <PageHeader title={t('ops.reports.title')} subtitle={ready ? t('ops.reports.period', { from: dayLabel(range.from), to: dayLabel(range.to) }) : undefined} />
+      <PageHeader icon={BarChart3} title={t('ops.reports.title')} subtitle={ready ? t('ops.reports.period', { from: dayLabel(range.from), to: dayLabel(range.to) }) : undefined} />
 
       <Tabs tabs={tabs} value={preset} onChange={setPreset} label={t('ops.reports.range.label')} />
       <TabPanel id={preset} className="mt-4">
@@ -74,37 +84,38 @@ export default function ReportsPage() {
           </div>
         )}
 
-        {problem === 'incomplete' && <EmptyState icon={BarChart3} title={t('ops.reports.pickRange')} />}
+        {problem === 'incomplete' && <EmptyState illustration={<Illustration name="chart" />} title={t('ops.reports.pickRange')} />}
 
         {ready && sales.isError && <QueryError className="mb-4" error={sales.error} onRetry={() => sales.refetch()} />}
 
         {ready && sales.isPending && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
             {CARDS.map(([key]) => (
-              <Skeleton key={key} className="h-20 w-full" />
+              <Skeleton key={key} className="h-32 w-full" />
             ))}
           </div>
         )}
 
-        {ready && data && empty && <EmptyState icon={BarChart3} title={t('ops.reports.empty')} />}
+        {ready && data && empty && <EmptyState illustration={<Illustration name="chart" />} boxed title={t('ops.reports.empty')} />}
 
         {ready && data && !empty && (
           <>
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {CARDS.map(([key, label, kind]) => (
-                <Card key={key}>
-                  <dt className="text-sm text-text-2">{t(label)}</dt>
-                  <dd className="mt-1 text-2xl font-bold">
-                    <Figure value={data[key]} kind={kind} />
-                  </dd>
-                  {key === 'refunds' && <dd className="text-sm text-text-2">{t('ops.reports.refundCount', { count: data.refundCount })}</dd>}
-                </Card>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {CARDS.map(([key, label, kind, icon, tone]) => (
+                <StatCard
+                  key={key}
+                  label={t(label)}
+                  icon={icon}
+                  tone={tone}
+                  value={<Figure value={data[key]} kind={kind} />}
+                  hint={key === 'refunds' ? t('ops.reports.refundCount', { count: data.refundCount }) : undefined}
+                />
               ))}
-            </dl>
+            </div>
 
             {data.byDay.length > 1 && (
               <>
-                <h2 className="mb-2 mt-6 text-xl font-bold">{t('ops.reports.byDay.title')}</h2>
+                <SectionHeader className="mt-8" title={t('ops.reports.byDay.title')} />
                 <DataTable caption={t('ops.reports.byDay.title')} columns={dayColumns} rows={data.byDay} rowKey={(r) => r.date} />
               </>
             )}
@@ -113,16 +124,16 @@ export default function ReportsPage() {
 
         {ready && !empty && (
           <>
-            <h2 className="mb-2 mt-6 text-xl font-bold">{t('ops.reports.top.title')}</h2>
+            <SectionHeader className="mt-8" title={t('ops.reports.top.title')} />
             {top.isError && <QueryError error={top.error} onRetry={() => top.refetch()} />}
             {!top.isError && (
               <DataTable
                 caption={t('ops.reports.top.title')}
                 columns={topColumns}
-                rows={top.data ?? []}
+                rows={topRows}
                 rowKey={(r) => r.menuItemId}
                 loading={top.isPending}
-                empty={<EmptyState title={t('ops.reports.top.empty')} />}
+                empty={<EmptyState illustration={<Illustration name="plate" className="w-32" />} title={t('ops.reports.top.empty')} />}
               />
             )}
           </>

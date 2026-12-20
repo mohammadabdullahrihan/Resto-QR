@@ -95,6 +95,11 @@
       "none": "Not provided",
       "created": "Created",
       "scope": "Orders and menu content are not visible here."
+    },
+    "stats": {
+      "total": "All restaurants",
+      "active": "Active restaurants",
+      "suspended": "Suspended restaurants"
     }
   }
 }
