@@ -50,6 +50,10 @@ function context() {
   if (!Ctor) return null;
   try {
     ctx = new Ctor();
+    // A tablet that sleeps or a tab that goes to the background suspends audio; say so, so the toggle shows "tap to enable" again.
+    ctx.addEventListener?.('statechange', () => {
+      if (ctx) useStaffSound.setState({ unlocked: ctx.state === 'running' });
+    });
   } catch {
     ctx = null;
   }

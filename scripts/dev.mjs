@@ -61,7 +61,7 @@ function readEnv(file) {
   if (!fs.existsSync(file)) return out;
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
-    if (m) out[m[1]] = m[2];
+    if (m) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); // KEY="value" and KEY='value' mean value
   }
   return out;
 }
@@ -76,7 +76,13 @@ if (!fs.existsSync(envFile)) {
   say(`${C.yellow}Created restoqr-backend/.env with fresh random secrets (it is git-ignored).${C.off}`);
 }
 const beEnv = readEnv(envFile);
-if (beEnv.NODE_ENV === 'production') fail('restoqr-backend/.env says NODE_ENV=production. This command is for local development only.');
+if (beEnv.NODE_ENV === 'production' || process.env.NODE_ENV === 'production') fail('NODE_ENV is production. This command is for local development only.');
+// The seeds create accounts with known passwords, so they must only ever touch a database on this machine.
+const mongoUri = process.env.MONGODB_URI || beEnv.MONGODB_URI || 'mongodb://127.0.0.1:27017/restoqr';
+const mongoHosts = (mongoUri.match(/^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/)?.[1] ?? '').split(',').map((h) => h.replace(/:\d+$/, '').replace(/^\[|\]$/g, ''));
+if (!mongoHosts.length || !mongoHosts.every((h) => ['127.0.0.1', 'localhost', '::1'].includes(h)) || mongoUri.startsWith('mongodb+srv')) {
+  fail('MONGODB_URI does not point at this machine. `npm run dev` seeds demo accounts with known passwords, so it refuses to run against a shared or hosted database (use restoqr-backend directly for that).');
+}
 
 for (const [name, dir] of [['backend', BE], ['frontend', FE]]) {
   if (fs.existsSync(path.join(dir, 'node_modules'))) continue;

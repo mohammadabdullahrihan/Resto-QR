@@ -56,7 +56,8 @@ async function createFoundation() {
     if (await Restaurant.exists({ slug: SAMPLE.slug })) return null;
     const restaurant = await Restaurant.create({ name: SAMPLE.name, slug: SAMPLE.slug, vatPercent: SAMPLE.vatPercent, serviceChargePercent: SAMPLE.serviceChargePercent, phone: SAMPLE.phone, address: SAMPLE.address });
     const out = { restaurant, users: {}, items: [], tables: [] };
-    await runWithTenant(restaurant._id, async () => {
+    try {
+      await runWithTenant(restaurant._id, async () => {
       for (const s of SAMPLE_STAFF) {
         const user = await User.create({
           name: s.name,
@@ -77,7 +78,11 @@ async function createFoundation() {
         const doc = await Table.create(t);
         out.tables.push({ id: String(doc._id), label: doc.label, qrToken: doc.qrToken });
       }
-    });
+      });
+    } catch (e) {
+      await removeSample(restaurant._id).catch(() => {}); // never leave a half-built restaurant that blocks the next run
+      throw e;
+    }
     return out;
   });
 }

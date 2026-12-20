@@ -18,6 +18,10 @@ export function emitSafe(restaurantId, room, event, payload) {
 export const dropRestaurant = (restaurantId) => safely(() => disconnectRestaurant(restaurantId));
 /** Drop the live sockets of one table's customers (QR rotated / table deactivated). */
 export const dropTable = (restaurantId, tableId) => safely(() => disconnectRoom(restaurantId, ROOMS.table(tableId)));
+/** `dropTable` after a short grace, so the last event of the closing party is delivered first. Never keeps the process alive. */
+export function dropTableLater(restaurantId, tableId, ms = 3000) {
+  setTimeout(() => dropTable(restaurantId, tableId), ms).unref?.();
+}
 /** Drop the live sockets of one staff member (deactivated / role or PIN changed). */
 export const dropUser = (userId) => safely(() => disconnectUser(userId));
 

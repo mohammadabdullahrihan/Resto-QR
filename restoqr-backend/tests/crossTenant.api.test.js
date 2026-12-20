@@ -178,6 +178,14 @@ describe('tenant A’s ids inside tenant B’s request body', () => {
     expect(logo.status).toBe(400);
   });
 
+  test('an image id cannot climb out of the restaurant’s folder with ../ or extra segments (security audit L3)', async () => {
+    const own = (publicId) => ({ publicId, url: 'https://res.cloudinary.com/x/pic.jpg', width: 10, height: 10 });
+    for (const bad of [`restoqr/${B.restaurant._id}/menu/../../${A.restaurant._id}/menu/x`, `restoqr/${B.restaurant._id}/menu/a/b`, `restoqr/${B.restaurant._id}/menu/a.jpg`]) {
+      expect((await asB('PATCH', `/menu/items/${B.ids.itemId}`, { image: own(bad) })).status).toBe(400);
+    }
+    expect((await asB('PATCH', `/menu/items/${B.ids.itemId}`, { image: own(`restoqr/${B.restaurant._id}/menu/fine_name-1`) })).status).toBe(200);
+  });
+
   test('upload signatures are scoped to the caller’s own folder', async () => {
     const res = await asB('POST', '/uploads/sign', { kind: 'menu' });
     expect(res.status).toBe(200);

@@ -72,6 +72,17 @@ describe('account lockout', () => {
   });
 });
 
+describe('password lockout under a parallel burst (security audit L2)', () => {
+  resetEach();
+  test('ten wrong passwords sent at once still lock the account (the counter is incremented atomically)', async () => {
+    await makeRestaurant('alpha');
+    await Promise.all(Array.from({ length: 10 }, () => login('owner@alpha.test', 'wrong')));
+    const res = await login();
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('ACCOUNT_LOCKED');
+  });
+});
+
 describe('PIN login: spraying PINs', () => {
   resetEach();
   const pin = (slug, p) => request(app).post('/api/v1/auth/pin-login').send({ restaurantSlug: slug, pin: p });
@@ -94,6 +105,22 @@ describe('PIN login: spraying PINs', () => {
     expect(otherSlug.status).toBe(401);
     expect(otherSlug.body).toEqual(wrong.body); // no way to tell "no such restaurant" from "wrong PIN"
     expect(wrong.headers['set-cookie']).toBeUndefined();
+  });
+
+  test('many different clients guessing at ONE restaurant are stopped by the per-restaurant brake (security audit M3)', async () => {
+    await makeRestaurant('brake-x');
+    await makeRestaurant('brake-y');
+    app.set('trust proxy', 1); // tests run without a proxy; production has exactly one, which is what makes X-Forwarded-For the client IP
+    try {
+      await withLimits(async () => {
+        const from = (slug, ip) => request(app).post('/api/v1/auth/pin-login').set('X-Forwarded-For', ip).send({ restaurantSlug: slug, pin: '0000' });
+        for (let i = 0; i < 30; i++) expect((await from('brake-x', `10.1.0.${i + 1}`)).status).toBe(401); // each IP stays under its own 5
+        expect((await from('brake-x', '10.9.9.9')).status).toBe(429); // the 31st failure, from a fresh IP
+        expect((await from('brake-y', '10.9.9.10')).status).toBe(401); // another restaurant is unaffected
+      });
+    } finally {
+      app.set('trust proxy', false);
+    }
   });
 
   test('five misses in one restaurant block that restaurant for this client, even for the right PIN; another restaurant is unaffected', async () => {

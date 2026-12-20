@@ -8,6 +8,7 @@ import { getTenantId } from '../../utils/tenantContext.js';
 import { AppError, badRequest, conflict, notFound } from '../../utils/errors.js';
 import { emitOrderStatus } from '../orders/orders.events.js';
 import { ROOMS } from '../../sockets/events.js';
+import { dropTableLater } from '../../sockets/emit.js';
 import { stateInvalid } from '../orders/orders.service.js';
 
 const isDuplicateKey = (e) => e?.code === 11000;
@@ -101,6 +102,9 @@ export async function createPayment(input, actor) {
   // 5. After the commit: tell the floor. (Failures here never fail the request.)
   const paid = await Order.find({ _id: { $in: orders.map((o) => o._id) } });
   for (const o of paid) emitOrderStatus(restaurantId, o, { rooms: [ROOMS.WAITERS] });
+  // The party is gone: after a short grace, end the sockets still on their table's room so they cannot receive the next
+  // party's live events (a reconnect with the old token is refused, see sockets/index.js).
+  if (closed) dropTableLater(restaurantId, session.tableId);
   return { payment, orders: paid, session: { id: String(session._id), status: closed ? 'closed' : session.status }, replayed: false };
 }
 

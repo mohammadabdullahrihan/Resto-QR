@@ -51,8 +51,10 @@ export async function authenticateTable(req, _res, next) {
     const { table } = session;
 
     // A token from before the table's last session closed (the previous party's) still reads, but `stale` blocks writes.
-    const stale = (payload.ge ?? 0) !== (table.guestEpoch ?? 0);
-    req.table = { id: String(table._id), label: table.label, restaurantId: String(table.restaurantId), stale };
+    const ge = payload.ge ?? 0;
+    const epoch = table.guestEpoch ?? 0;
+    const stale = ge !== epoch;
+    req.table = { id: String(table._id), label: table.label, restaurantId: String(table.restaurantId), stale, ge, epoch };
     return runWithTenant(table.restaurantId, () => next());
   } catch (err) {
     return next(err);

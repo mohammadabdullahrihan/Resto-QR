@@ -65,6 +65,7 @@ export default function SessionPage() {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
         {offlineBanner}
+        <BillCallAlert />
         <SkeletonList rows={4} rowClassName="h-24" />
       </section>
     );
@@ -73,6 +74,7 @@ export default function SessionPage() {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
         {offlineBanner}
+        <BillCallAlert />
         {loadFailed}
         <div className="flex gap-2">
           <Button onClick={() => bill.refetch()}>{t('common.retry')}</Button>

@@ -22,7 +22,7 @@
 | POST | `/api/v1/auth/login` | public | body: email: string, password: string | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/logout` | public | — | — |
 | GET | `/api/v1/auth/me` | staff token (also limited sessions) | — | — |
-| POST | `/api/v1/auth/pin-login` | public | body: restaurantSlug: string, pin: string | PIN login: 5 failures / 5 min / restaurant+IP |
+| POST | `/api/v1/auth/pin-login` | public | body: restaurantSlug: string, pin: string | PIN login: 5 failures / 5 min / restaurant+IP, PIN login: 30 failures / 15 min / restaurant |
 | POST | `/api/v1/auth/refresh` | public | — | — |
 
 ## calls
@@ -146,7 +146,7 @@
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
-| POST | `/api/v1/uploads/sign` | owner, manager (staff token) | body: kind: menu\|logo | — |
+| POST | `/api/v1/uploads/sign` | owner, manager (staff token) | body: kind: menu\|logo | upload signature: 30 / 10 min / user |
 
 ## users
 

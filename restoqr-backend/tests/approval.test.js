@@ -2,7 +2,7 @@ import { startDb, stopDb, clearDb, makeRestaurant } from './helpers.js';
 import { User } from '../src/models/User.js';
 import { AuditLog } from '../src/models/AuditLog.js';
 import { ApprovalAttempt } from '../src/models/ApprovalAttempt.js';
-import { verifyApproverPin, MAX_PIN_STRIKES, APPROVER_BRAKE_LIMIT, APPROVER_BRAKE_WINDOW_MS } from '../src/utils/approval.js';
+import { verifyApproverPin, MAX_PIN_STRIKES, APPROVER_BRAKE_LIMIT, APPROVER_BRAKE_WINDOW_MS, DAILY_PIN_LIMIT } from '../src/utils/approval.js';
 import { hashSecret } from '../src/modules/auth/auth.service.js';
 import { runWithTenant, runUnscoped } from '../src/utils/tenantContext.js';
 
@@ -233,4 +233,33 @@ describe('the per-approver brake against distributed guessing', () => {
     await lockedPairs(a, manager, mk, APPROVER_BRAKE_LIMIT / MAX_PIN_STRIKES);
     expect(String((await verify(a.restaurant._id, other._id, '2468', cashier._id))._id)).toBe(String(other._id));
   });
+});
+
+test('cumulative brake: 9 wrong PINs over several streaks lock the pair for an hour, and every further wrong PIN is audited (security audit M2)', async () => {
+  const { a, manager, cashier } = await world();
+  const wrong = () => fails(verify(a.restaurant._id, manager._id, '0000', cashier._id));
+  const unlock = () => runUnscoped(() => ApprovalAttempt.updateOne({ approverId: manager._id, requesterId: cashier._id }, { $set: { lockedUntil: null, failedAttempts: 0 } }));
+  // Three streaks of three wrong PINs, the 5-minute lock "waited out" between them (simulated): 9 in total.
+  for (let streak = 0; streak < 3; streak++) {
+    for (let i = 0; i < MAX_PIN_STRIKES; i++) expect(await wrong()).toMatchObject({ status: 401 });
+    if (streak < 2) await unlock(); // not after the last one: that is the hour-long lock we want to look at
+  }
+  const row = await pairRow(manager._id, cashier._id);
+  expect(row.dayFailures).toBe(DAILY_PIN_LIMIT);
+  expect(row.lockedUntil.getTime() - Date.now()).toBeGreaterThan(30 * 60 * 1000); // an hour, not 5 minutes
+  expect(await fails(verify(a.restaurant._id, manager._id, '2468', cashier._id))).toMatchObject({ status: 429, code: 'PIN_LOCKED' });
+  const audit = await runUnscoped(() => AuditLog.findOne({ action: 'auth.pin_locked', entityId: manager._id, 'after.reason': 'daily_limit' }));
+  expect(audit).toBeTruthy();
+  // A correct PIN after the lock lapses works, and does not erase the day's tally.
+  await unlock();
+  expect(await verify(a.restaurant._id, manager._id, '2468', cashier._id)).toBeTruthy();
+  expect((await pairRow(manager._id, cashier._id)).dayFailures).toBe(DAILY_PIN_LIMIT);
+});
+
+test('the daily tally restarts after 24 hours', async () => {
+  const { a, manager, cashier } = await world();
+  for (let i = 0; i < 2; i++) await fails(verify(a.restaurant._id, manager._id, '0000', cashier._id));
+  await runUnscoped(() => ApprovalAttempt.updateOne({ approverId: manager._id, requesterId: cashier._id }, { $set: { dayStart: new Date(Date.now() - 25 * 3600_000), lastAttemptAt: new Date(Date.now() - 25 * 3600_000) } }));
+  await fails(verify(a.restaurant._id, manager._id, '0000', cashier._id));
+  expect((await pairRow(manager._id, cashier._id)).dayFailures).toBe(1);
 });

@@ -49,12 +49,12 @@ export async function startSession(user) {
 export const publicUser = toPublicUser;
 
 export async function registerFailure(user) {
-  const attempts = user.failedLoginAttempts + 1;
-  const update =
-    attempts >= MAX_FAILED
-      ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MS) }
-      : { failedLoginAttempts: attempts };
-  await User.updateOne({ _id: user._id }, update, { unscoped: true });
+  // Atomic: a burst of parallel wrong passwords each increments the SAME counter, so they cannot all read "0" and
+  // never reach the limit. Whoever's increment reaches the limit sets the lock.
+  const after = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLoginAttempts: 1 } }, { returnDocument: 'after', unscoped: true });
+  if (after && after.failedLoginAttempts >= MAX_FAILED) {
+    await User.updateOne({ _id: user._id, failedLoginAttempts: { $gte: MAX_FAILED } }, { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MS) }, { unscoped: true });
+  }
 }
 
 export function loginWithPassword(email, password) {

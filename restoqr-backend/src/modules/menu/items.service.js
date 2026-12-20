@@ -32,7 +32,8 @@ async function assertCategory(categoryId) {
 
 /** Uploads are signed under restoqr/{restaurantId}/menu/, so a saved image must live there. */
 function assertImage(req, image) {
-  if (image && !image.publicId.startsWith(`restoqr/${req.user.restaurantId}/menu/`)) {
+  // The part after the folder must be a plain file name: no `/`, `..` or dots, so the id cannot climb into another folder.
+  if (image && !new RegExp(`^restoqr/${req.user.restaurantId}/menu/[A-Za-z0-9_-]{1,100}$`).test(image.publicId)) {
     throw invalid('image.publicId', "must be one of this restaurant's menu uploads");
   }
 }

@@ -13,6 +13,10 @@ const approvalAttemptSchema = new mongoose.Schema({
   lockedUntil: { type: Date, default: null },
   // Last time an attempt was reserved: the window of the per-approver brake (sum of failedAttempts over 15 min).
   lastAttemptAt: { type: Date, default: null },
+  // Wrong PINs of this pair over a rolling 24 h window (NOT reset by a correct PIN, nor by a lock lapsing): the streak
+  // lock alone allows 36 guesses an hour for ever, which is enough to walk through a 4-digit PIN in days.
+  dayFailures: { type: Number, default: 0 },
+  dayStart: { type: Date, default: null },
 });
 
 approvalAttemptSchema.index({ restaurantId: 1, approverId: 1, requesterId: 1 }, { unique: true });

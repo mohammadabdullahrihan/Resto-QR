@@ -35,7 +35,11 @@ async function authStaff(token) {
 /** Customer: a table-session token whose table is still active and whose QR was not rotated. */
 async function authTable(token) {
   const p = verifyTableToken(token);
-  if (!(await loadTableSession(p))) throw new Error('UNAUTHORIZED');
+  const session = await loadTableSession(p);
+  // `'suspended'` is a truthy string: only a real session object passes. A token from a previous party (older
+  // guestEpoch) must not receive the next party's live events either, so it gets no socket at all.
+  if (!session || typeof session !== 'object') throw new Error('UNAUTHORIZED');
+  if ((p.ge ?? 0) !== (session.table.guestEpoch ?? 0)) throw new Error('UNAUTHORIZED');
   return { kind: 'table', tableId: String(p.tableId), restaurantId: String(p.restaurantId), exp: p.exp };
 }
 

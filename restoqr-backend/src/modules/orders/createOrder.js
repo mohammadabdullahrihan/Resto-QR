@@ -28,7 +28,7 @@ class SessionClosedRace extends Error {}
  *          clientOrderId:string, tableNote?:string, actorId?:string}} input
  * @returns {Promise<{order: import('mongoose').Document, replayed: boolean}>}
  */
-export async function createOrder({ source, tableId, items, clientOrderId, tableNote, actorId }) {
+export async function createOrder({ source, tableId, items, clientOrderId, tableNote, actorId, guestEpoch }) {
   const restaurantId = getTenantId();
 
   // 1. Idempotency first, before any other check, so a retry always gets its original answer.
@@ -42,6 +42,12 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
 
   const table = await Table.findOne({ _id: tableId, isActive: true });
   if (!table) throw notFound();
+  // Customer orders carry the token's guestEpoch. requireFreshTable checked it a moment ago; it is checked again here and
+  // once more inside the transaction, so a party whose bill was paid while this request was in flight cannot land an
+  // order in the NEXT party's session.
+  const epochMatches = (t) => guestEpoch === undefined || (t.guestEpoch ?? 0) === guestEpoch;
+  const staleToken = () => new AppError(401, 'TABLE_TOKEN_INVALID', 'This QR session is no longer valid, please scan the table QR again');
+  if (!epochMatches(table)) throw staleToken();
 
   // 3. Lines: load from the menu IN THIS TENANT; client-supplied names/prices do not exist here.
   const lines = await buildLines(items);
@@ -63,6 +69,10 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
         winner = await Order.findOne({ clientOrderId });
         if (winner) return;
         await mongoose.connection.transaction(async (txn) => {
+          if (guestEpoch !== undefined) {
+            const current = await Table.findOne({ _id: table._id }).select('guestEpoch').session(txn);
+            if (!current || !epochMatches(current)) throw staleToken();
+          }
           const orderNo = await nextOrderNo(dhakaDate(placedAt), { session: txn });
           [order] = await Order.create(
             [

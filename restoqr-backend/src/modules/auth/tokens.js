@@ -24,13 +24,13 @@ export function signAccessToken(user, { limited = limitFor(user) } = {}) {
 export const signChallengeToken = (userId) => jwt.sign({ typ: 'mfa' }, env.JWT_ACCESS_SECRET, { subject: String(userId), expiresIn: '5m' });
 
 export function verifyChallengeToken(token) {
-  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET);
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
   if (payload.typ !== 'mfa' || !payload.sub) throw new Error('not a challenge token');
   return payload;
 }
 
 export function verifyAccessToken(token) {
-  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET);
+  const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
   // Belt and braces: only real access tokens (they always carry a role) pass.
   if (!payload.sub || !payload.role || payload.typ) throw new Error('not an access token');
   return payload;
@@ -51,7 +51,7 @@ export function signTableToken({ restaurantId, tableId, rot = 0, ge = 0 }) {
 }
 
 export function verifyTableToken(token) {
-  const payload = jwt.verify(token, env.JWT_TABLE_SECRET);
+  const payload = jwt.verify(token, env.JWT_TABLE_SECRET, { algorithms: ['HS256'] });
   if (payload.typ !== 'table' || !payload.restaurantId || !payload.tableId || !Number.isFinite(payload.rot)) {
     throw new Error('not a table token');
   }
@@ -71,7 +71,7 @@ export async function issueRefreshToken(user, familyId = crypto.randomUUID()) {
   return { token, expiresAt };
 }
 
-export const verifyRefreshToken = (token) => jwt.verify(token, env.JWT_REFRESH_SECRET);
+export const verifyRefreshToken = (token) => jwt.verify(token, env.JWT_REFRESH_SECRET, { algorithms: ['HS256'] });
 
 export const revokeFamily = (familyId) =>
   RefreshToken.updateMany({ familyId, revokedAt: null }, { revokedAt: new Date() });

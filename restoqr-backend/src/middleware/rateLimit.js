@@ -48,6 +48,37 @@ export const pinLimiter = named(
   'PIN login: 5 failures / 5 min / restaurant+IP',
 );
 
+// PIN login, per restaurant (any IP): the restaurant code is public (it is in every QR link), so a distributed guesser
+// is not slowed down by the per-IP limit above. 30 wrong PINs in 15 minutes for one restaurant refuses all PIN logins
+// there until the window passes: the owner's email login and the staff already signed in are unaffected.
+export const pinRestaurantLimiter = named(
+  rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 30,
+    skipSuccessfulRequests: true,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => String(req.body?.restaurantSlug ?? '').toLowerCase().slice(0, 80) || 'none',
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'PIN login: 30 failures / 15 min / restaurant',
+);
+
+// Upload signatures (Cloudinary): a signature is valid for about an hour, so do not hand them out in bulk.
+export const uploadSignLimiter = named(
+  rateLimit({
+    windowMs: 10 * 60_000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => `${req.user?.id ?? ipKeyGenerator(req.ip)}`,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'upload signature: 30 / 10 min / user',
+);
+
 // Public QR entry (menu load): generous, but bounded per IP so the endpoint cannot be used to
 // enumerate QR tokens. A real token has 128 bits, so this is defence in depth.
 export const publicEntryLimiter = named(

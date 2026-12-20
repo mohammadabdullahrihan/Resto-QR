@@ -52,4 +52,11 @@ describe('runSerially', () => {
     await runSerially('k3', async () => {});
     expect(Date.now() - t0).toBeLessThan(50);
   });
+
+  test('a hung job gives up its place after the timeout: the next job of the key still runs and the caller gets 503 QUEUE_TIMEOUT', async () => {
+    const hung = runSerially('k4', () => new Promise(() => {}), 40);
+    const next = runSerially('k4', async () => 'after', 1000);
+    await expect(hung).rejects.toMatchObject({ status: 503, code: 'QUEUE_TIMEOUT' });
+    await expect(next).resolves.toBe('after');
+  });
 });

@@ -11,6 +11,11 @@ if (env.NODE_ENV === 'production') {
   console.error('seed:sample refuses to run in production.');
   process.exit(1);
 }
+const hosts = (String(env.MONGODB_URI).match(/^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)/)?.[1] ?? '').split(',').map((h) => h.replace(/:\d+$/, '').replace(/^\[|\]$/g, ''));
+if (String(env.MONGODB_URI).startsWith('mongodb+srv') || !hosts.every((h) => ['127.0.0.1', 'localhost', '::1'].includes(h))) {
+  console.error('seed:sample only writes to a database on this machine (it creates logins with known passwords).');
+  process.exit(1);
+}
 await connectDb();
 const t0 = Date.now();
 const r = await seedSampleRestaurant({ reset: process.argv.includes('--reset'), log: (m) => console.log(m) });

@@ -28,7 +28,7 @@ export async function updateOwn(req, input) {
   const restaurant = await getOwn(req.user.restaurantId);
 
   // Uploads are signed per restaurant under restoqr/{restaurantId}/…, so a logo must live there.
-  if (input.logo && !input.logo.publicId.startsWith(`restoqr/${restaurant._id}/logo/`)) {
+  if (input.logo && !new RegExp(`^restoqr/${restaurant._id}/logo/[A-Za-z0-9_-]{1,100}$`).test(input.logo.publicId)) {
     throw badRequest('Validation failed', 'VALIDATION_ERROR', [{ path: 'logo.publicId', message: 'must be one of this restaurant\'s uploads' }]);
   }
 

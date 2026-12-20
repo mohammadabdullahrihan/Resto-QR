@@ -4,7 +4,7 @@ import * as twoFactor from './twoFactor.service.js';
 import { loginSchema, pinLoginSchema, changePasswordSchema, twoFactorVerifySchema, twoFactorActivateSchema } from './auth.validation.js';
 import { validateBody } from '../../middleware/validate.js';
 import { authenticateAllowLimited, requireRole } from '../../middleware/auth.js';
-import { loginLimiter, pinLimiter } from '../../middleware/rateLimit.js';
+import { loginLimiter, pinLimiter, pinRestaurantLimiter } from '../../middleware/rateLimit.js';
 import { REFRESH_COOKIE, cookieOptions } from './tokens.js';
 import { unauthorized, AppError } from '../../utils/errors.js';
 
@@ -29,6 +29,7 @@ router.post(
 router.post(
   '/pin-login',
   pinLimiter,
+  pinRestaurantLimiter,
   validateBody(pinLoginSchema),
   wrap(async (req, res) => respond(res, await service.loginWithPin(req.body.restaurantSlug, req.body.pin))),
 );

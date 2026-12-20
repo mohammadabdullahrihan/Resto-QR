@@ -6,7 +6,8 @@ import { env } from '../src/config/env.js';
 import { closeIdleSessions } from '../src/jobs/closeIdleSessions.js';
 import { Table } from '../src/models/Table.js';
 import { signTableToken, verifyTableToken } from '../src/modules/auth/tokens.js';
-import { runUnscoped } from '../src/utils/tenantContext.js';
+import { runUnscoped, runWithTenant } from '../src/utils/tenantContext.js';
+import { createOrder } from '../src/modules/orders/createOrder.js';
 import { startDb, stopDb, clearDb, bearer } from './helpers.js';
 import { createFlow } from './flowHelpers.js';
 
@@ -157,6 +158,32 @@ describe('the idle sweep', () => {
     await closeIdleSessions({ now: hoursFromNow(48) });
     expect(await epochOf(t)).toBe(0);
     expect((await f.placeAs(o.guest, side())).status).toBe(201);
+  });
+});
+
+describe('parties cannot read each other’s orders (security audit M1)', () => {
+  test('the previous party’s token cannot read the next party’s order, and the new token cannot read the previous party’s', async () => {
+    const t = await f.newTable('swap');
+    const first = await f.orderIn('paid', { table: t });
+    const second = await f.place(t);
+    expect((await read(first.guest, second.order.id)).status).toBe(404); // old party, new party's order
+    expect((await read(second.guest, first.orderId)).status).toBe(404); // new party, old party's order
+    expect((await read(first.guest, first.orderId)).status).toBe(200); // own orders still readable
+    expect((await read(second.guest, second.order.id)).status).toBe(200);
+  });
+
+  test('an order request that was already in flight when the bill was paid is refused inside createOrder, not attached to the next party', async () => {
+    const t = await f.newTable('inflight');
+    const first = await f.orderIn('paid', { table: t });
+    const epoch = await epochOf(t);
+    expect(epoch).toBeGreaterThan(0);
+    // What the route does after requireFreshTable passed with the OLD token (ge = 0): the epoch moved meanwhile.
+    const err = await runWithTenant(f.w.restaurant._id, () =>
+      createOrder({ source: 'qr', tableId: t.id, items: side(), clientOrderId: crypto.randomUUID(), guestEpoch: 0 }),
+    ).then(() => null, (e) => e);
+    expect(err).toMatchObject({ status: 401, code: 'TABLE_TOKEN_INVALID' });
+    expect(await f.session(t.id)).toBeUndefined();
+    expect(first.guest).toBeTruthy();
   });
 });
 

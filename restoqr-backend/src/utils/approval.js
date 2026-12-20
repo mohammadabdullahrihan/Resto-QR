@@ -8,6 +8,11 @@ import { notFound, unauthorized, tooMany } from './errors.js';
 
 export const MAX_PIN_STRIKES = 3;
 export const PIN_LOCK_MS = 5 * 60 * 1000;
+// Cumulative brake per pair: this many wrong PINs within 24 h lock the pair for an hour, and every further wrong PIN
+// extends it (so at most about DAILY_LIMIT + 24 guesses a day, not 864).
+export const DAILY_PIN_LIMIT = 9;
+export const DAILY_LOCK_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 // Brake against distributed guessing (many requesters, one approver): this many reserved attempts within the window
 // refuse EVERY requester for that approver until the window passes or the owner resets the approver's PIN.
 export const APPROVER_BRAKE_WINDOW_MS = 15 * 60 * 1000;
@@ -31,6 +36,8 @@ const locked = () => tooMany('Too many wrong PINs, approvals are locked for a fe
  * - Global brake: if the strikes of all requesters against this approver within the last 15 minutes add up to 12 or
  *   more, every requester gets 429 PIN_LOCKED for this approver until they age out or the owner resets the approver's PIN
  *   (users.service resetPin deletes the pair rows). Only reachable by 4+ different accounts all guessing.
+ * - Cumulative brake: 9 wrong PINs of one pair within 24 h lock the pair for an hour (each further wrong PIN extends
+ *   it and is audited, with the count in `after`). A correct PIN does not reset this tally.
  * Must run inside a tenant context. Returns the approver document.
  */
 export async function verifyApproverPin(approverId, pin, requesterId) {
@@ -59,7 +66,9 @@ export async function verifyApproverPin(approverId, pin, requesterId) {
       ...pair,
       $or: [
         { lockedUntil: { $lte: now } },
-        { lockedUntil: null, failedAttempts: { $gte: MAX_PIN_STRIKES }, lastAttemptAt: { $lte: new Date(now.getTime() - PIN_LOCK_MS) } },
+        // A streak that goes quiet for 5 minutes is forgotten (this also heals a pair left at the limit with no lock written),
+        // so typos on different days never add up to a lock.
+        { lockedUntil: null, failedAttempts: { $gt: 0 }, lastAttemptAt: { $lte: new Date(now.getTime() - PIN_LOCK_MS) } },
       ],
     },
     { $set: { failedAttempts: 0, lockedUntil: null } },
@@ -81,6 +90,23 @@ export async function verifyApproverPin(approverId, pin, requesterId) {
   if (ok && approver.pinHash) {
     await ApprovalAttempt.updateOne(pair, { $set: { failedAttempts: 0, lockedUntil: null } });
     return approver;
+  }
+
+  // Cumulative count over a rolling 24 h window. The window restarts when it is a day old.
+  await ApprovalAttempt.updateOne({ ...pair, $or: [{ dayStart: null }, { dayStart: { $lte: new Date(now.getTime() - DAY_MS) } }] }, { $set: { dayStart: now, dayFailures: 0 } });
+  const tally = await ApprovalAttempt.findOneAndUpdate(pair, { $inc: { dayFailures: 1 } }, { returnDocument: 'after' });
+  if (tally && tally.dayFailures >= DAILY_PIN_LIMIT) {
+    await ApprovalAttempt.updateOne(pair, { $set: { lockedUntil: new Date(Date.now() + DAILY_LOCK_MS) } });
+    // Audited on EVERY wrong PIN past the limit, so the owner sees someone still guessing, not only the first trip.
+    await AuditLog.create({
+      restaurantId: approver.restaurantId,
+      actorId: requesterId,
+      action: 'auth.pin_locked',
+      entity: 'user',
+      entityId: approver._id,
+      after: { reason: 'daily_limit', failures: tally.dayFailures },
+    });
+    throw unauthorized('Invalid credentials', 'INVALID_CREDENTIALS');
   }
 
   // Exactly one request of a streak reserves the MAX-th attempt, so the lock is set and audited once.

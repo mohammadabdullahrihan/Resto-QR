@@ -21,7 +21,7 @@ router.post(
   publicOrderLimiter,
   validateBody(publicOrderSchema),
   wrap(async (req, res) => {
-    const { order, replayed } = await createOrder({ source: 'qr', tableId: req.table.id, ...req.body });
+    const { order, replayed } = await createOrder({ source: 'qr', tableId: req.table.id, guestEpoch: req.table.ge, ...req.body });
     res.status(replayed ? 200 : 201).json({ order: toCustomerOrder(order) });
   }),
 );
@@ -30,8 +30,12 @@ router.get(
   '/:id',
   validateParams(idParams),
   wrap(async (req, res) => {
-    // An order of another table (even of the same restaurant) is a 404, like any foreign record.
-    const order = await Order.findOne({ _id: req.validatedParams.id, tableId: req.table.id });
+    // An order of another table (even of the same restaurant) is a 404, like any foreign record. Within the table,
+    // only the caller's own party: orders placed since the token was issued (`ge`) and, for a token whose party has
+    // since paid, only up to that close (`epoch`). The next party never sees the previous one's order, nor the reverse.
+    const placedAt = { $gte: new Date(req.table.ge) };
+    if (req.table.stale) placedAt.$lte = new Date(req.table.epoch);
+    const order = await Order.findOne({ _id: req.validatedParams.id, tableId: req.table.id, placedAt });
     if (!order) throw notFound();
     res.json({ order: toCustomerOrder(order) });
   }),

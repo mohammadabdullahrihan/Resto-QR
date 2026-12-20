@@ -65,7 +65,7 @@ describe('authenticateTable (P1-16)', () => {
     const { a, table, token } = await setup();
     const res = await request(app).get('/table').set(bearer(token));
     expect(res.status).toBe(200);
-    expect(res.body.table).toEqual({ id: String(table._id), label: '5', restaurantId: String(a.restaurant._id), stale: false });
+    expect(res.body.table).toEqual({ id: String(table._id), label: '5', restaurantId: String(a.restaurant._id), stale: false, ge: 0, epoch: 0 });
     expect(res.body.tenant).toBe(String(a.restaurant._id));
   });
 
