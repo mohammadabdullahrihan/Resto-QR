@@ -6,7 +6,7 @@
 //   - seeds the demo restaurant (idempotent) and prints the logins and a ready-to-open customer QR link
 //   - Ctrl+C stops everything it started (never a process it did not start); the database keeps its data
 //
-// Overrides: API_PORT, WEB_PORT, DEV_DB_PORT (default 27017), NO_SEED=1, LOG_LEVEL=info (log every API request).
+// Overrides: API_PORT, WEB_PORT, DEV_DB_PORT (default 27017), NO_SEED=1 (no data at all), NO_SAMPLE=1 (only the small demo), LOG_LEVEL=info (log every API request).
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -152,6 +152,11 @@ if (!process.env.NO_SEED) {
   say('Preparing demo data…');
   const seed = spawnSync('npm', ['run', 'seed'], { cwd: BE, env: { ...process.env, ...apiEnv }, encoding: 'utf8' });
   if (seed.status !== 0) fail(`Seeding failed:\n${seed.stdout}\n${seed.stderr}`);
+  if (!process.env.NO_SAMPLE) {
+    say('Preparing the sample restaurant (first run only: it replays ten days of orders, about a minute)…');
+    const sample = spawnSync('npm', ['run', 'seed:sample'], { cwd: BE, env: { ...process.env, ...apiEnv }, encoding: 'utf8' });
+    if (sample.status !== 0) say(`${C.yellow}The sample restaurant could not be created (the demo restaurant still works):${C.off}\n${sample.stdout}\n${sample.stderr}`);
+  }
 }
 
 // ---------- 3. API and web ----------
@@ -161,17 +166,21 @@ await waitFor(health, 'the API');
 run('web', C.blue, 'npm', ['run', 'dev', '--', '--port', String(WEB_PORT), '--strictPort'], { cwd: FE, env: { VITE_DEV_API_TARGET: `http://127.0.0.1:${API_PORT}` } });
 await waitFor(() => fetch(`http://localhost:${WEB_PORT}/`).then((r) => r.ok), 'the web app', 60_000);
 
-// ---------- 4. a customer QR link to test with ----------
-let qrLink = null;
-try {
-  const post = await fetch(`http://127.0.0.1:${API_PORT}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'owner@demo.test', password: 'demo-password-123' }) });
-  const { accessToken } = await post.json();
-  const tables = await (await fetch(`http://127.0.0.1:${API_PORT}/api/v1/tables`, { headers: { authorization: `Bearer ${accessToken}` } })).json();
-  const t = tables.items?.[0];
-  if (t) qrLink = `http://localhost:${WEB_PORT}/r/demo/t/${t.qrToken}`;
-} catch {
-  /* the demo restaurant may have been changed or removed: the banner just leaves the link out */
-}
+// ---------- 4. customer QR links to test with ----------
+const qrFor = async (email, password, slug, label) => {
+  try {
+    const post = await fetch(`http://127.0.0.1:${API_PORT}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+    const { accessToken } = await post.json();
+    const tables = await (await fetch(`http://127.0.0.1:${API_PORT}/api/v1/tables`, { headers: { authorization: `Bearer ${accessToken}` } })).json();
+    const t = tables.items?.find((x) => x.label === label) ?? tables.items?.[0];
+    return t ? `http://localhost:${WEB_PORT}/r/${slug}/t/${t.qrToken}` : null;
+  } catch {
+    return null; // the restaurant may have been changed or removed: the banner just leaves the link out
+  }
+};
+const sampleQr = await qrFor('owner@padmapar.test', 'Padmapar#2026', 'padmapar', '1');
+const sampleQr2 = await qrFor('owner@padmapar.test', 'Padmapar#2026', 'padmapar', '2');
+const qrLink = await qrFor('owner@demo.test', 'demo-password-123', 'demo', '1');
 
 const url = `http://localhost:${WEB_PORT}`;
 say(`
@@ -180,13 +189,22 @@ ${C.green}${C.bold}RestoQR is running.${C.off}  ${C.dim}(Ctrl+C stops everything
   ${C.bold}Website${C.off}        ${url}/
   ${C.bold}Login${C.off}          ${url}/login
   ${C.bold}API${C.off}            http://localhost:${API_PORT}/api/v1/health
-  ${qrLink ? `${C.bold}Customer QR${C.off}    ${qrLink}   ${C.dim}(table 1, no login)${C.off}\n  ` : ''}
-  ${C.bold}Logins${C.off}  (password for all emails: demo-password-123)
-    Owner / manager / cashier   owner@demo.test · manager@demo.test · cashier@demo.test
-    Waiter, PIN login           restaurant code demo · PIN 1111
-    Kitchen, PIN login          restaurant code demo · PIN 2222
-    Refund approval PINs        manager 3333 · owner 4444 (approvals only, not for login)
-    Super admin                 ${superEmail} · ${superFromEnv ? 'the password in restoqr-backend/.env' : 'dev-super-password-1'}
+${sampleQr ? `
+${C.bold}Sample restaurant: Padmapar${C.off}  ${C.dim}(invented data: 37 dishes, 12 tables, ten days of orders, eight orders live right now)${C.off}
+  ${C.bold}Customer QR${C.off}    ${sampleQr}   ${C.dim}(table 1, no login)${C.off}
+                 ${sampleQr2 ?? ''}   ${C.dim}(table 2)${C.off}
+  Owner / manager / cashier   owner@padmapar.test · manager@padmapar.test · cashier@padmapar.test  (password Padmapar#2026)
+  Waiter, PIN login           restaurant code padmapar · PIN 4821 (Karim) · 5937 (Nazma) · 6074 (Zahid)
+  Kitchen, PIN login          restaurant code padmapar · PIN 7316 (Yusuf) · 8152 (Milon)
+  Refund approval PINs        manager 5566 · owner 7788 (approvals only, not for login)
+` : ''}
+${C.bold}Small demo restaurant${C.off}  ${C.dim}(the one the automated tests use)${C.off}
+${qrLink ? `  ${C.bold}Customer QR${C.off}    ${qrLink}   ${C.dim}(table 1, no login)${C.off}\n` : ''}  Owner / manager / cashier   owner@demo.test · manager@demo.test · cashier@demo.test  (password demo-password-123)
+  Waiter, PIN login           restaurant code demo · PIN 1111
+  Kitchen, PIN login          restaurant code demo · PIN 2222
+  Refund approval PINs        manager 3333 · owner 4444 (approvals only, not for login)
+
+  ${C.bold}Super admin${C.off}   ${superEmail} · ${superFromEnv ? 'the password in restoqr-backend/.env' : 'dev-super-password-1'}
 
   ${C.dim}Open the customer link on one phone/tab, the waiter, kitchen and cashier in others, and watch an order travel.${C.off}
 `);

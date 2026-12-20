@@ -5,7 +5,10 @@ const limited = (req, res) =>
 
 const named = (limiter, label) => Object.assign(limiter, { meta: { limiter: label } }); // shown in docs/api.md
 
-const disabledInTest = () => process.env.NODE_ENV === 'test' && !process.env.TEST_RATE_LIMIT;
+// Off in tests, and for `npm run seed:sample` (RATE_LIMIT_OFF=1) which replays ten days of trade through the API in seconds.
+// Never off in production, whatever the variable says.
+const disabledInTest = () =>
+  (process.env.NODE_ENV === 'test' && !process.env.TEST_RATE_LIMIT) || (process.env.RATE_LIMIT_OFF === '1' && process.env.NODE_ENV !== 'production');
 
 export const apiLimiter = rateLimit({
   windowMs: 60_000,

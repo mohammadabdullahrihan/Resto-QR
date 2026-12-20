@@ -41,3 +41,5 @@ The Bangla file "RestoQR — পূর্ণাঙ্গ প্রজেক্�
 - 2 spaces, single quotes, semicolons, trailing commas, ~120 cols; match surrounding code. No console.log in src/. Small, atomic commits (Conventional Commits) only when asked.
 - Feature module layout (backend): routes -> validate (Zod) -> service -> model. Routes hold no business logic; services never touch req/res.
 - Frontend features never import from another feature folder; shared code lives in components/, lib/, stores/.
+
+Sample data for manual testing: `npm run seed:sample` (restoqr-backend, dev only) creates the invented restaurant "padmapar" with 10 days of history; the root `npm run dev` runs it and prints the logins. The small `demo` seed stays untouched because the automated tests use it.

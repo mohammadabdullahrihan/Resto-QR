@@ -26,7 +26,7 @@ Do not rely on memory of these files, on the Bangla plan `RestoQR — পূর�
 ## Commands
 
 ```
-npm run dev      # (repo root) database + API + web app in one terminal, demo data seeded, free ports picked, logins and a customer QR link printed; Ctrl+C stops all
+npm run dev      # (repo root) database + API + web app in one terminal, demo and sample (padmapar) data seeded, free ports picked, logins and a customer QR link printed; Ctrl+C stops all
 ```
 
 Two independent apps; run commands inside each directory. Node ≥ 20 (dev: 24), npm.
@@ -38,6 +38,7 @@ npm run db:dev              # local MongoDB replica set, no Docker needed (own t
 npm run db:check            # verifies connection + transactions
 npm run dev                 # nodemon on :5000 — needs the DB above (or Atlas)
 npm run seed                # idempotent: superadmin from SEED_SUPERADMIN_*, demo restaurant "demo" (menu, 6 tables, staff, PINs)
+npm run seed:sample         # dev only, idempotent: invented restaurant "padmapar" (37 dishes, 12 tables, 8 people, 10 days of orders/payments/refunds through the real API, 8 orders live now); `-- --reset` rebuilds it. Logins print in the root `npm run dev` banner (owner@padmapar.test / Padmapar#2026; waiter PIN 4821, kitchen 7316)
 npm run super:reset-2fa -- <email>  # break-glass: turn a superadmin's 2FA off (lost phone + recovery codes)
 npm run docs:api            # regenerate ../docs/api.md from the route table (tests/apiDocs.test.js fails on drift)
 npm test                    # all;  one file: npm test -- tests/auth.test.js -t "locks the account"
