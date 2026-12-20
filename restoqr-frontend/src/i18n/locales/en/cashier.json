@@ -9,6 +9,7 @@
       "orders_one": "{{count}} order",
       "orders_other": "{{count}} orders",
       "age": "for {{minutes}} min",
+      "table": "Table {{label}}",
       "unknownTable": "Table"
     },
     "session": {

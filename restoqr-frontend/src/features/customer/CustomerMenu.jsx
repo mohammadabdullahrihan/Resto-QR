@@ -122,7 +122,8 @@ export default function CustomerMenu() {
       toast.error(t('customer.cart.full', { count: LIMITS.maxLines }));
       return;
     }
-    toast.success(t('customer.item.added'));
+    // Short on purpose: the toast sits over the "view cart" bar, and the chip on the dish plus the bar already confirm the add.
+    toast.success(t('customer.item.added'), { duration: 1800 });
     setSelected(null);
   }
 

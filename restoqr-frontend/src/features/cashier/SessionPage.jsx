@@ -117,7 +117,7 @@ export default function SessionPage() {
   return (
     <section className="mx-auto max-w-3xl space-y-4">
       <PageHeader
-        title={t('cashier.bill.title', { table: session.tableLabel ?? '' })}
+        title={t('cashier.bill.title', { table: session.tableLabel ? t('cashier.list.table', { label: session.tableLabel }) : '' })}
         actions={
           <>
             <Link to={HOME} className={buttonClass({ variant: 'secondary', size: 'lg' })}>

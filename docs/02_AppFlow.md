@@ -123,6 +123,10 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `ORDERS_DISABLED` | 409 | Customer: disabled order button + message |
 | `ITEM_UNAVAILABLE` | 409 | Customer: highlight the sold-out lines, ask to remove. `error.details.itemIds` lists the menu item ids (sold out or hidden) |
 | `RATE_LIMITED` | 429 | "কিছুক্ষণ পরে আবার চেষ্টা করুন" |
+| `BAD_JSON` | 400 | Not shown to people: a client bug (the body was not valid JSON). Generic "কিছু ভুল হয়েছে" |
+| `BAD_REQUEST` | 400 | Not shown to people: the request body could not be read (aborted upload). Generic error |
+| `PAYLOAD_TOO_LARGE` | 413 | Not shown to people: a body over the 100 kB limit (notes and names have their own, much smaller limits, so this is a bug or an attack). Generic error |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | Not shown to people: an unsupported content encoding. Generic error |
 | `PIN_LOCKED` | 429 | Approval dialog shows lock message |
 | `NETWORK` (client-only) | — | Offline badge; queue if allowed else inline error |
 | `INTERNAL` | 500 | Fatal/recoverable error card + Sentry |

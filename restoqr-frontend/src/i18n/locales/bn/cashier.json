@@ -9,6 +9,7 @@
       "orders_one": "{{count}}টি অর্ডার",
       "orders_other": "{{count}}টি অর্ডার",
       "age": "{{minutes}} মিনিট ধরে",
+      "table": "টেবিল {{label}}",
       "unknownTable": "টেবিল"
     },
     "session": {

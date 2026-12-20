@@ -1,6 +1,7 @@
 import { User } from '../src/models/User.js';
 import { Restaurant } from '../src/models/Restaurant.js';
-import { toPublicUser, toPublicRestaurant, toTenantRestaurant, toStaffOrder } from '../src/models/dto.js';
+import { Table } from '../src/models/Table.js';
+import { toPublicUser, toPublicRestaurant, toTenantRestaurant, toStaffOrder, toTable } from '../src/models/dto.js';
 
 // Anything matching this must never appear in an API response, at any depth.
 const FORBIDDEN_KEY = /hash|secret|token|totp|lock|failed|attempt|^password$|^pin$/i;
@@ -109,5 +110,15 @@ describe('toStaffOrder paymentId', () => {
     const paid = toStaffOrder({ ...base, paymentId: '64b000000000000000000002' });
     expect(paid.paymentId).toBe('64b000000000000000000002');
     expect(toStaffOrder(base).paymentId).toBeNull();
+  });
+});
+
+describe('toTable', () => {
+  test('never carries the call-cooldown clock, with or without the QR fields', () => {
+    const t = new Table({ restaurantId: '64b7f0c2a1b2c3d4e5f60718', label: '5', lastCallAt: { waiter: new Date(), bill: new Date() } });
+    for (const out of [toTable(t), toTable(t, { includeQr: true })]) {
+      expect(keysDeep(out)).not.toContain('lastCallAt');
+      expect(JSON.stringify(out)).not.toMatch(/lastCall/);
+    }
   });
 });

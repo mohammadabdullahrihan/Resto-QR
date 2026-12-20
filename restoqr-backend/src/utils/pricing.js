@@ -61,7 +61,9 @@ export function computeTotals(items, vatPercent = 0, serviceChargePercent = 0, d
   const serviceBp = percentToBasisPoints(serviceChargePercent);
 
   let subtotal = 0;
-  const lines = items.map(({ unitPrice, qty }) => {
+  const lines = items.map((item) => {
+    if (item === null || typeof item !== 'object') throw new RangeError('every line must be an object with unitPrice and qty');
+    const { unitPrice, qty } = item;
     if (!isInt(unitPrice) || unitPrice < LIMITS.minUnitPrice || unitPrice > LIMITS.maxUnitPrice) {
       throw new RangeError(`unitPrice must be an integer between ${LIMITS.minUnitPrice} and ${LIMITS.maxUnitPrice} paisa`);
     }

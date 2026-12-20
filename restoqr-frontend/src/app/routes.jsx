@@ -8,17 +8,13 @@ import { HOME_BY_ROLE } from '../lib/nav.js';
 import { Fallback, page } from './lazyPage.jsx';
 import { authRoutes } from '../features/auth/routes.jsx';
 import { customerRoutes } from '../features/customer/routes.jsx';
-import { adminRoutes } from '../features/admin/routes.jsx';
-import { waiterRoutes } from '../features/waiter/routes.jsx';
-import { kitchenRoutes } from '../features/kitchen/routes.jsx';
-import { cashierRoutes } from '../features/cashier/routes.jsx';
-import { superRoutes } from '../features/super/routes.jsx';
 
 // Each area owns its route list (features/<area>/routes.jsx: lazy imports + RequireRole only, nothing heavy),
-// so areas never edit this file. Everything below is its own chunk: customers never download staff/admin
-// code (Dexie, socket.io, the staff shell); scripts/check-bundle.mjs enforces the customer budget.
+// so areas never edit this file. The staff, admin and super trees are not even listed here: they are patched in
+// by `patchRoutesOnNavigation` the first time someone opens /staff, /admin or /super (app/staffRoutes.jsx), so
+// customers never download them or the code they pull in (Dexie, socket.io, the staff shell).
+// scripts/check-bundle.mjs enforces the customer budget.
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
-const StaffLayout = lazy(() => import('../components/StaffLayout.jsx'));
 
 function RootRedirect() {
   const { user, status } = useAuthStore();
@@ -44,14 +40,21 @@ function NotFound() {
   );
 }
 
-export const router = createBrowserRouter([
-  { path: '/', element: <RootRedirect /> },
-  { path: '/login', element: page(<LoginPage />) },
-  ...authRoutes, // forced password change, superadmin 2FA (limited sessions)
-  ...customerRoutes, // no login: the table token is in the URL
+const STAFF_PATH = /^\/(staff|admin|super)(\/|$)/;
+
+export const router = createBrowserRouter(
+  [
+    { path: '/', element: <RootRedirect /> },
+    { path: '/login', element: page(<LoginPage />) },
+    ...authRoutes, // forced password change, superadmin 2FA (limited sessions)
+    ...customerRoutes, // no login: the table token is in the URL
+    { path: '*', element: <NotFound /> },
+  ],
   {
-    element: page(<StaffLayout />),
-    children: [...adminRoutes, ...waiterRoutes, ...kitchenRoutes, ...cashierRoutes, ...superRoutes],
+    async patchRoutesOnNavigation({ path, patch }) {
+      if (!STAFF_PATH.test(path)) return;
+      const { staffRoutes } = await import('./staffRoutes.jsx');
+      patch(null, staffRoutes);
+    },
   },
-  { path: '*', element: <NotFound /> },
-]);
+);

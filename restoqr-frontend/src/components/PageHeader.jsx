@@ -17,7 +17,7 @@ export default function PageHeader({ title, actions, subtitle, documentTitle }) 
   }, [text]);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-48 flex-1">
         <h1 className="text-2xl font-bold">{title}</h1>
         {subtitle && <p className="text-text-2">{subtitle}</p>}
       </div>

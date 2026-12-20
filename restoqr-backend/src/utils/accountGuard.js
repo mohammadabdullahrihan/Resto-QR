@@ -22,8 +22,8 @@ export function clearAccountCache() {
 async function userState(id) {
   const hit = users.get(id);
   if (fresh(hit)) return hit.value;
-  const u = await runUnscoped(() => User.findById(id).select('isActive role'));
-  const value = u ? { active: u.isActive, role: u.role } : { active: false, role: null };
+  const u = await runUnscoped(() => User.findById(id).select('isActive role restaurantId'));
+  const value = u ? { active: u.isActive, role: u.role, restaurantId: u.restaurantId ? String(u.restaurantId) : null } : { active: false, role: null, restaurantId: null };
   users.set(id, { value, at: Date.now() });
   return value;
 }
@@ -40,12 +40,15 @@ async function restaurantStatus(id) {
 /**
  * @param {string} role the role claimed by the access token; if it no longer matches the user's
  *   current role (demotion/promotion) the token is stale and must be refreshed.
- * @returns {'ok'|'user_inactive'|'role_changed'|'restaurant_missing'|'restaurant_suspended'}
+ * @returns {'ok'|'user_inactive'|'role_changed'|'tenant_mismatch'|'restaurant_missing'|'restaurant_suspended'}
  */
 export async function checkAccount(userId, restaurantId, role) {
   const user = await userState(String(userId));
   if (!user.active) return 'user_inactive';
   if (role && user.role !== role) return 'role_changed';
+  // Defence in depth: a token only ever names the restaurant its user belongs to, so a mismatch means a token minted
+  // wrongly (a bug) or with a leaked secret. Either way it must not open another tenant's data.
+  if ((restaurantId ? String(restaurantId) : null) !== user.restaurantId) return 'tenant_mismatch';
   if (restaurantId) {
     const status = await restaurantStatus(String(restaurantId));
     if (status === null) return 'restaurant_missing';

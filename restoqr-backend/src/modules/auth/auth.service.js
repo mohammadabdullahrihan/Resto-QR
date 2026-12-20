@@ -139,8 +139,14 @@ export function rotateRefreshToken(token) {
       // Atomic claim: only one concurrent request can mark it used.
       const claimed = await RefreshToken.findOneAndUpdate({ _id: record._id, usedAt: null }, { usedAt: new Date() });
       if (!claimed) {
-        await revokeFamily(record.familyId);
-        throw unauthorized('Refresh token reuse detected', 'REFRESH_REUSED');
+        // Lost the race: another request claimed it between our read and our write. That is two tabs or two taps at
+        // the same moment, not theft, so it gets the same grace as a retry. Only a claim older than the window is reuse.
+        const now = await RefreshToken.findOne({ _id: record._id });
+        const age = now?.usedAt ? Date.now() - new Date(now.usedAt).getTime() : Infinity;
+        if (!now || now.revokedAt || age >= env.REFRESH_REUSE_GRACE_SECONDS * 1000) {
+          await revokeFamily(record.familyId);
+          throw unauthorized('Refresh token reuse detected', 'REFRESH_REUSED');
+        }
       }
     }
 

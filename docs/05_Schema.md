@@ -136,6 +136,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `qrToken` | String | required, **globally unique**, 22 chars base64url from 16 random bytes |
 | `qrRotatedAt` | Date | |
 | `isActive` | Boolean | default `true` |
+| `lastCallAt` | `{waiter: Date, bill: Date}` | server-only, never in a DTO. Set when a customer calls: the 60 s cooldown is claimed atomically here, so simultaneous taps make one call |
 
 **Indexes:** `{qrToken:1}` unique · `{restaurantId:1, label:1}` unique · `{restaurantId:1, isActive:1}`.
 **API rules:** owner/manager manage; every staff role reads, but only owner/manager receive `qrToken`/`qrRotatedAt`. `DELETE` removes a table with no history; once sessions exist it returns `200 {deactivated:true}` instead. Rotating the QR kills the old token immediately and every customer session issued before it.
@@ -213,7 +214,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 
 ### 2.11 `calls` ✔B (P2-12)
 `restaurantId`, `tableId`, `type` (`waiter|bill`), `status` (`open|handled`), `handledBy` (ObjectId), `handledAt` (Date), `createdAt`.
-**Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · **TTL** on `createdAt` 30 days · cooldown check uses `{restaurantId:1, tableId:1, type:1, createdAt:-1}`.
+**Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · **TTL** on `createdAt` 30 days · the 60 s cooldown is claimed atomically on the table (`tables.lastCallAt.waiter|bill`, server-only), not by looking at earlier calls.
 
 ### 2.12 `payments` ✔B (P2-14 model, P2-15 write path)
 | Column | Type | Constraints |
@@ -291,7 +292,7 @@ PostgreSQL RLS is replaced by a **fail-closed data-layer guard** (`plugins/tenan
 | tableSessions | — | R/U | R/U | R/U | R | — | — |
 | payments | — | CR | CR | CR | — | — | — |
 | refunds | — | CRU (approve/deny) | CRU (approve/deny) | C/R + submit an approver's PIN decision | — | — | — |
-| calls | — | R/U | R/U | R | R/U | — | C (cooldown) |
+| calls | — | R/U | R/U | R/U (sees and clears "bill please") | R/U | — | C (cooldown) |
 | auditLogs | — (own platform rows) | R | R | — | — | — | — |
 
 ---

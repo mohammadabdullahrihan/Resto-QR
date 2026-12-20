@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { initSockets, getIo } from '../src/sockets/index.js';
 import { startDb, stopDb, clearDb, makeWorld, bearer } from './helpers.js';
 import { Call } from '../src/models/Call.js';
+import { Table } from '../src/models/Table.js';
 import { runUnscoped } from '../src/utils/tenantContext.js';
 
 const app = createApp();
@@ -61,7 +62,8 @@ describe('POST /public/calls', () => {
     const s = await setup();
     const token = await s.session(s.table);
     await s.call(token, 'waiter');
-    await runUnscoped(() => Call.collection.updateMany({}, { $set: { createdAt: new Date(Date.now() - 61_000) } }));
+    // The cooldown is claimed on the table (lastCallAt), so time travel means moving that back.
+    await runUnscoped(() => Table.collection.updateMany({}, { $set: { 'lastCallAt.waiter': new Date(Date.now() - 61_000) } }));
     expect((await s.call(token, 'waiter')).status).toBe(201);
   });
 

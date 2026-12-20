@@ -341,7 +341,7 @@ export default function StaffPage() {
       key: 'actions',
       header: t('ops.staff.col.actions'),
       render: (u) => (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-2 whitespace-nowrap">
           {usesPin(u.role) && u.isActive && (
             <Button variant="ghost" disabled={!online} onClick={() => setResetting(u)}>
               {PIN_ROLES.includes(u.role) ? t('ops.staff.resetPin') : t('ops.staff.setApprovalPin')}

@@ -66,7 +66,7 @@ export const i18nReady = loadAreas(...CORE);
 export async function setLanguage(lng) {
   try {
     await Promise.all([...wantedAreas].map((n) => fetchBundle(n, lng)));
-  } catch (err) {
+  } catch {
     return false; // stay in the current language; the caller tells the user
   }
   activeLangs.add(lng); // only once its strings exist, so a failed switch never leaves areas "not loaded"

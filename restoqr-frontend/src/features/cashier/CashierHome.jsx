@@ -61,7 +61,7 @@ export default function CashierHome() {
               <Card as={Link} to={`/staff/cashier/sessions/${s.id}`} interactive className="min-h-12">
                 <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xl font-bold">{s.tableLabel ?? t('cashier.list.unknownTable')}</p>
+                  <p className="text-xl font-bold">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</p>
                   <p className="text-text-2">
                     {t('cashier.list.orders', { count: s.orderCount })} · {t('cashier.list.age', { minutes: Math.floor(elapsedSeconds(s.openedAt, now) / 60) })}
                   </p>

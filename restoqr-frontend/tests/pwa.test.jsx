@@ -126,7 +126,7 @@ describe('OfflinePage', () => {
 
   test('explains, and Retry returns to the page the user was on', () => {
     const assign = vi.fn();
-    vi.stubGlobal('location', { assign });
+    vi.stubGlobal('location', { assign, origin: window.location.origin });
     render(
       <MemoryRouter initialEntries={['/offline?from=%2Fstaff%2Fwaiter']}>
         <OfflinePage />
@@ -147,11 +147,12 @@ describe('service worker config (vite.config.js)', () => {
     expect(config).toMatch(/navigateFallbackDenylist: \[\/\^\\\/api\\\/\/, \/\^\\\/socket\\\.io\\\/\/\]/);
   });
 
-  test('only the public QR entry is cached from the API: stale-while-revalidate, bounded, token stripped', () => {
+  test('only the public QR entry is cached from the API: network-first with a short timeout, bounded, token stripped', () => {
     const rules = config.match(/urlPattern:/g) ?? [];
     expect(rules).toHaveLength(2); // the menu entry and Cloudinary images, nothing else
     expect(config).toMatch(/api\\\/v1\\\/public\\\/r\\\/\[\^\/\]\+\\\/t\\\/\[\^\/\]\+\$/);
-    expect(config).toMatch(/handler: 'StaleWhileRevalidate'/);
+    expect(config).toMatch(/handler: 'NetworkFirst'/);
+    expect(config).toMatch(/networkTimeoutSeconds: 4/);
     expect(config).toMatch(/cacheName: 'menu-json'/);
     expect(config).toMatch(/maxEntries: 5, maxAgeSeconds: 7 \* 86400/);
     expect(config).toMatch(/delete body\.sessionToken/);
