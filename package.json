@@ -1,0 +1,12 @@
+{
+  "name": "restoqr",
+  "private": true,
+  "version": "0.1.0",
+  "description": "RestoQR monorepo: one command starts the local database, the API and the web app. No dependencies of its own.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "setup": "npm --prefix restoqr-backend install && npm --prefix restoqr-frontend install"
+  }
+}

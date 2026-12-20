@@ -25,6 +25,10 @@ Do not rely on memory of these files, on the Bangla plan `RestoQR — পূর�
 
 ## Commands
 
+```
+npm run dev      # (repo root) database + API + web app in one terminal, demo data seeded, free ports picked, logins and a customer QR link printed; Ctrl+C stops all
+```
+
 Two independent apps; run commands inside each directory. Node ≥ 20 (dev: 24), npm.
 
 ```

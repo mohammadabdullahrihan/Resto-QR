@@ -1,0 +1,192 @@
+// `npm run dev` from the repo root: local MongoDB (replica set, no Docker) + API + web app in one terminal.
+// Zero dependencies on purpose (a runner library would be a new locked-stack dependency, docs/04 §1).
+//
+//   - installs node_modules in either app if missing, creates restoqr-backend/.env on first run
+//   - picks FREE ports (API from 5000, web from 5173) so another project on this machine never gets proxied to
+//   - seeds the demo restaurant (idempotent) and prints the logins and a ready-to-open customer QR link
+//   - Ctrl+C stops everything it started (never a process it did not start); the database keeps its data
+//
+// Overrides: API_PORT, WEB_PORT, DEV_DB_PORT (default 27017), NO_SEED=1, LOG_LEVEL=info (log every API request).
+import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BE = path.join(ROOT, 'restoqr-backend');
+const FE = path.join(ROOT, 'restoqr-frontend');
+const DB_PORT = Number(process.env.DEV_DB_PORT || 27017);
+
+const C = { dim: '\x1b[2m', bold: '\x1b[1m', red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', blue: '\x1b[34m', magenta: '\x1b[35m', cyan: '\x1b[36m', off: '\x1b[0m' };
+const say = (msg = '') => console.log(msg);
+const fail = (msg) => {
+  console.error(`\n${C.red}${msg}${C.off}\n`);
+  process.exit(1);
+};
+
+if (Number(process.versions.node.split('.')[0]) < 20) fail(`Node 20 or newer is needed (this is ${process.version}).`);
+
+// ---------- helpers ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** True when something accepts connections on the port, on IPv4 or IPv6 (Vite likes to bind only ::1). */
+function inUse(port) {
+  const probe = (host) =>
+    new Promise((resolve) => {
+      const s = net.connect({ port, host });
+      s.setTimeout(400);
+      s.once('connect', () => (s.destroy(), resolve(true)));
+      s.once('timeout', () => (s.destroy(), resolve(false)));
+      s.once('error', () => resolve(false));
+    });
+  return Promise.all([probe('127.0.0.1'), probe('::1')]).then(([a, b]) => a || b);
+}
+async function freePort(from) {
+  for (let p = from; p < from + 50; p++) if (!(await inUse(p))) return p;
+  return fail(`No free port found from ${from} to ${from + 49}.`);
+}
+async function waitFor(check, label, ms = 120_000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await check().catch(() => false)) return;
+    await sleep(500);
+  }
+  fail(`Timed out waiting for ${label}.`);
+}
+
+function readEnv(file) {
+  const out = {};
+  if (!fs.existsSync(file)) return out;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m) out[m[1]] = m[2];
+  }
+  return out;
+}
+
+// ---------- first-run setup ----------
+const envFile = path.join(BE, '.env');
+if (!fs.existsSync(envFile)) {
+  const secret = () => crypto.randomBytes(48).toString('hex');
+  let text = fs.readFileSync(path.join(BE, '.env.example'), 'utf8');
+  for (const k of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'JWT_TABLE_SECRET']) text = text.replace(new RegExp(`^${k}=.*$`, 'm'), `${k}=${secret()}`);
+  fs.writeFileSync(envFile, text, { mode: 0o600 });
+  say(`${C.yellow}Created restoqr-backend/.env with fresh random secrets (it is git-ignored).${C.off}`);
+}
+const beEnv = readEnv(envFile);
+if (beEnv.NODE_ENV === 'production') fail('restoqr-backend/.env says NODE_ENV=production. This command is for local development only.');
+
+for (const [name, dir] of [['backend', BE], ['frontend', FE]]) {
+  if (fs.existsSync(path.join(dir, 'node_modules'))) continue;
+  say(`${C.yellow}Installing ${name} dependencies (first run only)…${C.off}`);
+  if (spawnSync('npm', ['install'], { cwd: dir, stdio: 'inherit' }).status !== 0) fail(`npm install failed in ${name}.`);
+}
+
+// ---------- ports ----------
+const API_PORT = Number(process.env.API_PORT) || (await freePort(5000));
+const WEB_PORT = Number(process.env.WEB_PORT) || (await freePort(5173));
+if (API_PORT !== 5000) say(`${C.dim}Port 5000 is busy (another program): the API will use ${API_PORT}.${C.off}`);
+if (WEB_PORT !== 5173) say(`${C.dim}Port 5173 is busy (another program): the web app will use ${WEB_PORT}.${C.off}`);
+
+// ---------- process plumbing ----------
+const children = [];
+let stopping = false;
+function run(tag, color, cmd, args, { cwd, env = {} }) {
+  const child = spawn(cmd, args, { cwd, env: { ...process.env, FORCE_COLOR: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const prefix = `${color}${tag.padEnd(4)}${C.off} `;
+  const pipe = (stream, out) => {
+    let buf = '';
+    stream.on('data', (d) => {
+      buf += d.toString();
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const l of lines) if (l.trim()) out.write(`${prefix}${l}\n`);
+    });
+  };
+  pipe(child.stdout, process.stdout);
+  pipe(child.stderr, process.stderr);
+  child.on('exit', (code, signal) => {
+    if (stopping) return;
+    say(`${prefix}${C.red}stopped (${signal ?? `exit ${code}`}).${C.off}`);
+    shutdown(code || 1);
+  });
+  children.push(child);
+  return child;
+}
+
+async function shutdown(code = 0) {
+  if (stopping) return;
+  stopping = true;
+  say(`\n${C.dim}Stopping…${C.off}`);
+  for (const c of children) c.kill('SIGINT'); // the database script closes mongod cleanly on SIGINT
+  const end = Date.now() + 10_000;
+  while (children.some((c) => c.exitCode === null && c.signalCode === null) && Date.now() < end) await sleep(150);
+  for (const c of children) if (c.exitCode === null && c.signalCode === null) c.kill('SIGKILL');
+  process.exit(code);
+}
+process.on('SIGINT', () => shutdown(0));
+process.on('SIGTERM', () => shutdown(0));
+
+// ---------- 1. database ----------
+if (await inUse(DB_PORT)) {
+  say(`${C.dim}A MongoDB is already running on port ${DB_PORT}: using it (the API reads MONGODB_URI from restoqr-backend/.env).${C.off}`);
+} else {
+  say('Starting the local database (first run downloads MongoDB 7.0, about 100 MB)…');
+  run('db', C.magenta, 'npm', ['run', 'db:dev'], { cwd: BE, env: { DEV_DB_PORT: String(DB_PORT) } });
+  await waitFor(() => inUse(DB_PORT), 'the database', 300_000);
+  await sleep(1500); // the replica set elects its primary a moment after the port opens
+}
+
+// ---------- 2. demo data ----------
+const apiEnv = {
+  PORT: String(API_PORT),
+  CLIENT_ORIGINS: `http://localhost:${WEB_PORT},http://127.0.0.1:${WEB_PORT}`,
+  LOG_LEVEL: process.env.LOG_LEVEL || 'warn', // one terminal shows three programs: keep the API to warnings and errors (LOG_LEVEL=info for every request)
+};
+const superEmail = beEnv.SEED_SUPERADMIN_EMAIL || 'super@restoqr.test';
+const superFromEnv = Boolean(beEnv.SEED_SUPERADMIN_EMAIL && beEnv.SEED_SUPERADMIN_PASSWORD);
+if (!superFromEnv) Object.assign(apiEnv, { SEED_SUPERADMIN_EMAIL: superEmail, SEED_SUPERADMIN_PASSWORD: 'dev-super-password-1' });
+if (!process.env.NO_SEED) {
+  say('Preparing demo data…');
+  const seed = spawnSync('npm', ['run', 'seed'], { cwd: BE, env: { ...process.env, ...apiEnv }, encoding: 'utf8' });
+  if (seed.status !== 0) fail(`Seeding failed:\n${seed.stdout}\n${seed.stderr}`);
+}
+
+// ---------- 3. API and web ----------
+run('api', C.cyan, 'npm', ['run', 'dev'], { cwd: BE, env: apiEnv });
+const health = () => fetch(`http://127.0.0.1:${API_PORT}/api/v1/health`).then((r) => r.ok);
+await waitFor(health, 'the API');
+run('web', C.blue, 'npm', ['run', 'dev', '--', '--port', String(WEB_PORT), '--strictPort'], { cwd: FE, env: { VITE_DEV_API_TARGET: `http://127.0.0.1:${API_PORT}` } });
+await waitFor(() => fetch(`http://localhost:${WEB_PORT}/`).then((r) => r.ok), 'the web app', 60_000);
+
+// ---------- 4. a customer QR link to test with ----------
+let qrLink = null;
+try {
+  const post = await fetch(`http://127.0.0.1:${API_PORT}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'owner@demo.test', password: 'demo-password-123' }) });
+  const { accessToken } = await post.json();
+  const tables = await (await fetch(`http://127.0.0.1:${API_PORT}/api/v1/tables`, { headers: { authorization: `Bearer ${accessToken}` } })).json();
+  const t = tables.items?.[0];
+  if (t) qrLink = `http://localhost:${WEB_PORT}/r/demo/t/${t.qrToken}`;
+} catch {
+  /* the demo restaurant may have been changed or removed: the banner just leaves the link out */
+}
+
+const url = `http://localhost:${WEB_PORT}`;
+say(`
+${C.green}${C.bold}RestoQR is running.${C.off}  ${C.dim}(Ctrl+C stops everything)${C.off}
+
+  ${C.bold}Website${C.off}        ${url}/
+  ${C.bold}Login${C.off}          ${url}/login
+  ${C.bold}API${C.off}            http://localhost:${API_PORT}/api/v1/health
+  ${qrLink ? `${C.bold}Customer QR${C.off}    ${qrLink}   ${C.dim}(table 1, no login)${C.off}\n  ` : ''}
+  ${C.bold}Logins${C.off}  (password for all emails: demo-password-123)
+    Owner / manager / cashier   owner@demo.test · manager@demo.test · cashier@demo.test
+    Waiter, PIN login           restaurant code demo · PIN 1111
+    Kitchen, PIN login          restaurant code demo · PIN 2222
+    Refund approval PINs        manager 3333 · owner 4444 (approvals only, not for login)
+    Super admin                 ${superEmail} · ${superFromEnv ? 'the password in restoqr-backend/.env' : 'dev-super-password-1'}
+
+  ${C.dim}Open the customer link on one phone/tab, the waiter, kitchen and cashier in others, and watch an order travel.${C.off}
+`);
