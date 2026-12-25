@@ -3,7 +3,13 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-71 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+72 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+
+## /
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/` | public | — | — |
 
 ## audit
 

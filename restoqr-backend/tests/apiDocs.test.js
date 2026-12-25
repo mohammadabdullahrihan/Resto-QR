@@ -11,6 +11,7 @@ const docsPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 
 // The ONLY routes that may be called without any token. Adding a route here is a security decision.
 const PUBLIC = [
+  'GET /', // the status page shown when a person opens the API address (owner request, D35)
   'GET /api/v1/health',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/pin-login',
@@ -32,7 +33,7 @@ describe('docs/api.md', () => {
     const text = fs.readFileSync(docsPath, 'utf8');
     expect(new Set(routes.map(key)).size).toBe(routes.length);
     for (const r of routes) {
-      expect(r.path.startsWith('/api/v1/')).toBe(true);
+      expect(r.path === '/' || r.path.startsWith('/api/v1/')).toBe(true); // '/' is the status page
       expect(text).toContain(`| ${r.method} | \`${r.path}\` |`);
     }
     expect(routes.length).toBeGreaterThan(60);

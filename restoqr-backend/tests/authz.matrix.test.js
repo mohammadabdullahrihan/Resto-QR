@@ -184,7 +184,7 @@ describe('what stays public', () => {
   test('exactly these routes need no token', () => {
     const open = routes.filter((r) => r.auth === 'none').map(keyOf).sort();
     expect(open).toEqual(
-      ['GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
+      ['GET /', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
     );
   });
 });

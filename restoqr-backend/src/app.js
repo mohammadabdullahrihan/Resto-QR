@@ -12,6 +12,7 @@ import { sanitize } from './middleware/sanitize.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import healthRoutes from './modules/health/health.routes.js';
+import statusPageRoutes from './modules/health/statusPage.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import superRoutes from './modules/super/super.routes.js';
 import usersRoutes from './modules/users/users.routes.js';
@@ -52,6 +53,7 @@ export function createApp() {
   app.use(sanitize);
   app.use('/api/v1', apiLimiter);
 
+  mount(app, '/', statusPageRoutes);
   mount(app, '/api/v1/health', healthRoutes);
   mount(app, '/api/v1/auth', authRoutes);
   mount(app, '/api/v1/super', superRoutes);
