@@ -10,6 +10,9 @@ export const logger = pino({
     paths: [
       'req.headers.authorization',
       'req.headers.cookie',
+      // Vercel adds these to every request it forwards; the OIDC token is a signed JWT that is valid for hours.
+      'req.headers["x-vercel-oidc-token"]',
+      'req.headers["x-vercel-proxy-signature"]',
       'res.headers["set-cookie"]',
       '*.password',
       '*.pin',
