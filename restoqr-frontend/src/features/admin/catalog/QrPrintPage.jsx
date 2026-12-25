@@ -5,7 +5,7 @@ import { Banner, Button, buttonClass, Card, EmptyState, Skeleton } from '../../.
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useRestaurantInfo, useTables } from './api.js';
-import { publicAppOrigin, tableQrUrl, useQrCodes } from './qr.js';
+import { isLocalOrigin, publicAppOrigin, tableQrExample, tableQrUrl, useQrCodes } from './qr.js';
 
 /**
  * A4 /admin/tables/print: one card per active table (restaurant name, big table label, QR, a short instruction).
@@ -80,7 +80,8 @@ export default function QrPrintPage() {
           }
         />
         <div className="mb-4 space-y-3">
-          <p className="break-all text-sm text-text-2">{t('catalog.print.linkExample', { url: tableQrUrl(slug, '…', origin) })}</p>
+          <p className="break-all text-sm text-text-2">{t('catalog.print.linkExample', { url: tableQrExample(slug, origin) })}</p>
+          {isLocalOrigin(origin) && <Banner tone="warning">{t('catalog.print.localWarning', { origin })}</Banner>}
           {failed && (
             <Banner
               tone="danger"

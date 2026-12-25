@@ -9,6 +9,12 @@ export const publicAppOrigin = () => (import.meta.env.VITE_PUBLIC_APP_URL || win
 /** The URL a table's QR encodes (02 A4). The token is the secret part: it is only shown to owner/manager. */
 export const tableQrUrl = (slug, qrToken, origin = publicAppOrigin()) => `${origin}/r/${encodeURIComponent(slug)}/t/${encodeURIComponent(qrToken)}`;
 
+/** The same link with a readable stand-in for the secret token, for the "QR opens" line: a real "…" (not percent-encoded, which looked like a broken link). */
+export const tableQrExample = (slug, origin = publicAppOrigin()) => `${origin}/r/${encodeURIComponent(slug)}/t/…`;
+
+/** True when the link points at this computer only (localhost, 127.x, ::1): a customer's phone cannot open it. */
+export const isLocalOrigin = (origin) => /^https?:\/\/(localhost|127(\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])(:\d+)?$/i.test(origin);
+
 const QR_OPTIONS = { errorCorrectionLevel: 'M', margin: 1, width: 512 };
 
 /**

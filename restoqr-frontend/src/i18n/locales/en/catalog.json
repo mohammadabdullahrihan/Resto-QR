@@ -153,6 +153,7 @@
       "subtitle": "Print on A4 paper, 6 tables per page.",
       "back": "Back to tables",
       "linkExample": "The QR opens: {{url}}",
+      "localWarning": "This QR points at {{origin}}, which only opens on this computer and will not open on a customer's phone. Open this page from the real website address before you print.",
       "qrFailed": "Could not create the QR codes",
       "emptyTitle": "No active tables to print",
       "goToTables": "Go to tables",

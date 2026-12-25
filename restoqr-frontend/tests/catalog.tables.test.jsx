@@ -125,6 +125,30 @@ describe('A4 QR print page', () => {
     expect(img).toHaveAttribute('height');
   });
 
+  test('the "QR opens" line shows a readable stand-in for the token, never a percent-encoded ellipsis', async () => {
+    mockApi({ ...list, ...restaurant });
+    print();
+    const line = await screen.findByText(/QR খুললে যাবে:/);
+    expect(line).toHaveTextContent(`${window.location.origin}/r/demo/t/…`);
+    expect(line.textContent).not.toMatch(/%E2%80%A6/i);
+  });
+
+  test('a link that only opens on this computer (localhost) is flagged before printing; a real domain is not', async () => {
+    mockApi({ ...list, ...restaurant });
+    const first = print();
+    expect(await screen.findByText(/কাস্টমারের ফোনে খুলবে না/)).toBeInTheDocument();
+    first.unmount();
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://app.example.com/');
+    try {
+      mockApi({ ...list, ...restaurant });
+      print();
+      expect(await screen.findByText(/QR খুললে যাবে: https:\/\/app\.example\.com\/r\/demo\/t\/…/)).toBeInTheDocument();
+      expect(screen.queryByText(/কাস্টমারের ফোনে খুলবে না/)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test('Print is enabled once the QR codes exist and calls window.print', async () => {
     mockApi({ ...list, ...restaurant });
     const spy = vi.spyOn(window, 'print').mockImplementation(() => {});
