@@ -93,6 +93,19 @@ export const publicEntryLimiter = named(
   'QR entry: 120 / 10 min / IP',
 );
 
+// Public contact form (D43): 5 messages per hour per address (an IPv6 /56 counts as one client). Real visitors send one.
+export const contactLimiter = named(
+  rateLimit({
+    windowMs: 60 * 60_000,
+    limit: 5,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'contact form: 5 / hour / IP',
+);
+
 // Customer order submission: 10 per 10 minutes per (client IP, table). Must run AFTER authenticateTable.
 export const publicOrderLimiter = rateLimit({
   windowMs: 10 * 60_000,

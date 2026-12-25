@@ -19,6 +19,7 @@ const PUBLIC = [
   'POST /api/v1/auth/refresh',
   'POST /api/v1/auth/logout',
   'GET /api/v1/public/r/:slug/t/:qrToken',
+  'POST /api/v1/public/contact', // the website's contact form (D43): rate limited, honeypot, stores a message for the super admin
 ];
 // Authenticated routes that deliberately have no role list: any signed-in staff member (own account).
 const ANY_SIGNED_IN = ['GET /api/v1/auth/me', 'POST /api/v1/auth/change-password'];

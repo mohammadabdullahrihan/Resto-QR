@@ -71,6 +71,23 @@ export function toSuperRestaurant(r) {
   return { ...toTenantRestaurant(r), createdAt: r.createdAt ?? null };
 }
 
+/** A contact-form message for the super admin's inbox (allowlist: nothing else of the document leaves the server). */
+export function toInquiry(i) {
+  return {
+    id: String(i._id),
+    name: i.name,
+    phone: i.phone,
+    email: i.email ?? null,
+    restaurantName: i.restaurantName ?? null,
+    message: i.message,
+    lang: i.lang,
+    status: i.status,
+    createdAt: i.createdAt ?? null,
+    readAt: i.readAt ?? null,
+    handledAt: i.handledAt ?? null,
+  };
+}
+
 /** Staff list/detail row for owner & manager screens. Never includes any hash. */
 export function toStaffUser(u) {
   return {

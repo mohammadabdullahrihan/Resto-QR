@@ -3,7 +3,7 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-72 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+75 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## /
 
@@ -90,6 +90,7 @@
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
 | POST | `/api/v1/public/calls` | table token | body: type: waiter\|bill | — |
+| POST | `/api/v1/public/contact` | public | body: name: string, phone: string, email?: string, restaurantName?: string, message: string, lang?: bn\|en, website?: string | contact form: 5 / hour / IP |
 | POST | `/api/v1/public/orders` | table token | body: clientOrderId: uuid, items: object[], tableNote?: string | — |
 | GET | `/api/v1/public/orders/:id` | table token | params: id: string | — |
 | POST | `/api/v1/public/orders/:id/cancel` | table token | params: id: string | — |
@@ -132,6 +133,8 @@
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
+| GET | `/api/v1/super/inquiries` | superadmin (staff token) | query: status?: new\|read\|handled, limit?: integer, cursor?: string | — |
+| PATCH | `/api/v1/super/inquiries/:id` | superadmin (staff token) | params: id: string<br>body: status: new\|read\|handled | — |
 | GET | `/api/v1/super/restaurants` | superadmin (staff token) | query: limit?: integer, cursor?: string | — |
 | POST | `/api/v1/super/restaurants` | superadmin (staff token) | body: name: string, slug: string, vatPercent?: number, serviceChargePercent?: number, plan?: free\|qr_basic\|qr_kitchen, phone?: string, address?: string, owner: object | — |
 | GET | `/api/v1/super/restaurants/:id` | superadmin (staff token) | params: id: string | — |

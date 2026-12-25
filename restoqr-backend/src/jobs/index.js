@@ -1,6 +1,7 @@
 import { claimRun, finishRun } from '../models/JobRun.js';
 import { closeIdleSessions } from './closeIdleSessions.js';
 import { cleanOrphanImages } from './cleanOrphanImages.js';
+import { purgeHandledInquiries } from './purgeHandledInquiries.js';
 import { logger } from '../utils/logger.js';
 
 const MINUTE = 60_000;
@@ -9,6 +10,7 @@ const DAY = 24 * 60 * MINUTE;
 export const JOBS = Object.freeze([
   { name: 'close-idle-sessions', everyMs: 15 * MINUTE, run: closeIdleSessions },
   { name: 'clean-orphan-images', everyMs: 7 * DAY, run: cleanOrphanImages },
+  { name: 'purge-handled-inquiries', everyMs: DAY, run: purgeHandledInquiries }, // D43: contact messages kept 12 months after they are handled
 ]);
 
 /**

@@ -4,7 +4,9 @@ import { createRestaurantSchema } from './super.validation.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate.js';
 import { idParams, pageQuery } from '../../utils/zod.js';
-import { toSuperRestaurant, toPublicUser } from '../../models/dto.js';
+import { toSuperRestaurant, toPublicUser, toInquiry } from '../../models/dto.js';
+import * as inquiries from '../inquiries/inquiries.service.js';
+import { inquiriesQuery, inquiryStatusSchema } from '../inquiries/inquiries.validation.js';
 
 const router = Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -50,5 +52,25 @@ for (const [path, suspended] of [['suspend', true], ['unsuspend', false]]) {
     }),
   );
 }
+
+// The contact-form inbox (D43): platform data, superadmin only (the router-level requireRole above covers every route here).
+router.get(
+  '/inquiries',
+  validateQuery(inquiriesQuery),
+  wrap(async (req, res) => {
+    const { items, nextCursor, counts } = await inquiries.listInquiries(req.validatedQuery);
+    res.json({ items: items.map(toInquiry), nextCursor, counts });
+  }),
+);
+
+router.patch(
+  '/inquiries/:id',
+  validateParams(idParams),
+  validateBody(inquiryStatusSchema),
+  wrap(async (req, res) => {
+    const inquiry = await inquiries.setInquiryStatus(req.validatedParams.id, req.body.status);
+    res.json({ inquiry: toInquiry(inquiry) });
+  }),
+);
 
 export default router;

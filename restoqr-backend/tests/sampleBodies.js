@@ -29,5 +29,6 @@ export const BODY = {
   'POST /users': () => ({ name: 'n', role: 'cashier', email: `${uniq()}@x.test` }),
   'PATCH /users/:id': () => ({ name: 'n' }),
   'POST /users/:id/reset-pin': () => ({ pin: '654321' }),
+  'PATCH /super/inquiries/:id': () => ({ status: 'read' }),
   'POST /super/restaurants': () => ({ name: 'N', slug: `s-${uniq()}`, owner: { name: 'O', email: `${uniq()}@x.test` } }),
 };

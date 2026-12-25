@@ -8,6 +8,7 @@ import { mount } from '../../utils/routeTable.js';
 import { wrap } from '../../utils/http.js';
 import publicOrdersRoutes from './publicOrders.routes.js';
 import publicCallsRoutes from './publicCalls.routes.js';
+import publicContactRoutes from '../inquiries/publicContact.routes.js';
 
 const router = Router();
 
@@ -40,5 +41,6 @@ router.get(
 
 mount(router, '/orders', publicOrdersRoutes);
 mount(router, '/calls', publicCallsRoutes);
+mount(router, '/contact', publicContactRoutes);
 
 export default router;

@@ -264,10 +264,24 @@ Replaces the former `users.approvalFailedAttempts/approvalLockedUntil`: counting
 ### 2.13b `jobRuns` ✔B (P2-19) — not tenant data
 | Column | Type | Notes |
 |---|---|---|
-| `name` | String | **unique**; `close-idle-sessions` (every 15 min), `clean-orphan-images` (weekly) |
+| `name` | String | **unique**; `close-idle-sessions` (every 15 min), `clean-orphan-images` (weekly), `purge-handled-inquiries` (daily, D43) |
 | `nextRunAt` | Date | the next run may start at or after this; claimed atomically (`findOneAndUpdate` filtered on `nextRunAt ≤ now`), so exactly one server instance runs each job per interval |
 | `lastRunAt`, `lastFinishedAt`, `lastResult` | Date, Date, Mixed | what the last run reported |
 **Jobs:** *close-idle-sessions* closes `open|billing` sessions opened > 12 h ago with no order in `placed…served` (a new order attaching meanwhile cancels the close). *clean-orphan-images* deletes Cloudinary assets under `restoqr/` that are older than 24 h and referenced by no menu item or restaurant logo (skipped when Cloudinary is not configured).
+
+### 2.13c `inquiries` ✔B (D43) — platform data, not tenant data (no `restaurantId`; only the super admin reads it)
+| Column | Type | Notes |
+|---|---|---|
+| `name` | String | required, trimmed, 2–80 |
+| `phone` | String | required; stored as digits only (leading `+` kept off), 8–15 |
+| `email` | String? | optional, lower-cased, ≤ 120 |
+| `restaurantName` | String? | optional, ≤ 80 |
+| `message` | String | required, 10–1000, plain text |
+| `lang` | `bn`\|`en` | the visitor's language (default `bn`) |
+| `status` | `new`\|`read`\|`handled` | default `new` (`INQUIRY_STATUS` in `enums.js`, mirrored in the frontend) |
+| `readAt`, `handledAt` | Date? | set by the status change |
+| `createdAt`, `updatedAt` | Date | |
+**Indexes:** `{status: 1, createdAt: -1}`, `{createdAt: -1}`. **Privacy:** it holds the personal data a visitor typed (name, phone, maybe email). It is never returned by any public route, never logged (the request body is not logged), and the DTO `toInquiry` is an allowlist. No client IP is stored. **Retention (owner decision, D43):** the job `purge-handled-inquiries` (daily) deletes messages whose `handledAt` is older than 12 months; new and read ones are never deleted. The Contact page says so.
 
 ### 2.14 `plans`, `invoices` RESERVED
 Specified in the plan (limits, billing periods, payment status) — **not built in MVP** (NG-03). Do not create models, routes or UI.

@@ -71,3 +71,6 @@ export const AUDIT_ACTIONS = list(
   'auth.2fa_recovery_used',
   'auth.2fa_reset',
 );
+
+// ---- contact inquiries (D43) -------------------------------------------------------------------
+export const INQUIRY_STATUS = list('new', 'read', 'handled');

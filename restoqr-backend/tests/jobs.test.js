@@ -7,6 +7,8 @@ import { Restaurant } from '../src/models/Restaurant.js';
 import { Order } from '../src/models/Order.js';
 import { closeIdleSessions } from '../src/jobs/closeIdleSessions.js';
 import { cleanOrphanImages } from '../src/jobs/cleanOrphanImages.js';
+import { purgeHandledInquiries } from '../src/jobs/purgeHandledInquiries.js';
+import { Inquiry } from '../src/models/Inquiry.js';
 import { startJobs, JOBS } from '../src/jobs/index.js';
 import { runUnscoped } from '../src/utils/tenantContext.js';
 
@@ -204,6 +206,28 @@ describe('the scheduler (fake timers)', () => {
   });
 
   test('the real job list covers both jobs with sensible intervals', () => {
-    expect(JOBS.map((j) => [j.name, j.everyMs])).toEqual([['close-idle-sessions', 15 * 60_000], ['clean-orphan-images', 7 * 24 * 3600_000]]);
+    expect(JOBS.map((j) => [j.name, j.everyMs])).toEqual([['close-idle-sessions', 15 * 60_000], ['clean-orphan-images', 7 * 24 * 3600_000], ['purge-handled-inquiries', 24 * 3600_000]]);
+  });
+});
+
+describe('purgeHandledInquiries (D43)', () => {
+  const now = new Date('2026-12-26T12:00:00Z');
+  const daysAgo = (d) => new Date(now.getTime() - d * 86_400_000);
+  const row = (over) => ({ name: 'Rahim', phone: '01711223344', message: 'Please call me back soon.', ...over });
+
+  test('deletes messages handled more than 12 months ago and nothing else', async () => {
+    await runUnscoped(async () => {
+      await Inquiry.deleteMany({});
+      await Inquiry.collection.insertMany([
+        row({ status: 'handled', handledAt: daysAgo(400), createdAt: daysAgo(410) }), // old, handled: goes
+        row({ status: 'handled', handledAt: daysAgo(300), createdAt: daysAgo(310) }), // handled this year: stays
+        row({ status: 'new', createdAt: daysAgo(900) }), // never answered: stays however old
+        row({ status: 'read', readAt: daysAgo(800), createdAt: daysAgo(900) }), // read, not handled: stays
+      ]);
+    });
+    expect(await purgeHandledInquiries({ now })).toEqual({ deleted: 1 });
+    const left = await runUnscoped(() => Inquiry.find().lean());
+    expect(left.map((i) => i.status).sort()).toEqual(['handled', 'new', 'read']);
+    expect(await purgeHandledInquiries({ now })).toEqual({ deleted: 0 }); // idempotent
   });
 });

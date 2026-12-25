@@ -81,6 +81,8 @@ const SPEC = {
   'GET /super/restaurants/:id': ['superadmin'],
   'PATCH /super/restaurants/:id/suspend': ['superadmin'],
   'PATCH /super/restaurants/:id/unsuspend': ['superadmin'],
+  'GET /super/inquiries': ['superadmin'],
+  'PATCH /super/inquiries/:id': ['superadmin'],
 };
 
 // Routes where the route-level list is wider than the matrix because the service decides per request.
@@ -184,7 +186,7 @@ describe('what stays public', () => {
   test('exactly these routes need no token', () => {
     const open = routes.filter((r) => r.auth === 'none').map(keyOf).sort();
     expect(open).toEqual(
-      ['GET /', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
+      ['GET /', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /public/contact', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
     );
   });
 });
