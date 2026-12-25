@@ -62,13 +62,14 @@ describe('K1 kitchen board', () => {
     expect(within(col('নতুন')).getByRole('article', { name: /#11/ })).toBe(fresh);
     expect(within(col('রান্নায়')).getByRole('article', { name: /#12/ })).toBeInTheDocument();
     expect(within(col('প্রস্তুত')).getByRole('article', { name: /#13/ })).toBeInTheDocument();
-    expect(within(fresh).getByText('ঝাল কম')).toHaveClass('bg-kds-note-bg');
+    expect(within(fresh).getByText('ঝাল কম')).toHaveClass('bg-warning-bg');
     expect(within(fresh).getByText(/বাচ্চার জন্য/)).toBeInTheDocument();
     expect(within(fresh).getByText('টেবিল T1')).toBeInTheDocument();
     // The ready ticket has no action: the waiter marks it served.
     expect(within(screen.getByRole('article', { name: /#13/ })).queryByRole('button', { name: /প্রস্তুত/ })).not.toBeInTheDocument();
 
-    expect(resolveTheme('light')).toBe('dark');
+    // The board follows the user's own theme choice (it no longer forces dark).
+    expect(resolveTheme('light')).toBe('light');
     unmount();
     expect(resolveTheme('light')).toBe('light');
   });
@@ -89,26 +90,26 @@ describe('K1 kitchen board', () => {
     mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'confirmed', { confirmedAt: ago(20), placedAt: ago(21) }), order('o2', 6, 'confirmed', { confirmedAt: ago(9) })], nextCursor: null } });
     renderScreen(<KitchenHome />, { user: kitchen });
     const lateTicket = await screen.findByRole('article', { name: /#5/ });
-    expect(lateTicket).toHaveClass('animate-late', 'border-timer-late');
+    expect(lateTicket).toHaveClass('animate-late', 'border-danger');
     expect(within(lateTicket).getByText('দেরি হচ্ছে')).toBeInTheDocument();
     const warn = screen.getByRole('article', { name: /#6/ });
-    expect(warn).toHaveClass('border-timer-warn');
+    expect(warn).toHaveClass('border-warning');
     expect(warn).not.toHaveClass('animate-late');
   });
 
-  test('timer levels never rely on colour: ok is a solid edge, warn is dashed with an icon and "may be late", late is a thick border with words', async () => {
+  test('timer levels never rely on colour: ok is a solid edge, warn is dashed with an icon and "may be late", late is a solid heavier border with words', async () => {
     mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'preparing', { confirmedAt: ago(2) }), order('o2', 6, 'preparing', { confirmedAt: ago(9) }), order('o3', 7, 'preparing', { confirmedAt: ago(20) })], nextCursor: null } });
     renderScreen(<KitchenHome />, { user: kitchen });
     const ok = await screen.findByRole('article', { name: /#5/ });
     const warn = screen.getByRole('article', { name: /#6/ });
     const late = screen.getByRole('article', { name: /#7/ });
-    expect(ok).not.toHaveClass('border-dashed', 'border-4', 'border-l-8');
-    expect(ok.querySelector('.text-timer-ok')).not.toBeNull();
+    expect(ok).not.toHaveClass('border-dashed', 'border-2');
+    expect(ok.querySelector('.text-success')).not.toBeNull();
     expect(within(ok).queryByText('দেরি হতে পারে')).not.toBeInTheDocument();
-    expect(warn).toHaveClass('border-dashed', 'border-timer-warn');
+    expect(warn).toHaveClass('border-dashed', 'border-warning');
     expect(within(warn).getByText('দেরি হতে পারে')).toBeInTheDocument();
     expect(warn.querySelector('svg')).not.toBeNull();
-    expect(late).toHaveClass('border-4', 'border-timer-late');
+    expect(late).toHaveClass('border-2', 'border-solid', 'border-danger');
     expect(within(late).getByText('দেরি হচ্ছে')).toBeInTheDocument();
   });
 
@@ -282,5 +283,23 @@ describe('kitchen route gating', () => {
     mockApi({});
     visit({ role: 'waiter' });
     expect(await screen.findByText('waiter home')).toBeInTheDocument();
+  });
+});
+
+describe('K1 kitchen board: calm and theme-following', () => {
+  test('a ready ticket is waiting for the waiter, so it is never flagged late however long it sits', async () => {
+    mockApi({ 'GET /kitchen/orders': { items: [order('o1', 9, 'ready', { confirmedAt: ago(90), placedAt: ago(91) })], nextCursor: null } });
+    renderScreen(<KitchenHome />, { user: kitchen });
+    const ticket = await screen.findByRole('article', { name: /#9/ });
+    expect(ticket).not.toHaveClass('animate-late', 'border-danger');
+    expect(within(ticket).queryByText('দেরি হচ্ছে')).not.toBeInTheDocument();
+  });
+
+  test('the screen no longer paints itself dark: no forced theme and no dark-only surface classes', async () => {
+    mockApi({ 'GET /kitchen/orders': { items: [order('o1', 5, 'confirmed')], nextCursor: null } });
+    const { container } = renderScreen(<KitchenHome />, { user: kitchen });
+    await screen.findByRole('article', { name: /#5/ });
+    expect(container.querySelector('[data-surface="kds"]')).toBeNull();
+    expect(container.querySelector('[class*="kds-"], [class*="on-board"], [class*="timer-"]')).toBeNull();
   });
 });

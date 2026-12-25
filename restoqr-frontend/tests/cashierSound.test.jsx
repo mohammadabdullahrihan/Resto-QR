@@ -12,7 +12,7 @@ vi.mock('../src/lib/socket.js', () => ({ getSocket: () => socket.current, connec
 vi.setConfig({ testTimeout: 20_000 }); // first test of a file also loads the area's strings
 
 const NONE = { waiter: false, kitchen: false, cashier: false };
-const CASHIER_TONE = [1047, 784];
+const CASHIER_TONE = [1047, 784, 1047, 784];
 const toggle = (name) => screen.getByRole('button', { name });
 const billCall = { id: 'c1', tableId: 't1', tableLabel: 'T5', type: 'bill', at: new Date().toISOString() };
 

@@ -10,16 +10,30 @@ import { create } from 'zustand';
 export const SOUND_ROLES = Object.freeze(['waiter', 'kitchen', 'cashier']);
 
 /**
- * Named tones. They are told apart by length and pitch contour, because one person may stand between two screens:
- *  - waiterNew:   two rising notes (the original waiter chime, unchanged), ~0.34 s
- *  - kitchenNew:  two quick low triangle blips, ~0.20 s (shorter and duller, cuts through kitchen noise)
- *  - cashierBill: two falling notes, ~0.42 s
- * Each note: frequency (Hz), start offset (s) and length (s).
+ * Named tones. They are told apart by length and pitch contour, because one person may stand between two screens.
+ * They have to be heard over a busy room on a small tablet or laptop speaker, which barely plays anything under ~500 Hz and
+ * hides a very short or quiet note: so every tone sits at 780 Hz or higher, peaks near full level (0.9) and lasts over half a second.
+ *  - waiterNew:   two rising notes, said twice, ~1.0 s
+ *  - kitchenNew:  three equal short blips, ~0.6 s (shorter and more clipped than the waiter chime)
+ *  - cashierBill: two falling notes, said twice, ~1.2 s
+ * Each note: frequency (Hz), start offset (s) and length (s). Notes never overlap, so the level never adds up past the peak.
  */
 export const TONES = Object.freeze({
-  waiterNew: { type: 'sine', peak: 0.25, notes: [{ freq: 880, at: 0, len: 0.16 }, { freq: 1175, at: 0.18, len: 0.16 }] },
-  kitchenNew: { type: 'triangle', peak: 0.3, notes: [{ freq: 523, at: 0, len: 0.08 }, { freq: 523, at: 0.12, len: 0.08 }] },
-  cashierBill: { type: 'sine', peak: 0.25, notes: [{ freq: 1047, at: 0, len: 0.2 }, { freq: 784, at: 0.22, len: 0.2 }] },
+  waiterNew: {
+    type: 'triangle',
+    peak: 0.9,
+    notes: [{ freq: 880, at: 0, len: 0.18 }, { freq: 1175, at: 0.2, len: 0.18 }, { freq: 880, at: 0.6, len: 0.18 }, { freq: 1175, at: 0.8, len: 0.18 }],
+  },
+  kitchenNew: {
+    type: 'triangle',
+    peak: 0.9,
+    notes: [{ freq: 784, at: 0, len: 0.16 }, { freq: 784, at: 0.22, len: 0.16 }, { freq: 784, at: 0.44, len: 0.16 }],
+  },
+  cashierBill: {
+    type: 'triangle',
+    peak: 0.9,
+    notes: [{ freq: 1047, at: 0, len: 0.24 }, { freq: 784, at: 0.26, len: 0.24 }, { freq: 1047, at: 0.7, len: 0.24 }, { freq: 784, at: 0.96, len: 0.24 }],
+  },
 });
 
 /** Which tone each role's screen plays. */

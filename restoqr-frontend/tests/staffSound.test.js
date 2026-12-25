@@ -27,11 +27,25 @@ describe('tones', () => {
     expect(new Set(shapes).size).toBe(3);
   });
 
-  test('the kitchen tone is shorter than the waiter chime; the waiter chime is unchanged (two rising notes)', async () => {
+  test('the kitchen tone is shorter than the waiter chime; the waiter chime rises, the cashier\'s falls', async () => {
     const { TONES } = await load();
     expect(span(TONES.kitchenNew)).toBeLessThan(span(TONES.waiterNew));
-    expect(TONES.waiterNew.notes.map((n) => n.freq)).toEqual([880, 1175]);
-    expect(TONES.cashierBill.notes[0].freq).toBeGreaterThan(TONES.cashierBill.notes[1].freq); // falling, the waiter's rises
+    expect(TONES.waiterNew.notes.map((n) => n.freq)).toEqual([880, 1175, 880, 1175]);
+    expect(TONES.waiterNew.notes[0].freq).toBeLessThan(TONES.waiterNew.notes[1].freq);
+    expect(TONES.cashierBill.notes[0].freq).toBeGreaterThan(TONES.cashierBill.notes[1].freq);
+  });
+
+  test('every tone can be heard on a small speaker: near full level, no note under 700 Hz, over half a second, no overlapping notes', async () => {
+    const { TONES } = await load();
+    for (const [name, tone] of Object.entries(TONES)) {
+      expect(tone.peak, name).toBeGreaterThanOrEqual(0.7);
+      expect(tone.peak, name).toBeLessThanOrEqual(1);
+      expect(span(tone), name).toBeGreaterThan(0.5);
+      expect(Math.min(...tone.notes.map((n) => n.freq)), name).toBeGreaterThanOrEqual(700);
+      tone.notes.forEach((n, i) => {
+        if (i) expect(n.at, name).toBeGreaterThanOrEqual(tone.notes[i - 1].at + tone.notes[i - 1].len);
+      });
+    }
   });
 
   test('playTone plays exactly the notes of that tone; unknown names and a locked context play nothing', async () => {
@@ -42,7 +56,7 @@ describe('tones', () => {
     expect(playTone('nope')).toBe(false);
     expect(played).toHaveLength(0);
     expect(playTone('cashierBill')).toBe(true);
-    expect(frequencies()).toEqual([1047, 784]);
+    expect(frequencies()).toEqual([1047, 784, 1047, 784]);
     expect(played.every((p) => p.stopAt > p.startAt)).toBe(true);
   });
 });
@@ -56,7 +70,7 @@ describe('per-role flag and unlock', () => {
     expect(localStorage.getItem('cashier.sound')).toBeNull();
     expect(useStaffSound.getState().prefs).toEqual({ ...NONE, kitchen: true });
     expect(useStaffSound.getState().unlocked).toBe(true);
-    expect(frequencies()).toEqual([523, 523]);
+    expect(frequencies()).toEqual([784, 784, 784]);
   });
 
   test('flags are read from localStorage at load, including the waiter key the app already used', async () => {
@@ -79,7 +93,7 @@ describe('per-role flag and unlock', () => {
     notify('cashier');
     expect(played).toHaveLength(0); // other roles stay off even though audio is unlocked
     notify('kitchen');
-    expect(frequencies()).toEqual([523, 523]);
+    expect(frequencies()).toEqual([784, 784, 784]);
   });
 
   test('disable() is remembered and silences that role at once', async () => {
@@ -101,7 +115,7 @@ describe('per-role flag and unlock', () => {
     await useStaffSound.getState().unlockOnGesture();
     expect(useStaffSound.getState().unlocked).toBe(true);
     useStaffSound.getState().notify('cashier');
-    expect(frequencies()).toEqual([1047, 784]);
+    expect(frequencies()).toEqual([1047, 784, 1047, 784]);
   });
 
   test('unlockOnGesture does nothing when no role asked for sound', async () => {

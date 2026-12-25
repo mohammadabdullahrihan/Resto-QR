@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,6 @@ import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { useStaffSound } from '../../lib/staffSound.js';
-import { forceTheme } from '../../lib/theme.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
 import { advanceOrder, markItemReady, useKitchenOrders, useWakeLock, useWithMoves } from './api.js';
@@ -20,7 +19,7 @@ const COLUMNS = ['confirmed', 'preparing', 'ready'];
 // Each column has its status colour as a small dot before the title (the title says it in words too). Whole class names so Tailwind sees them.
 const COLUMN_DOT = { confirmed: 'bg-info', preparing: 'bg-status-preparing-fg', ready: 'bg-success' };
 
-/** K1: the kitchen display. Always dark, three columns, big targets, timers that turn amber then red. */
+/** K1: the kitchen display. Follows the user's light/dark choice like every other staff screen; three columns, clear targets, timers that turn amber then red. */
 export default function KitchenHome() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -44,9 +43,6 @@ export default function KitchenHome() {
     [t],
   );
   useSocketEvent(EVENTS.ORDER_CONFIRMED, onConfirmed);
-
-  // The board is always dark, whatever the user's preference; released when leaving the screen.
-  useEffect(() => forceTheme('dark'), []);
 
   async function advance(order) {
     if (busy[order.id]) return;
@@ -75,21 +71,23 @@ export default function KitchenHome() {
   const active = (orders ?? []).length;
 
   return (
-    <section data-surface="kds" className="min-h-screen-dvh rounded-2xl p-4">
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-kds-ticket p-4 ring-1 ring-kds-edge">
+    <section className="mx-auto w-full max-w-7xl">
+      <div className="mb-4 flex flex-wrap items-start gap-x-4 gap-y-3">
         <div className="min-w-48 flex-1">
-          <h1 className="text-kds font-bold">{t('pages.kitchen')}</h1>
-          {query.isSuccess && <p className="text-lg text-text-2">{t('kitchen.activeCount', { count: active })}</p>}
+          <h1 className="text-2xl font-bold">{t('pages.kitchen')}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-text-2">
+            {query.isSuccess && <span>{t('kitchen.activeCount', { count: active })}</span>}
+            <span className="inline-flex items-center gap-1.5">
+              {wake ? <MonitorCheck aria-hidden="true" className="size-4 text-success" /> : <MonitorOff aria-hidden="true" className="size-4 text-warning" />}
+              {t(wake ? 'kitchen.wakeOn' : 'kitchen.wakeOff')}
+            </span>
+          </p>
         </div>
-        <Button variant="secondary" size="kds" onClick={() => setStockOpen(true)}>
-          <UtensilsCrossed aria-hidden="true" className="size-6" />
-          <span className="text-xl sm:text-kds">{t('kitchen.stock.open')}</span>
+        <Button variant="secondary" onClick={() => setStockOpen(true)}>
+          <UtensilsCrossed aria-hidden="true" className="size-5" />
+          {t('kitchen.stock.open')}
         </Button>
-        <StaffSoundToggle role="kitchen" size="kds" />
-        <p className="inline-flex items-center gap-2 rounded-full bg-kds-ticket-2 px-3 py-1 text-base text-on-board">
-          {wake ? <MonitorCheck aria-hidden="true" className="size-5 text-timer-ok" /> : <MonitorOff aria-hidden="true" className="size-5 text-timer-warn" />}
-          {t(wake ? 'kitchen.wakeOn' : 'kitchen.wakeOff')}
-        </p>
+        <StaffSoundToggle role="kitchen" />
       </div>
 
       <p role="status" className="sr-only">
@@ -115,13 +113,13 @@ export default function KitchenHome() {
           {COLUMNS.map((status) => {
             const list = byColumn(status);
                         return (
-              <section key={status} aria-labelledby={`kds-col-${status}`} className="space-y-4">
-                <h2 id={`kds-col-${status}`} className="flex items-center gap-3 rounded-2xl bg-kds-ticket-2 px-4 py-3 text-kds font-bold">
+              <section key={status} aria-labelledby={`kitchen-col-${status}`} className="space-y-3">
+                <h2 id={`kitchen-col-${status}`} className="flex items-center gap-2.5 rounded-xl bg-surface-2 px-4 py-2.5 text-xl font-bold">
                   <span aria-hidden="true" className={cx('size-3 shrink-0 rounded-full', COLUMN_DOT[status])} />
                   <span className="flex-1">{t(`kitchen.columns.${status}`)}</span>
-                  <span className="min-w-12 rounded-full bg-kds-board px-3 text-center text-kds tabular-nums">{list.length}</span>
+                  <span className="min-w-9 rounded-full bg-surface px-2.5 text-center text-lg tabular-nums">{list.length}</span>
                 </h2>
-                {list.length === 0 && <p className="rounded-2xl border border-dashed border-kds-edge px-4 py-8 text-center text-lg text-text-2">{t('kitchen.columnEmpty')}</p>}
+                {list.length === 0 && <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-base text-text-2">{t('kitchen.columnEmpty')}</p>}
                 {list.map((order) => (
                   <Ticket key={order.id} order={order} now={now} online={online} busy={busy[order.id]} onAdvance={advance} onItemReady={itemReady} />
                 ))}
@@ -139,13 +137,13 @@ function BoardSkeleton() {
   return (
     <LoadingStatus className="grid gap-4 lg:grid-cols-3">
       {COLUMNS.map((c) => (
-        <div key={c} className="space-y-4">
-          <Skeleton className="h-16 w-full rounded-2xl" />
-          <div aria-hidden="true" className="space-y-3 rounded-2xl bg-kds-ticket p-4 ring-1 ring-kds-edge">
+        <div key={c} className="space-y-3">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <div aria-hidden="true" className="space-y-3 rounded-xl border border-border bg-surface p-4">
+            <Skeleton className="h-10 w-full" />
             <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-3/4" />
-            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-12 w-3/4" />
+            <Skeleton className="h-12 w-full" />
           </div>
         </div>
       ))}

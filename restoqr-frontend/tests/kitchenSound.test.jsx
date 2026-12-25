@@ -12,7 +12,7 @@ vi.mock('../src/lib/socket.js', () => ({ getSocket: () => socket.current, connec
 vi.setConfig({ testTimeout: 20_000 }); // first test of a file also loads the area's strings
 
 const NONE = { waiter: false, kitchen: false, cashier: false };
-const KITCHEN_TONE = [523, 523];
+const KITCHEN_TONE = [784, 784, 784];
 const toggle = (name) => screen.getByRole('button', { name });
 
 async function board() {
@@ -42,12 +42,12 @@ describe('kitchen sound toggle', () => {
     expect(live).toHaveTextContent('নতুন অর্ডার #7');
   });
 
-  test('is a real button, reachable with the keyboard, at kitchen size (64 px)', async () => {
+  test('is a real button, reachable with the keyboard, at staff size (48 px)', async () => {
     await board();
     const button = toggle('শব্দ চালু করুন');
     expect(button.tagName).toBe('BUTTON');
     expect(button).not.toHaveAttribute('tabindex', '-1');
-    expect(button).toHaveClass('h-16');
+    expect(button).toHaveClass('h-12');
     button.focus();
     expect(button).toHaveFocus();
   });

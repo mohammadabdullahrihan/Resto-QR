@@ -19,7 +19,7 @@
 ## 1. Principles
 
 1. **Bangla first.** Layouts are designed around Bengali text (taller line-height, longer strings than English). English is the optional alternate; never design with English strings only.
-2. **Three environments, three densities.** *Customer* = phone, thumb-reach, relaxed. *Waiter/Cashier/Admin* = tablet/desktop, dense but ≥ 44 px targets. *KDS* = wall screen, large type readable from 2 m, dark.
+2. **Three environments, three densities.** *Customer* = phone, thumb-reach, relaxed. *Waiter/Cashier/Admin* = tablet/desktop, dense but ≥ 44 px targets. *KDS* = the kitchen board on a tablet, laptop or wall screen: clear type, ≥ 48 px targets, and it follows the user's light/dark choice like every other staff screen (D39).
 3. **Speed over decoration.** Text renders before images; no layout shift (reserve image aspect ratio); no animation longer than 200 ms except the new-order highlight.
 4. **Status is never colour alone.** Every status has colour **+ label** (and icon where space allows).
 5. **Tokens, not values.** Semantic tokens (`--color-surface`) in components; raw palette (`--color-brand-700`) only inside the token layer.
@@ -103,16 +103,16 @@
 | `rejected` | বাতিল (রিজেক্ট) | `#991b1b` / `#fee2e2` | `#fca5a5` / `#450a0a` | 6.8 |
 | `cancelled` | বাতিল | `#57534e` / `#f5f5f4` | `#a8a29e` / `#1c1917` | 6.93 |
 
-### 2.4 KDS timer colours (dark board `#0c0a09`, text `#fafaf9` = 18.92)
+### 2.4 KDS timer colours (legacy dark board tokens; the kitchen board itself now uses the theme tokens, D39)
 `ok #4ade80` (< 8 min, 11.34) · `warn #fbbf24` (8–15, 11.83) · `late #f87171` (> 15, 7.14). Colour is paired with the numeric `mm:ss`, and `late` also adds a ⚠ icon + pulsing border (respecting `prefers-reduced-motion`).
-Board tokens added in D33 (always dark; also verified by `check:contrast`): `--kds-glow #1f1410` (the board paints a 24 rem gradient from this to `kds-board` at the top), `--kds-ticket-2 #332f2d` (ticket header strip / inset), `--kds-edge #44403c` (ticket hairline). `on-board` and the three timer colours hold >= 4.5 on `kds-board`, `kds-glow`, `kds-ticket` and `kds-ticket-2`.
+**D39:** the kitchen board no longer uses the `kds-*`, `on-board` or `timer-*` tokens: a ticket's timer is `text-success` (ok) / `text-warning` (may be late, dashed 2 px edge) / `text-danger` (late, solid 2 px edge), so it reads in light and dark; a ready ticket never counts as late. The tokens below stay for the home-page product preview (always dark) and are still contrast-checked. Board tokens added in D33 (dark only; also verified by `check:contrast`): `--kds-glow #1f1410` (the board paints a 24 rem gradient from this to `kds-board` at the top), `--kds-ticket-2 #332f2d` (ticket header strip / inset), `--kds-edge #44403c` (ticket hairline). `on-board` and the three timer colours hold >= 4.5 on `kds-board`, `kds-glow`, `kds-ticket` and `kds-ticket-2`.
 
 ---
 
 ## 3. Theme rules (light / dark)
 
 - Implementation: `:root` defines **light** tokens; `[data-theme="dark"]` overrides. Theme is chosen by: stored user pref (`localStorage.theme` = `light|dark|system`) → else `prefers-color-scheme`. Set the attribute **before first paint** (inline script in `index.html`) to avoid flash.
-- **Per-surface defaults:** Customer = follows system. Waiter/Cashier/Admin = follows system. **KDS = always dark** (`data-theme="dark"` forced, uses `stone-950` board background), independent of the user pref.
+- **Per-surface defaults:** Customer = follows system. Waiter/Cashier/Admin = follows system. **KDS follows the user's choice too** (D39: it was forced dark before; the owner found that jarring and too large).
 - Tailwind v4: map tokens in `@theme { --color-bg: var(--bg); … }` or declare semantic tokens in `:root`/`[data-theme=dark]` and expose via `@theme inline`. Components use `bg-bg`, `bg-surface`, `text-text`, `text-text-2`, `border-border`, `bg-primary text-primary-text` — **never** `dark:` variants for colour (tokens already switch).
 - Elevation: light mode uses the layered warm shadows of §5; dark mode redefines the same `--elevation-*` tokens as black shadows plus a 1 px top highlight (`inset 0 1px 0 rgb(255 255 255 / .04)`), so depth also comes from lighter surfaces and hairlines. Components never branch on the theme: `shadow-md` reads the token.
 - Images: no filter in dark mode. Logo has light and dark variants (`logo.url` + optional `logoDark.url`; fallback: render on a white pill).
@@ -137,7 +137,7 @@ Board tokens added in D33 (always dark; also verified by `check:contrast`): `--k
 | `text-2xl` | 24 / 36 | 700 | page titles |
 | `text-3xl` | 30 / 42 | 700 | brand/hero, big status (customer tracking) |
 | `text-4xl` | 36 / 48 | 700 | public home hero headline only (from `md`; phones use `text-3xl`) |
-| `text-kds` | 28 / 40 (item lines), 40 / 52 (order no./timer) | 700 | KDS only, readable at 2 m |
+| `text-kds` | 28 / 40 (item lines), 40 / 52 (order no./timer) | 700 | No longer used by the kitchen board (D39: it uses `text-2xl` order no., `text-xl` item lines and timer); kept only for the home-page product preview |
 
 Weights allowed: 400, 500, 700 only.
 
@@ -149,8 +149,8 @@ Weights allowed: 400, 500, 700 only.
 
 - **Base unit 4 px.** Allowed spacing scale (Tailwind steps): `0, 1(4), 2(8), 3(12), 4(16), 5(20), 6(24), 8(32), 10(40), 12(48), 16(64)`. Gaps between sibling cards: 12 (phone) / 16 (tablet+). Page padding: 16 phone, 24 tablet, 32 desktop. Max content width: customer 480 px centered; staff panels fluid; admin forms 720 px.
 - **Public home (§ H1 in 02):** content width `w-site` = 72 rem; sections breathe at `py-12` (phone) / `py-16` (`md`+) and alternate `bg` / `surface-2` (never `text-3` on `surface-2`); the hero preview uses the real component styling (customer card, KDS ticket on `kds-board`, bill rows) and is `aria-hidden` because the adjacent text says the same; no photography or stock illustration (§6 stands), icons only from lucide. Primary button stays `bg-primary text-primary-text`.
-- **Touch targets:** customer ≥ 44×44 px; staff tablet ≥ **48×48**; KDS ≥ 64 px high; min 8 px between adjacent targets.
-- **Breakpoints (Tailwind defaults):** `sm 640`, `md 768` (tablet), `lg 1024`, `xl 1280`. Customer is designed at **360 px width first**; waiter at 768–1024 landscape; KDS 1280+ and 1080p.
+- **Touch targets:** customer ≥ 44×44 px; staff tablet ≥ **48×48**; KDS ≥ 48 px high (D39); min 8 px between adjacent targets.
+- **Breakpoints (Tailwind defaults):** `sm 640`, `md 768` (tablet), `lg 1024`, `xl 1280`. Customer is designed at **360 px width first**; waiter at 768–1024 landscape; KDS: one column on phone and tablet portrait, three columns from `lg` 1024, board width capped at `max-w-7xl`.
 - **Radius:** `sm 6` (inline code, tiny chips) · `md 8` (small controls) · `lg 12` (inputs, md buttons, tabs, steppers) · `xl 16` (lg/kds buttons, banners, icon tiles, nav pills) · `2xl 20` (cards, tables, toasts, large icon tiles) · `3xl 28` (sheets and dialogs) · `full` (chips, badges, avatars, switches).
 - **Borders:** cards, rows and footers use the hairline `border-soft`; `border` for dividers that must read; input/checkbox/switch edges stay `border-strong` (3:1). Secondary buttons use `border` plus `shadow-sm` (their label identifies them).
 - **Shadows** (tokens `--elevation-*`, utilities `shadow-sm|md|lg|raised|glow` and `elevate-sm|md|lg|raised`; warm brown `rgb(60 28 8)` in light, black in dark):
@@ -231,7 +231,7 @@ Bottom-center (phone) / top-right (desktop), 4 s (errors 6 s, actions with Undo 
 ### 7.12 Empty state — an `illustration` node (usually `<Illustration name="…" />`) or the lucide icon in a 64 px soft brand disc; title `type-subheading`; one line `text-2`; optional single primary button; `boxed` adds a dashed card.
 
 ### 7.13 KDS ticket
-`surface` `#292524` on board `#0c0a09`, border-left 6 px in timer colour, header: `#order-no` (`text-kds` big) + table label + source badge; body: item lines `text-kds` 28; notes in a warning-tinted box (`#451a03` bg, `#fcd34d` text); footer: elapsed timer + advance button (`kds` size, 64 px).
+D39: `bg-surface` with a `border-border` edge (follows light/dark). One header row: order no (`text-2xl`) + table chip + timer on the right (`text-xl`, icon + `mm:ss`, `h:mm:ss` past an hour); a second line only when it carries the "new" chip or "may be late / late" words. Body: item lines `text-xl` with a `2×` ink badge and a 48 px tick; notes in a `bg-warning-bg` / `text-warning` box; footer: the advance button (`lg`, 48 px, full width).
 
 ### 7.14 Data table (admin)
 `surface-card` frame (radius `2xl`), header row on `surface-2` with a hairline, zebra `surface`/`surface-2`, row hover `brand-soft`, 48 px rows, sortable headers `aria-sort`, horizontal scroll on < md with first column sticky. Empty/loading per §2.4 of `02_AppFlow.md`.
