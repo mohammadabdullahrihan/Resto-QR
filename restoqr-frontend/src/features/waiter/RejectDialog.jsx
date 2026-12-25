@@ -34,8 +34,8 @@ export default function RejectDialog({ onClose, onSubmit, busy }) {
             <label
               key={code}
               className={cx(
-                'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 shadow-sm transition-ui focus-within:ring-2 focus-within:ring-focus',
-                reason === code ? 'border-primary bg-brand-soft text-brand-soft-fg' : 'border-border bg-surface text-text hover:bg-surface-2',
+                'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 transition-ui focus-within:ring-2 focus-within:ring-focus',
+                reason === code ? 'border-primary bg-surface text-text' : 'border-border bg-surface text-text hover:bg-surface-2',
               )}
             >
               <input type="radio" name="reject-reason" value={code} checked={reason === code} onChange={() => setReason(code)} className="size-5 accent-primary" />

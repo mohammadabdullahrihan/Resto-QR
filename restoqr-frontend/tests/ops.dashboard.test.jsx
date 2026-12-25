@@ -46,7 +46,7 @@ describe('Admin dashboard (A0)', () => {
     expect(await screen.findByText('৳12,500')).toBeInTheDocument();
     expect(screen.getByText('৳12,000')).toBeInTheDocument();
 
-    const stat = (label) => screen.getByText(label).closest('a, div.surface-raised');
+    const stat = (label) => screen.getByText(label).closest('[data-testid="kpi"]');
     await waitFor(() => expect(within(stat(t('ops.dashboard.pendingConfirm'))).getByText('2')).toBeInTheDocument());
     expect(stat(t('ops.dashboard.pendingConfirm'))).toHaveAttribute('href', '/staff/waiter');
     expect(within(stat(t('ops.dashboard.pendingRefunds'))).getByText('1')).toBeInTheDocument();
@@ -134,7 +134,10 @@ describe('Admin dashboard (A0)', () => {
       api({ 'GET /reports/sales': { ...SALES, byDay: days([0, 0, 0, 0, 0, 0, 0]), orders: 0, gross: 0 } });
       const { container } = show();
       expect(await screen.findByText(t('ops.dashboard.chart.empty'))).toBeInTheDocument();
+      // the frame stays: the zero line is drawn and there are no bars
       expect(container.querySelector('[data-testid="sales-chart"]')).toBeNull();
+      expect(container.querySelector('[data-testid="sales-chart-empty"]')).toBeInTheDocument();
+      expect(container.querySelectorAll('[data-testid="sales-chart-empty"] rect')).toHaveLength(0);
     });
   });
 });

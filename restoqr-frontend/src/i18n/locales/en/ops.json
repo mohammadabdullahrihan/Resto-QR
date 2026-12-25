@@ -22,6 +22,7 @@
       "byStatus": "Orders by status",
       "statusUnavailable": "Order statuses cannot be shown right now",
       "noOrdersToday": "No orders yet today",
+      "attention": "Needs you now",
       "quickLinks": "Quick links",
       "unavailable": "Unavailable right now",
       "chart": {

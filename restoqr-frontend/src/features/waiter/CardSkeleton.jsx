@@ -1,10 +1,9 @@
 import { LoadingStatus, Skeleton } from '../../components/ui/index.js';
 
-/** Loading placeholder shaped like an order / call card (strip, title, chips, total, action row), so nothing jumps when the data lands. */
+/** Loading placeholder shaped like an order / call card (title, chips, total, action row), so nothing jumps when the data lands. */
 export function CardSkeleton({ actions = true }) {
   return (
-    <div aria-hidden="true" className="surface-card flex overflow-hidden">
-      <div className="w-2 shrink-0 bg-skeleton" />
+    <div aria-hidden="true" className="surface-flat flex overflow-hidden">
       <div className="flex-1 space-y-3 p-4">
         <div className="flex items-center gap-3">
           <Skeleton className="h-8 w-28" />

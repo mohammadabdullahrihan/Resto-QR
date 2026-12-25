@@ -16,13 +16,13 @@
 :root {
   color-scheme: light dark;
 
-  /* Page: a warm paper with a soft glow at the top (the glow fades into --bg over 32rem, see body). */
-  --bg: #fffaf5;
-  --bg-glow: #ffeedd;
+  /* Page: one flat warm-neutral ground. No glow, no gradient (the --bg-glow token stays equal to --bg so nothing breaks). */
+  --bg: #f8f7f5;
+  --bg-glow: #f8f7f5;
   --surface: #ffffff;
   --surface-2: #f5f5f4;
   --border: #d6d3d1;
-  --border-soft: #ece5de;
+  --border-soft: #e6e0d9;
   --border-strong: #78716c;
   --skeleton: #efe8e1;
   --skeleton-hi: #fbf8f5;
@@ -36,11 +36,11 @@
   --primary-hover: #9a3412;
   --primary-text: #ffffff;
   --brand-from: #c2410c;
-  --brand-to: #a8230c;
+  --brand-to: #c2410c;
   --brand-from-hover: #9a3412;
-  --brand-to-hover: #7f1d0a;
+  --brand-to-hover: #9a3412;
   --brand-soft: #fff1e0;
-  --brand-soft-2: #ffe2c4;
+  --brand-soft-2: #fff1e0;
   --brand-soft-fg: #9a3412;
   --brand-edge: #fdba74;
   --focus: #c2410c;
@@ -57,11 +57,11 @@
   --overlay: rgb(28 25 23 / 0.5);
 
   /* Elevation (warm, layered). Dark mode redefines them with black shadows. */
-  --elevation-sm: 0 1px 2px rgb(60 28 8 / 0.06), 0 1px 3px rgb(60 28 8 / 0.04);
-  --elevation-md: 0 2px 4px rgb(60 28 8 / 0.04), 0 8px 20px -4px rgb(60 28 8 / 0.1);
+  --elevation-sm: none;
+  --elevation-md: none;
   --elevation-lg: 0 4px 8px rgb(60 28 8 / 0.04), 0 24px 48px -12px rgb(60 28 8 / 0.22);
-  --elevation-raised: 0 4px 6px -2px rgb(60 28 8 / 0.06), 0 14px 28px -8px rgb(60 28 8 / 0.16);
-  --elevation-glow: 0 6px 16px -4px rgb(194 65 12 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --elevation-raised: none;
+  --elevation-glow: none;
 
   /* Order-status chips: label AND colour, never colour alone (03 §2.3). */
   --status-placed-fg: #92400e;
@@ -100,7 +100,7 @@
   color-scheme: dark;
 
   --bg: #1c1917;
-  --bg-glow: #2a1b12;
+  --bg-glow: #1c1917;
   --surface: #292524;
   --surface-2: #332f2d;
   --border: #44403c;
@@ -115,11 +115,11 @@
   --primary-hover: #fdba74;
   --primary-text: #1c1917;
   --brand-from: #fdba74;
-  --brand-to: #fb923c;
+  --brand-to: #fdba74;
   --brand-from-hover: #fed7aa;
-  --brand-to-hover: #fdba74;
+  --brand-to-hover: #fed7aa;
   --brand-soft: #3a2113;
-  --brand-soft-2: #4e2a14;
+  --brand-soft-2: #3a2415;
   --brand-soft-fg: #fdba74;
   --brand-edge: #9a3412;
   --focus: #fb923c;
@@ -133,11 +133,11 @@
   --info: #60a5fa;
   --info-bg: #172554;
   --overlay: rgb(0 0 0 / 0.6);
-  --elevation-sm: 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --elevation-md: 0 6px 16px -4px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --elevation-sm: none;
+  --elevation-md: none;
   --elevation-lg: 0 24px 48px -12px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.05);
-  --elevation-raised: 0 10px 24px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --elevation-glow: 0 6px 16px -6px rgb(251 146 60 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.25);
+  --elevation-raised: none;
+  --elevation-glow: none;
 
   --status-placed-fg: #fcd34d;
   --status-placed-bg: #451a03;
@@ -323,15 +323,13 @@
 /* Brand gradient: primary -> deeper red-orange. Always pair with text-primary-text (white on >= 5.18, dark text in dark mode). */
 @utility bg-gradient-brand {
   background-color: var(--primary);
-  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
 }
 @utility bg-gradient-brand-hover {
-  background-image: linear-gradient(135deg, var(--brand-from-hover), var(--brand-to-hover));
+  background-color: var(--primary-hover);
 }
 /* Soft brand wash for highlight panels: pair with text-text / text-text-2 / text-brand-soft-fg. */
 @utility bg-gradient-soft {
   background-color: var(--brand-soft);
-  background-image: linear-gradient(135deg, var(--brand-soft), var(--brand-soft-2));
 }
 
 /* Buttons (components/ui/buttonClass.js composes these; the look lives here so the JS stays tiny). Hover is off while
@@ -358,17 +356,12 @@
 @utility ui-btn-primary {
   color: var(--primary-text);
   background-color: var(--primary);
-  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
-  box-shadow: var(--elevation-glow);
-  &:not(:disabled, [aria-disabled='true']):hover {
-    background-image: linear-gradient(135deg, var(--brand-from-hover), var(--brand-to-hover));
-  }
+  &:not(:disabled, [aria-disabled='true']):hover { background-color: var(--primary-hover); }
 }
 @utility ui-btn-secondary {
   color: var(--text);
   background-color: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: var(--elevation-sm);
   &:not(:disabled, [aria-disabled='true']):hover {
     background-color: var(--surface-2);
     border-color: var(--border-strong);
@@ -390,7 +383,6 @@
 @utility ui-btn-danger {
   color: var(--danger-contrast);
   background-color: var(--danger);
-  box-shadow: var(--elevation-sm);
   &:not(:disabled, [aria-disabled='true']):hover { opacity: 0.9; }
 }
 
@@ -414,8 +406,7 @@
 }
 @utility surface-tinted {
   background-color: var(--brand-soft);
-  background-image: linear-gradient(135deg, var(--brand-soft), var(--brand-soft-2));
-  border: 1px solid var(--brand-soft-2);
+  border: 1px solid var(--brand-edge);
   border-radius: var(--radius-2xl);
 }
 /* Hover/press feedback for whole-card hit areas. Lift only when motion is allowed. */
@@ -424,8 +415,7 @@
   transition-duration: 150ms;
   transition-timing-function: var(--ease-standard);
   &:hover {
-    border-color: var(--brand-edge);
-    box-shadow: var(--elevation-raised);
+    border-color: var(--border-strong);
   }
   &:active {
     box-shadow: var(--elevation-sm);
@@ -478,9 +468,6 @@
   /* Layered page: warm paper, with a glow that fades into it over the first 32rem. */
   body {
     background-color: var(--bg);
-    background-image: linear-gradient(180deg, var(--bg-glow), var(--bg));
-    background-repeat: no-repeat;
-    background-size: 100% 32rem;
     color: var(--text);
     font-family: var(--font-sans);
     font-size: 1rem;
@@ -514,8 +501,6 @@
   /* The kitchen board is always dark; set data-theme="dark" on its root and it follows the tokens. */
   [data-surface='kds'] {
     background-color: var(--kds-board);
-    background-image: linear-gradient(180deg, var(--kds-glow), var(--kds-board) 24rem);
-    background-repeat: no-repeat;
     color: var(--on-board);
   }
 }

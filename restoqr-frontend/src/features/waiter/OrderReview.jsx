@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CheckCheck, Plus, QrCode, UserRound, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCheck, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Card, cx, Input, LoadingStatus, Money, PriceTag, Sheet, Skeleton, Stepper, StatusChip, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
@@ -135,7 +135,6 @@ function ReviewBody({ order, tableLabel }) {
       },
     );
 
-  const SourceIcon = order.source === 'qr' ? QrCode : UserRound;
 
   return (
     <section className={cx('mx-auto max-w-3xl', placed && 'pb-24')}>
@@ -144,16 +143,13 @@ function ReviewBody({ order, tableLabel }) {
         {t('common.back')}
       </Link>
 
-      <header className="surface-raised mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
+      <header className="surface-flat mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
         <h1 ref={headingRef} tabIndex={-1} className="type-title">
           {t('waiter.order.table', { label })}
         </h1>
         <span className="text-base font-medium tabular-nums text-text-2">{t('waiter.order.no', { no: order.orderNo })}</span>
         <StatusChip status={order.status} />
-        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1 text-sm font-medium text-text-2">
-          <SourceIcon aria-hidden="true" className="size-4" />
-          {t(`waiter.order.source.${order.source}`, { defaultValue: order.source })}
-        </span>
+        <span className="text-base text-text-2">{t(`waiter.order.source.${order.source}`, { defaultValue: order.source })}</span>
         <span className="ml-auto">
           {placed ? <OrderAge seconds={elapsedSeconds(order.placedAt, now)} /> : <span className="text-sm text-text-2">{t('waiter.review.placedAt', { time: formatTime(order.placedAt) })}</span>}
         </span>
@@ -217,7 +213,7 @@ function ReviewBody({ order, tableLabel }) {
                       label={t('waiter.review.qtyOf', { name })}
                     />
                   ) : (
-                    <span className="rounded-full bg-brand-soft-2 px-3 py-1 text-base font-bold tabular-nums text-brand-soft-fg">{t('waiter.review.qty', { qty: line.qty })}</span>
+                    <span className="text-base font-bold tabular-nums text-text">{t('waiter.review.qty', { qty: line.qty })}</span>
                   )}
                 </div>
                 {canEdit && (
@@ -244,7 +240,7 @@ function ReviewBody({ order, tableLabel }) {
         </Button>
       )}
 
-      <Card variant="raised" padding="lg" className="mt-4">
+      <Card variant="flat" padding="lg" className="mt-4">
         <dl className="space-y-1">
           <Row label={t('common.subtotal')} paisa={shown.subtotal} />
           <Row label={t('common.vat')} paisa={shown.vat} />
@@ -255,7 +251,7 @@ function ReviewBody({ order, tableLabel }) {
       </Card>
 
       {placed && (
-        <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border-soft bg-surface p-3 pb-safe shadow-lg">
+        <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border-soft bg-surface p-3 pb-safe">
           <div className="mx-auto flex max-w-3xl items-center gap-2">
             <Button variant="danger" size="lg" disabled={!online} onClick={() => setRejectOpen(true)}>
               <X aria-hidden="true" className="size-5" />
@@ -316,7 +312,7 @@ function Row({ label, paisa, strong = false }) {
   return (
     <div className={cx('flex items-center justify-between gap-2', strong ? 'mt-2 border-t border-dashed border-border pt-3' : 'text-text-2')}>
       <dt className={strong ? 'type-subheading text-text' : undefined}>{label}</dt>
-      <dd>{strong ? <PriceTag paisa={paisa} size="lg" tone="brand" /> : <Money paisa={paisa} />}</dd>
+      <dd>{strong ? <PriceTag paisa={paisa} size="lg" /> : <Money paisa={paisa} />}</dd>
     </div>
   );
 }

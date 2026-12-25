@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Clock, Undo2, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 import ApproverPinModal from '../../../components/ApproverPinModal.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useAuthStore } from '../../../stores/authStore.js';
@@ -8,7 +8,7 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { useNow } from '../../../lib/useNow.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { errorCode, errorMessage } from '../../../lib/errors.js';
-import { Avatar, Badge, Banner, Button, Card, EmptyState, IconTile, Illustration, PriceTag, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
+import { Avatar, Badge, Banner, Button, Card, EmptyState, Illustration, PriceTag, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
 import { itemsOf, useDecideRefund, useOrderBrief, usePendingRefundCount, useRefunds, useUserDirectory } from './api.js';
 import { ageLabel } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
@@ -40,9 +40,8 @@ function RefundCard({ refund, names, now, canAct, onDecide }) {
   const decider = refund.decidedBy ? who(refund.decidedBy) : t('ops.refunds.unknownStaff');
 
   return (
-    <Card as="li" variant="raised" className="space-y-3">
+    <Card as="li" variant="flat" className="space-y-3">
       <div className="flex flex-wrap items-start gap-3">
-        <IconTile icon={Undo2} tone={STATE[refund.status].tone} />
         <div className="min-w-0 flex-1 basis-40">
           <p className="type-subheading">{order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2">
@@ -121,7 +120,7 @@ export default function RefundsPage() {
 
   return (
     <section>
-      <PageHeader icon={Undo2} title={t('ops.refunds.title')} subtitle={t('ops.refunds.subtitle')} />
+      <PageHeader title={t('ops.refunds.title')} subtitle={t('ops.refunds.subtitle')} />
       <Tabs tabs={tabs} value={tab} onChange={setTab} label={t('ops.refunds.title')} />
 
       <TabPanel id={tab} className="mt-4">

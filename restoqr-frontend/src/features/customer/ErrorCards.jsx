@@ -13,7 +13,7 @@ function ErrorCard({ scene, title, body, action }) {
       <div className="flex justify-end">
         <LanguageToggle />
       </div>
-      <Card variant="raised" className="mt-4">
+      <Card variant="flat" className="mt-4">
         <EmptyState as="h1" illustration={<Illustration name={scene} />} title={title} body={body} action={action} />
       </Card>
     </main>

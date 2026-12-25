@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Armchair, Bell, ChevronRight, CircleHelp, LayoutGrid, Receipt, ShoppingBag, Utensils } from 'lucide-react';
+import { Armchair, Bell, ChevronRight, CircleHelp, Receipt, ShoppingBag, Utensils } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
 import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Money, Sheet, Skeleton, StatusChip } from '../../components/ui/index.js';
@@ -54,7 +54,7 @@ export default function TablesPage() {
 
   return (
     <section>
-      <PageHeader icon={LayoutGrid} title={t('waiter.tables.title')} />
+      <PageHeader title={t('waiter.tables.title')} />
 
       {(calls.data?.length ?? 0) > 0 && (
         <div className="mb-6">
@@ -114,18 +114,16 @@ export default function TablesPage() {
                 <button
                   type="button"
                   onClick={() => setOpenId(table.id)}
-                  className={cx('flex min-h-32 w-full flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left shadow-sm transition-ui hover:shadow-raised active:translate-y-px', tile)}
+                  className={cx('flex min-h-32 w-full flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left transition-ui active:translate-y-px', tile)}
                 >
-                  <span className="flex w-full items-start gap-2">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate type-title text-text">{table.label}</span>
-                      {table.section && <span className="block truncate text-sm text-text">{table.section}</span>}
-                    </span>
-                    <span aria-hidden="true" className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface shadow-sm', label)}>
-                      <Icon className="size-5" />
-                    </span>
+                  <span className="block w-full min-w-0">
+                    <span className="block truncate type-title text-text">{table.label}</span>
+                    {table.section && <span className="block truncate text-sm text-text">{table.section}</span>}
                   </span>
-                  <span className={cx('mt-auto text-base font-bold', label)}>{t(`waiter.tables.state.${state}`)}</span>
+                  <span className={cx('mt-auto inline-flex items-center gap-2 text-base font-bold', label)}>
+                    <Icon aria-hidden="true" className="size-4" />
+                    {t(`waiter.tables.state.${state}`)}
+                  </span>
                   {session && (
                     <span className="inline-flex items-center gap-1 text-sm text-text">
                       <ShoppingBag aria-hidden="true" className="size-4" />

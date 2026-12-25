@@ -56,14 +56,14 @@ export default function MenuPicker({ menu, onPick }) {
                   type="button"
                   disabled={!item.isAvailable}
                   onClick={() => onPick(item)}
-                  className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-ui hover:bg-brand-soft focus-visible:-outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                  className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block type-subheading text-text">{localName(item, lng)}</span>
                     {!item.isAvailable && <SoldOut />}
                   </span>
                   <PriceTag paisa={item.price} />
-                  <IconTile icon={Plus} tone="brand" />
+                  <IconTile icon={Plus} />
                 </button>
               ) : (
                 <div className="px-3 py-3">

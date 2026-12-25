@@ -652,21 +652,20 @@ describe('X1/X2 restyle: summary, receipt and the separated special actions', ()
     });
     renderScreen(<CashierHome />, { user: cashier });
     await screen.findByRole('link', { name: /T5/ });
-    const card = (label) => screen.getByText(label).closest('div.surface-raised');
+    const card = (label) => screen.getByText(label).closest('div');
     expect(card('মোট বকেয়া')).toHaveTextContent('৳645');
     expect(card('খোলা টেবিল')).toHaveTextContent('2');
     expect(card('বিলিং-এ আছে')).toHaveTextContent('1');
-    // each row says its state in words and with an icon, not only with the strip colour
+    // each row says its state in one word (coloured, but the word carries it)
     const row = screen.getByRole('link', { name: /T5/ });
     expect(row).toHaveTextContent('বিলিং');
-    expect(row.querySelector('svg')).not.toBeNull();
   });
 
   test('the bill reads as one receipt: restaurant, orders with big quantities, then the totals and a big total', async () => {
     mockApi(base());
     openSession();
     const totals = await screen.findByRole('region', { name: 'বিলের হিসাব' });
-    const receipt = totals.closest('div.surface-raised');
+    const receipt = totals.closest('div.surface-flat');
     await waitFor(() => expect(receipt).toHaveTextContent('ডেমো রেস্টুরেন্ট'));
     expect(within(receipt).getByText('2×')).toBeInTheDocument(); // the quantity badge of the line
     expect(within(receipt).getByText('অর্ডার #7')).toBeInTheDocument();

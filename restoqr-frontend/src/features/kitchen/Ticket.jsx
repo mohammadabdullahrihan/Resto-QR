@@ -1,4 +1,4 @@
-import { AlertTriangle, Armchair, Check, CheckCheck, Clock, Flame, Hourglass, Sparkles, StickyNote } from 'lucide-react';
+import { AlertTriangle, Check, CheckCheck, Clock, Flame, Hourglass, StickyNote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, cx } from '../../components/ui/index.js';
 import { elapsedSeconds, mmss } from '../../lib/format.js';
@@ -7,10 +7,10 @@ import { elapsedSeconds, mmss } from '../../lib/format.js';
 const WARN_AFTER_S = 8 * 60;
 const LATE_AFTER_S = 15 * 60;
 
-// Whole class names so Tailwind can see them. The edge differs by more than colour: ok is a solid bar, warn a dashed
-// bar, late a thick border all round (03 §1.4: never colour alone). Icon + words go with the timer (see below).
+// Whole class names so Tailwind can see them. Only a ticket that needs attention gets an edge: none while ok (the green timer
+// says so), a dashed bar when it may be late, a thick border all round when late (03 §1.4: never colour alone). Icon + words go with the timer.
 const TONES = {
-  ok: { border: 'border-l-8 border-timer-ok', text: 'text-timer-ok', Icon: Clock, word: null },
+  ok: { border: '', text: 'text-timer-ok', Icon: Clock, word: null },
   warn: { border: 'border-l-8 border-dashed border-timer-warn', text: 'text-timer-warn', Icon: Hourglass, word: 'kitchen.mayBeLate' },
   late: { border: 'border-4 border-timer-late', text: 'text-timer-late', Icon: AlertTriangle, word: 'kitchen.late' },
 };
@@ -32,7 +32,7 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
     <article
       aria-label={t('kitchen.ticket', { orderNo: order.orderNo })}
       className={cx(
-        'overflow-hidden rounded-2xl bg-kds-ticket text-on-board shadow-md ring-1 ring-kds-edge',
+        'overflow-hidden rounded-2xl bg-kds-ticket text-on-board ring-1 ring-kds-edge',
         TONES[tone].border,
         late && 'animate-late',
         order.status === 'confirmed' && 'animate-new-order',
@@ -41,14 +41,10 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-kds-ticket-2 px-4 py-3">
         <span className="text-kds-lg font-bold tabular-nums">{t('kitchen.orderNo', { orderNo: order.orderNo })}</span>
         {order.tableLabel && (
-          <span className="inline-flex items-center gap-2 rounded-xl bg-kds-board px-3 py-1 text-kds font-bold">
-            <Armchair aria-hidden="true" className="size-6" />
-            {t('kitchen.table', { label: order.tableLabel })}
-          </span>
+          <span className="rounded-xl bg-kds-board px-3 py-1 text-kds font-bold">{t('kitchen.table', { label: order.tableLabel })}</span>
         )}
         {order.status === 'confirmed' && (
-          <span data-testid="fresh-chip" className="inline-flex items-center gap-2 rounded-full border-2 border-on-board px-3 text-lg font-bold">
-            <Sparkles aria-hidden="true" className="size-6" />
+          <span data-testid="fresh-chip" className="rounded-full border-2 border-on-board px-3 text-lg font-bold">
             {t('kitchen.new')}
           </span>
         )}

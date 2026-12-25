@@ -15,7 +15,7 @@ export default function CartBar({ to, lines, byId, restaurant, itemCount }) {
   return (
     <Link
       to={to}
-      className="pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-2xl bg-gradient-brand py-2 pl-3 pr-4 text-primary-text shadow-glow transition-ui hover:bg-gradient-brand-hover active:translate-y-px"
+      className="pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-2xl bg-primary py-2 pl-3 pr-4 text-primary-text transition-ui hover:bg-primary-hover active:translate-y-px"
     >
       <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-text/15">
         <BagIcon className="size-6" />

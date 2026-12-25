@@ -5,7 +5,7 @@ import { SkeletonList } from './Skeleton.jsx';
 import { cx } from './cx.js';
 
 /**
- * Admin table (03 §7.14): zebra rows, 48px rows, sortable headers with aria-sort, horizontal scroll on narrow
+ * Admin table (03 §7.14): plain rows split by 1px rules (no zebra, no header band), 48px rows, sortable headers with aria-sort, horizontal scroll on narrow
  * screens with a sticky first column, and loading/empty states. The wrapper scrolls sideways (overflow-x), which
  * makes it the sticky container, so a sticky header would never stick to the page: there is none. For row
  * actions put a button in a column's `render` (rows themselves are not interactive).
@@ -17,7 +17,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, sort, o
   if (!rows.length) return empty ?? <EmptyState title={t('common.noResults')} />;
 
   return (
-    <div className="surface-card overflow-x-auto">
+    <div className="surface-flat overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
@@ -29,12 +29,12 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, sort, o
                   key={c.key}
                   scope="col"
                   aria-sort={c.sortable ? (active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-                  className={cx('h-12 whitespace-nowrap border-b border-border-soft bg-surface-2 px-4 font-medium text-text-2', c.align === 'right' && 'text-right', i === 0 && 'sticky left-0 z-header')}
+                  className={cx('h-12 whitespace-nowrap border-b border-border-soft bg-surface px-4 font-normal text-text-2', c.align === 'right' && 'text-right', i === 0 && 'sticky left-0 z-header')}
                 >
                   {c.sortable ? (
                     <button
                       type="button"
-                      className="inline-flex min-h-11 staff:min-h-12 items-center gap-1 font-medium"
+                      className="inline-flex min-h-11 staff:min-h-12 items-center gap-1 font-normal"
                       aria-label={`${c.header}, ${active ? (sort.dir === 'asc' ? t('common.sortDescending') : t('common.sortAscending')) : t('common.sortAscending')}`}
                       onClick={() => onSort?.({ key: c.key, dir: active && sort.dir === 'asc' ? 'desc' : 'asc' })}
                     >
@@ -51,7 +51,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, sort, o
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="h-12 border-t border-border-soft transition-ui odd:bg-surface even:bg-surface-2 hover:bg-brand-soft">
+            <tr key={rowKey(row)} className="h-12 border-t border-border-soft bg-surface transition-ui hover:bg-surface-2">
               {columns.map((c, i) => (
                 <td key={c.key} className={cx('px-4 text-text', c.align === 'right' && 'text-right tabular-nums', i === 0 && 'sticky left-0 bg-inherit font-medium')}>
                   {c.render ? c.render(row) : row[c.key]}

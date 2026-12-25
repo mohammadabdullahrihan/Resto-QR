@@ -61,7 +61,7 @@ function Timeline({ order }) {
             <span className="flex flex-col items-center">
               <span
                 aria-hidden="true"
-                className={`flex size-10 shrink-0 items-center justify-center rounded-full ${now ? 'bg-gradient-brand text-primary-text shadow-glow' : done ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
+                className={`flex size-10 shrink-0 items-center justify-center rounded-full ${now ? 'bg-primary text-primary-text' : done ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
               >
                 {done && !now ? <Check className="size-5" /> : <Icon className="size-5" />}
               </span>
@@ -189,13 +189,13 @@ export default function OrderPage() {
         <StatusChip status={order.status} />
       </div>
 
-      <Card variant={failed ? 'flat' : 'tinted'} className="flex items-center gap-4">
+      <Card variant="flat" className="flex items-center gap-4">
         <IconTile icon={ICON[order.status] ?? Clock} size="lg" solid={!failed} tone={failed ? 'danger' : 'brand'} className={cooking ? 'motion-safe:animate-pulse' : undefined} />
         <div className="min-w-0 flex-1">
           <p role="status" aria-live="polite" className="type-heading">
             {t(`customer.order.headline.${order.status}`)}
           </p>
-          {!failed && <p className="type-meta text-brand-soft-fg">{t(`customer.order.hint.${order.status}`)}</p>}
+          {!failed && <p className="type-meta">{t(`customer.order.hint.${order.status}`)}</p>}
         </div>
       </Card>
 
@@ -215,7 +215,7 @@ export default function OrderPage() {
         </Card>
       )}
       {!failed && (
-        <Card variant="raised">
+        <Card variant="flat">
           <Timeline order={order} />
         </Card>
       )}
@@ -225,7 +225,7 @@ export default function OrderPage() {
         <ul className="divide-y divide-border-soft">
           {order.items.map((line, i) => (
             <li key={i} className="flex items-start gap-3 py-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft-2 text-sm font-bold tabular-nums text-brand-soft-fg">{line.qty}×</span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-sm font-bold tabular-nums text-text">{line.qty}×</span>
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-base font-medium">{line.name}</span>
                 {line.variant && <span className="block text-sm text-text-2">{line.variant}</span>}
@@ -258,7 +258,7 @@ export default function OrderPage() {
               </dd>
             </div>
           )}
-          <div className="flex items-center justify-between rounded-xl bg-gradient-soft px-3 py-2 text-xl font-bold">
+          <div className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-xl font-bold">
             <dt>{t('common.total')}</dt>
             <dd className="text-brand-soft-fg">
               <Money paisa={order.total} />

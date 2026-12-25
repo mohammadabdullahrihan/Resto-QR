@@ -9,7 +9,7 @@ import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import TwoFactorStep from './TwoFactorStep.jsx';
 import { Check } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
 import { BrandLogo } from '../../components/BrandLogo.jsx';
 
 const LAST_RESTAURANT = 'lastRestaurantCode'; // a restaurant code is not a secret
@@ -76,29 +76,25 @@ function LoginScreen() {
 
   return (
     <main className="min-h-screen-dvh lg:grid lg:grid-cols-2">
-      {/* Brand panel: from lg a gradient column beside the form; on phones the logo row above the card does the job. */}
-      <aside className="relative hidden overflow-hidden bg-gradient-brand p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 size-96 rounded-full bg-primary-text/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-16 size-96 rounded-full bg-primary-text/10" />
-        <p className="relative">
-          <span className="inline-flex rounded-2xl bg-surface px-4 py-3 shadow-md">
+      {/* Brand panel: from lg a flat orange field beside the form; on phones the logo row above the form does the job. */}
+      <aside className="hidden bg-primary p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
+        <p>
+          <span className="inline-flex rounded-2xl bg-surface px-4 py-3">
             <BrandLogo size="lg" />
           </span>
         </p>
-        <div className="relative space-y-8">
+        <div className="space-y-8">
           <p className="max-w-md text-4xl font-bold leading-normal">{t('auth.login.panelTitle')}</p>
           <ul className="space-y-4 text-lg">
             {['p1', 'p2', 'p3'].map((k) => (
               <li key={k} className="flex gap-3">
-                <span aria-hidden="true" className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-text/15">
-                  <Check className="size-4" />
-                </span>
+                <Check aria-hidden="true" className="mt-1 size-6 shrink-0" />
                 {t(`auth.login.${k}`)}
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative text-base">{t('app.tagline')}</p>
+        <p className="text-base">{t('app.tagline')}</p>
       </aside>
 
       <div className="flex flex-col px-5 py-6 lg:px-12">
@@ -111,7 +107,7 @@ function LoginScreen() {
           <LanguageToggle />
         </div>
         <div className="mx-auto flex w-full w-customer flex-1 flex-col justify-center py-8">
-          <Card variant="raised" padding="lg">
+          <div className="rounded-3xl bg-surface p-5 md:p-6 lg:bg-transparent lg:p-0">
             <h1 className="type-title text-text">{t('auth.signIn')}</h1>
             <p className="mb-5 mt-1 text-text-2">{t('auth.login.welcome')}</p>
 
@@ -183,7 +179,7 @@ function LoginScreen() {
               </form>
             </>
           )}
-          </Card>
+          </div>
           <p className="mt-4 text-center text-sm text-text-2">{t('auth.login.noAccount')}</p>
           <div className="mt-2 flex justify-center">
             <Link to="/" className={buttonClass({ variant: 'ghost' })}>

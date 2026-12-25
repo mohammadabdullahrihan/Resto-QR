@@ -12,7 +12,7 @@ const TONES = {
 export default function Banner({ tone = 'info', children, action, className }) {
   const [classes, Icon] = TONES[tone];
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex items-start gap-3 rounded-xl border-l-4 p-3 shadow-sm', classes, className)}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex items-start gap-3 rounded-xl border-l-4 p-3', classes, className)}>
       <Icon aria-hidden="true" className="mt-1 size-5 shrink-0" />
       <div className="flex-1 text-base text-text">{children}</div>
       {action}

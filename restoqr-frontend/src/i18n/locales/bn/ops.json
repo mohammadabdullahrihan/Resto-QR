@@ -22,6 +22,7 @@
       "byStatus": "অবস্থা অনুযায়ী অর্ডার",
       "statusUnavailable": "অর্ডারের অবস্থা এখন দেখানো যাচ্ছে না",
       "noOrdersToday": "আজ এখনো কোনো অর্ডার আসেনি",
+      "attention": "এখন যা দেখতে হবে",
       "quickLinks": "দ্রুত লিংক",
       "unavailable": "এখন পাওয়া যাচ্ছে না",
       "chart": {

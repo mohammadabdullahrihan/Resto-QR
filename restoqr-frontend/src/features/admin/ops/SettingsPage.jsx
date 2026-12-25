@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Settings } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
@@ -61,7 +60,7 @@ function LogoSection({ restaurant }) {
   }
 
   return (
-    <Card variant="raised" padding="lg" className="space-y-4">
+    <Card variant="flat" padding="lg" className="space-y-4">
       <ImageField
         value={restaurant.logo}
         onChange={save}
@@ -159,7 +158,7 @@ function SettingsForm({ restaurant }) {
 
       <div>
         <SectionHeader title={t('ops.settings.profile')} subtitle={t('ops.settings.profileHint')} />
-        <Card variant="raised" padding="lg" className="space-y-4">
+        <Card variant="flat" padding="lg" className="space-y-4">
           <Input label={t('ops.settings.name')} value={form.name} maxLength={100} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
           <Input label={t('ops.settings.phone')} type="tel" dir="ltr" value={form.phone} maxLength={30} onChange={(e) => set('phone')(e.target.value)} error={errors.phone} />
           <Input label={t('ops.settings.address')} value={form.address} maxLength={200} onChange={(e) => set('address')(e.target.value)} error={errors.address} />
@@ -168,7 +167,7 @@ function SettingsForm({ restaurant }) {
 
       <div>
         <SectionHeader title={t('ops.settings.rates')} subtitle={t('ops.settings.ratesHint')} />
-        <Card variant="raised" padding="lg" className="space-y-4">
+        <Card variant="flat" padding="lg" className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               label={t('ops.settings.vat')}
@@ -200,7 +199,7 @@ function SettingsForm({ restaurant }) {
 
       <div>
         <SectionHeader title={t('ops.settings.ordering')} subtitle={t('ops.settings.orderingHint')} />
-        <Card variant="raised" padding="lg" className="space-y-3">
+        <Card variant="flat" padding="lg" className="space-y-3">
           <Switch
             layout="row"
             checked={form.ordersEnabled}
@@ -225,7 +224,7 @@ export default function SettingsPage() {
   const query = useRestaurant();
   return (
     <section>
-      <PageHeader icon={Settings} title={t('ops.settings.title')} subtitle={t('ops.settings.subtitle')} />
+      <PageHeader title={t('ops.settings.title')} subtitle={t('ops.settings.subtitle')} />
       {query.isPending && (
         <div className="w-form space-y-4" aria-busy="true">
           <Skeleton className="h-48 w-full" />

@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Armchair, Check, SendHorizontal, ShoppingBag, SquarePlus, UtensilsCrossed } from 'lucide-react';
+import { Check, SendHorizontal, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, Card, cx, EmptyState, IconTile, Illustration, Input, LoadingStatus, Money, PriceTag, Skeleton, Stepper, Textarea, toast } from '../../components/ui/index.js';
+import { Banner, Button, Card, cx, EmptyState, Illustration, Input, LoadingStatus, Money, PriceTag, Skeleton, Stepper, Textarea, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { db } from '../../lib/offlineDb.js';
 import { computeTotals } from '../../lib/pricing.js';
@@ -109,7 +109,7 @@ export default function ManualOrder() {
 
   return (
     <section className="pb-32">
-      <PageHeader icon={SquarePlus} title={t('waiter.manual.title')} />
+      <PageHeader title={t('waiter.manual.title')} />
       {stale && (
         <Banner tone="info" className="mb-3">
           {t('waiter.manual.cached')}
@@ -118,7 +118,7 @@ export default function ManualOrder() {
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="min-w-0 space-y-4">
           <Card as="section" padding="lg">
-            <Heading icon={Armchair}>{t('waiter.manual.pickTable')}</Heading>
+            <Heading>{t('waiter.manual.pickTable')}</Heading>
             {sections.map(([section, list]) => (
               <div key={section} role="group" aria-label={section || t('waiter.tables.noSection')} className="mb-4 last:mb-0">
                 <p className="mb-2 type-meta">{section || t('waiter.tables.noSection')}</p>
@@ -133,7 +133,7 @@ export default function ManualOrder() {
                         onClick={() => setTableId(tb.id)}
                         className={cx(
                           'inline-flex min-h-14 min-w-16 items-center justify-center gap-1 rounded-xl border-2 px-4 text-lg transition-ui active:translate-y-px',
-                          on ? 'border-primary bg-brand-soft font-bold text-brand-soft-fg shadow-sm' : 'border-border bg-surface font-medium text-text shadow-sm hover:border-border-strong hover:bg-surface-2',
+                          on ? 'border-primary bg-surface font-bold text-text' : 'border-border bg-surface font-medium text-text hover:border-border-strong hover:bg-surface-2',
                         )}
                       >
                         {on && <Check aria-hidden="true" className="size-5" />}
@@ -146,14 +146,14 @@ export default function ManualOrder() {
             ))}
           </Card>
           <Card as="section" padding="lg">
-            <Heading icon={UtensilsCrossed}>{t('waiter.manual.pickItems')}</Heading>
+            <Heading>{t('waiter.manual.pickItems')}</Heading>
             {menu.data && <MenuPicker menu={menu.data} onPick={(item, variant) => setLines((ls) => addToLines(ls, item, variant))} />}
           </Card>
         </div>
 
         <div className="min-w-0 space-y-3">
-          <Card as="section" padding="lg" variant="raised">
-            <Heading icon={ShoppingBag} headingRef={cartHeadingRef}>
+          <Card as="section" padding="lg" variant="flat">
+            <Heading headingRef={cartHeadingRef}>
               {t('waiter.manual.cart')}
             </Heading>
             <RemovedBar pending={pending} onUndo={undo} className="mb-3" />
@@ -209,7 +209,7 @@ export default function ManualOrder() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border-soft bg-surface p-3 pb-safe shadow-lg">
+      <div className="fixed inset-x-0 bottom-0 z-sticky border-t border-border-soft bg-surface p-3 pb-safe">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1">
           <div className="min-w-0 flex-1">
             {needs ? (
@@ -231,15 +231,12 @@ export default function ManualOrder() {
   );
 }
 
-/** A section heading with its icon tile; `headingRef` lets the cart heading take focus when its last line is removed. */
-function Heading({ icon, headingRef, children }) {
+/** A section heading; `headingRef` lets the cart heading take focus when its last line is removed. */
+function Heading({ headingRef, children }) {
   return (
-    <div className="mb-3 flex items-center gap-3">
-      <IconTile icon={icon} size="sm" />
-      <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="type-heading">
-        {children}
-      </h2>
-    </div>
+    <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="mb-3 type-heading">
+      {children}
+    </h2>
   );
 }
 

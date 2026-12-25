@@ -1,6 +1,15 @@
 # 03 — UI Specification (design system)
 
 > Status: **LOCKED for MVP**; visual refresh of 2026-12-21 (D33) applied: richer tokens, shadows, radii and primitives, behaviour unchanged. Tokens are the only allowed source of colour/spacing/type. No raw hex, no arbitrary pixel values in components (`bg-[#abc]`, `p-[13px]` are lint-level violations).
+
+> **D37 (2026-12-25): flat, quiet UI. This block overrides any older line below that says otherwise** (the owner found the D33 look generic, "AI-made"):
+> - **No gradients, no glow, no resting shadows.** `--brand-from/to` and `--brand-from-hover/to-hover` are now the same single colour (`primary` / `primary-hover`); `bg-gradient-*` utilities render flat; `--elevation-sm|md|raised|glow` are `none`. Only `--elevation-lg` stays, for what floats (dialogs, sheets, menus, the FAB). Surfaces are separated by a 1px `border-soft` and a tone step. The only gradient left is the loading skeleton shimmer.
+> - **Ground** is `--bg #f8f7f5` (near-neutral); `--bg-glow` equals `--bg` (kept so nothing breaks). `theme-color` and the PWA `background_color` match.
+> - **Icons are bare outline icons** (`IconTile` has no tinted square; only success/warning/danger/info glyphs take a colour). **KPIs are a label over a number**, no icon, no sparkline; `StatCard` is a flat card; dashboards group KPIs in one container divided by 1px rules and lead with the screen's one question.
+> - **Active nav** = neutral `surface-2` pill, no coloured bar. **Switch on** = ink fill, not brand orange. **Tables** = plain rows split by 1px rules, no zebra, no header band, right-aligned tabular figures.
+> - Brand orange is for the one main action, prices and the data that matters (e.g. today's bar), not for chrome.
+> - Rows of identical icon-topped cards are not used on the marketing page or dashboards.
+
 > Stack: Tailwind CSS **4.3.5** (CSS-first `@theme`), React 19. Tokens live in `restoqr-frontend/src/index.css`.
 > Contrast figures below are **computed WCAG 2.x ratios**, not estimates. Normal text needs ≥ 4.5, large text (≥ 24 px, or ≥ 18.66 px bold) and UI boundaries/icons need ≥ 3.
 
@@ -35,7 +44,7 @@
 | `brand-900` | `#7c2d12` |
 
 **Neutral (warm stone)** — `stone-50 #fafaf9`, `100 #f5f5f4`, `200 #e7e5e4`, `300 #d6d3d1`, `400 #a8a29e`, `500 #78716c`, `600 #57534e`, `700 #44403c`, `800 #292524`, `900 #1c1917`, `950 #0c0a09`.
-**Paper** `#fffaf5` (light app background, warm). **White** `#ffffff` (cards).
+**Ground** `#f8f7f5` (light app background, near-neutral, D37). **White** `#ffffff` (cards).
 
 **Semantic ramps**
 | Role | 50 | 100 | 400 | 500 | 600 | 700 | 800 |
@@ -49,7 +58,7 @@
 
 | Token | Light | Dark | Notes |
 |---|---|---|---|
-| `--color-bg` | `#fffaf5` (paper) | `#1c1917` | page background |
+| `--color-bg` | `#f8f7f5` (neutral ground, D37) | `#1c1917` | page background |
 | `--color-bg-glow` | `#ffeedd` | `#2a1b12` | top of the page: the body paints a 32 rem gradient from this to `bg` (staff roots must **not** set `bg-bg`, or the glow is hidden) |
 | `--color-surface` | `#ffffff` | `#292524` | cards, sheets, header |
 | `--color-surface-2` | `#f5f5f4` | `#332f2d` | inset areas, table zebra, skeleton, hover |

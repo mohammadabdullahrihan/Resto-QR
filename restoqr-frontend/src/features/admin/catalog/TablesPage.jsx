@@ -25,7 +25,7 @@ function TableTile({ table, qr, online, onEdit, onRotate, onDeactivate, onActiva
   const label = table.label;
   return (
     <li>
-      <Card padding="none" variant="raised" className="flex h-full flex-col">
+      <Card padding="none" variant="flat" className="flex h-full flex-col">
         <div className="flex items-start gap-4 p-4">
           <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-soft bg-surface-2 text-text-3">
             {qr ? (
@@ -51,10 +51,10 @@ function TableTile({ table, qr, online, onEdit, onRotate, onDeactivate, onActiva
           </div>
         </div>
         <div className="mt-auto flex flex-wrap gap-2 border-t border-border-soft p-3">
-          <Button variant="secondary" disabled={!online} aria-label={t('catalog.tables.editFor', { label })} onClick={() => onEdit(table)}>
+          <Button variant="ghost" disabled={!online} aria-label={t('catalog.tables.editFor', { label })} onClick={() => onEdit(table)}>
             {t('common.edit')}
           </Button>
-          <Button variant="soft" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label })} onClick={() => onRotate(table)}>
+          <Button variant="ghost" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label })} onClick={() => onRotate(table)}>
             <QrCode aria-hidden="true" className="size-5" />
             {t('catalog.tables.rotate')}
           </Button>
@@ -118,7 +118,7 @@ export default function TablesPage() {
   if (tables.isError && !tables.data) {
     return (
       <section>
-        <PageHeader icon={QrCode} title={title} />
+        <PageHeader title={title} />
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <p role="alert" className="text-lg font-medium">
             {errorMessage(t, tables.error)}
@@ -137,7 +137,6 @@ export default function TablesPage() {
   return (
     <section>
       <PageHeader
-        icon={QrCode}
         title={title}
         actions={
           <>

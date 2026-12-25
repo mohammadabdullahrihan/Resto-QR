@@ -3,7 +3,7 @@ import { AlertCircle, ChevronDown } from 'lucide-react';
 import { cx } from './cx.js';
 
 const CONTROL =
-  'block w-full rounded-lg border border-border-strong bg-surface px-3 text-text shadow-sm transition-ui placeholder:text-text-3 hover:border-text-2 focus:border-primary focus:outline-none focus:ring-4 focus:ring-focus/20 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:shadow-none aria-invalid:border-danger aria-invalid:focus:ring-danger/20 read-only:border-transparent read-only:bg-transparent read-only:shadow-none';
+  'block w-full rounded-lg border border-border-strong bg-surface px-3 text-text transition-ui placeholder:text-text-3 hover:border-text-2 focus:border-primary focus:outline-none focus:ring-4 focus:ring-focus/20 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:shadow-none aria-invalid:border-danger aria-invalid:focus:ring-danger/20 read-only:border-transparent read-only:bg-transparent read-only:shadow-none';
 const HEIGHT = { md: 'h-11 staff:h-12', lg: 'h-12' };
 
 /**

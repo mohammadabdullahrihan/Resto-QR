@@ -48,7 +48,7 @@ export default function Tabs({ tabs, value, onChange, label, size = 'md', classN
             >
               {tab.label}
               {tab.badge ? (
-                <span className="rounded-full bg-gradient-brand px-2 text-caption text-primary-text">{tab.badge}</span>
+                <span className="rounded-full bg-primary px-2 text-caption text-primary-text">{tab.badge}</span>
               ) : null}
             </button>
           );

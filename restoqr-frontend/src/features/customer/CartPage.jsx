@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ShoppingBag, UtensilsCrossed, WifiOff } from 'lucide-react';
-import { Banner, Button, Card, EmptyState, IconTile, Illustration, Input, LoadingStatus, Money, Skeleton, Stepper, Textarea, buttonClass, toast } from '../../components/ui/index.js';
+import { ArrowLeft, UtensilsCrossed, WifiOff } from 'lucide-react';
+import { Banner, Button, Card, EmptyState, Illustration, Input, LoadingStatus, Money, Skeleton, Stepper, Textarea, buttonClass, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, orderPayload, useCartStore } from '../../stores/cartStore.js';
@@ -13,11 +13,11 @@ import { estimate, localName, resolveLine, thumbUrl, useOnline } from './util.js
 /** The dish photo (or a soft tile with a dish icon when there is none): 64 px, so a line is recognisable at a glance. */
 function Thumb({ item }) {
   return (
-    <span className="block size-16 shrink-0 overflow-hidden rounded-xl bg-gradient-soft">
+    <span className="block size-16 shrink-0 overflow-hidden rounded-xl bg-surface-2">
       {item?.image ? (
         <img src={thumbUrl(item.image.url, 200, 200)} alt="" width={200} height={200} loading="lazy" decoding="async" className="size-full object-cover" />
       ) : (
-        <span aria-hidden="true" className="flex size-full items-center justify-center text-brand-soft-fg">
+        <span aria-hidden="true" className="flex size-full items-center justify-center text-text-3">
           <UtensilsCrossed className="size-6" />
         </span>
       )}
@@ -40,7 +40,7 @@ function CartLine({ row, flagged, onRemoved }) {
           <Thumb item={item} />
           <div className="min-w-0 flex-1">
             <p className="break-words type-subheading font-bold">{name}</p>
-            {variant && <span className="inline-block rounded-full bg-brand-soft px-2 text-sm font-medium text-brand-soft-fg">{variant.name}</span>}
+            {variant && <span className="inline-block rounded-full bg-surface-2 px-2 text-sm font-medium text-text-2">{variant.name}</span>}
             {line.note && !editingNote && <p className="break-words text-sm text-text-2">{line.note}</p>}
           </div>
           {unitPrice !== null && !problem && <Money paisa={unitPrice * line.qty} className="text-lg font-bold" />}
@@ -241,14 +241,11 @@ export default function CartPage() {
     <div className="flex flex-1 flex-col">
       <div className="flex-1 space-y-4 p-4">
         {back}
-        <div className="flex items-center gap-3">
-          <IconTile icon={ShoppingBag} solid size="lg" />
-          <div>
-            <h1 ref={headingRef} tabIndex={-1} className="type-title focus:outline-none">
-              {t('customer.cart.title')}
-            </h1>
-            <p className="type-meta">{t('customer.menu.itemCount', { count: itemCount })}</p>
-          </div>
+        <div>
+          <h1 ref={headingRef} tabIndex={-1} className="type-title focus:outline-none">
+            {t('customer.cart.title')}
+          </h1>
+          <p className="type-meta">{t('customer.menu.itemCount', { count: itemCount })}</p>
         </div>
         {undoNotice}
 
@@ -280,7 +277,7 @@ export default function CartPage() {
         </Card>
 
         {totals && (
-          <Card as="section" variant="raised" aria-labelledby="cart-summary">
+          <Card as="section" variant="flat" aria-labelledby="cart-summary">
             <h2 id="cart-summary" className="mb-3 type-subheading">
               {t('customer.cart.summary')}
             </h2>
@@ -307,7 +304,7 @@ export default function CartPage() {
                   </dd>
                 </div>
               )}
-              <div className="flex items-center justify-between rounded-xl bg-gradient-soft px-3 py-2 text-xl font-bold">
+              <div className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-xl font-bold">
                 <dt>{t('common.total')}</dt>
                 <dd className="text-brand-soft-fg">
                   <Money paisa={totals.total} />
@@ -319,7 +316,7 @@ export default function CartPage() {
         )}
       </div>
 
-      <div className="sticky bottom-0 z-sticky rounded-t-3xl border-t border-border-soft bg-surface shadow-lg pb-safe">
+      <div className="sticky bottom-0 z-sticky border-t border-border-soft bg-surface pb-safe">
         <div className="space-y-2 p-4">
           {failure && <Banner tone="danger">{failure.message}</Banner>}
           <div className="flex items-center gap-3">

@@ -102,8 +102,8 @@ describe('K1 kitchen board', () => {
     const ok = await screen.findByRole('article', { name: /#5/ });
     const warn = screen.getByRole('article', { name: /#6/ });
     const late = screen.getByRole('article', { name: /#7/ });
-    expect(ok).toHaveClass('border-l-8', 'border-timer-ok');
-    expect(ok).not.toHaveClass('border-dashed');
+    expect(ok).not.toHaveClass('border-dashed', 'border-4', 'border-l-8');
+    expect(ok.querySelector('.text-timer-ok')).not.toBeNull();
     expect(within(ok).queryByText('দেরি হতে পারে')).not.toBeInTheDocument();
     expect(warn).toHaveClass('border-dashed', 'border-timer-warn');
     expect(within(warn).getByText('দেরি হতে পারে')).toBeInTheDocument();

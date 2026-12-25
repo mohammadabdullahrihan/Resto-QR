@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banknote, BarChart3, HandCoins, Percent, ShoppingBag, TrendingUp, Undo2 } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { dhakaDate } from '../../../lib/format.js';
 import { useNow } from '../../../lib/useNow.js';
-import { Badge, DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Skeleton, StatCard, Tabs, TabPanel } from '../../../components/ui/index.js';
+import { DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Skeleton, Tabs, TabPanel } from '../../../components/ui/index.js';
 import { useSalesReport, useTopItems } from './api.js';
 import { dayLabel, presetRange, rangeProblem } from './helpers.js';
-import { QueryError, SignedMoney } from './parts.jsx';
+import { Kpi, KpiGrid, QueryError, SignedMoney } from './parts.jsx';
 
 const PRESETS = ['today', 'days7', 'days30', 'custom'];
-const CARDS = [
-  ['orders', 'ops.reports.cards.orders', 'count', ShoppingBag, 'violet'],
-  ['gross', 'ops.reports.cards.gross', 'money', Banknote, 'success'],
-  ['vat', 'ops.reports.cards.vat', 'money', Percent, 'info'],
-  ['serviceCharge', 'ops.reports.cards.serviceCharge', 'money', HandCoins, 'warning'],
-  ['refunds', 'ops.reports.cards.refunds', 'money', Undo2, 'danger'],
-  ['net', 'ops.reports.cards.net', 'signed', TrendingUp, 'teal'],
+// Gross and net answer the page's question, so they lead; the rest of the sum sits beside them at a lower weight.
+const LEAD = [
+  ['gross', 'ops.reports.cards.gross', 'money'],
+  ['net', 'ops.reports.cards.net', 'signed'],
+];
+const MORE = [
+  ['orders', 'ops.reports.cards.orders', 'count'],
+  ['vat', 'ops.reports.cards.vat', 'money'],
+  ['serviceCharge', 'ops.reports.cards.serviceCharge', 'money'],
+  ['refunds', 'ops.reports.cards.refunds', 'money'],
 ];
 
 function Figure({ value, kind }) {
@@ -55,7 +57,7 @@ export default function ReportsPage() {
       header: t('ops.reports.top.name'),
       render: (r) => (
         <span className="flex items-center gap-3 py-1">
-          <Badge tone={topRows.indexOf(r) < 3 ? 'brand' : 'neutral'} className="min-w-6 justify-center">{topRows.indexOf(r) + 1}</Badge>
+          <span className="w-6 text-right tabular-nums text-text-2">{topRows.indexOf(r) + 1}.</span>
           <span>{r.name}</span>
         </span>
       ),
@@ -66,7 +68,7 @@ export default function ReportsPage() {
 
   return (
     <section>
-      <PageHeader icon={BarChart3} title={t('ops.reports.title')} subtitle={ready ? t('ops.reports.period', { from: dayLabel(range.from), to: dayLabel(range.to) }) : undefined} />
+      <PageHeader title={t('ops.reports.title')} subtitle={ready ? t('ops.reports.period', { from: dayLabel(range.from), to: dayLabel(range.to) }) : undefined} />
 
       <Tabs tabs={tabs} value={preset} onChange={setPreset} label={t('ops.reports.range.label')} />
       <TabPanel id={preset} className="mt-4">
@@ -88,32 +90,27 @@ export default function ReportsPage() {
 
         {ready && sales.isError && <QueryError className="mb-4" error={sales.error} onRetry={() => sales.refetch()} />}
 
-        {ready && sales.isPending && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
-            {CARDS.map(([key]) => (
-              <Skeleton key={key} className="h-32 w-full" />
-            ))}
-          </div>
-        )}
+        {ready && sales.isPending && <Skeleton className="h-48 w-full" />}
 
-        {ready && data && empty && <EmptyState illustration={<Illustration name="chart" />} boxed title={t('ops.reports.empty')} />}
-
-        {ready && data && !empty && (
+        {/* A range without sales keeps its frame: the figures are printed as zeros, with one sentence under them. */}
+        {ready && data && (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {CARDS.map(([key, label, kind, icon, tone]) => (
-                <StatCard
-                  key={key}
-                  label={t(label)}
-                  icon={icon}
-                  tone={tone}
-                  value={<Figure value={data[key]} kind={kind} />}
-                  hint={key === 'refunds' ? t('ops.reports.refundCount', { count: data.refundCount }) : undefined}
-                />
+            <KpiGrid className="grid-cols-2 sm:grid-cols-4">
+              {LEAD.map(([key, label, kind]) => (
+                <Kpi key={key} size="lead" label={t(label)} className="sm:col-span-2">
+                  <Figure value={data[key]} kind={kind} />
+                </Kpi>
               ))}
-            </div>
+              {MORE.map(([key, label, kind]) => (
+                <Kpi key={key} label={t(label)} hint={key === 'refunds' ? t('ops.reports.refundCount', { count: data.refundCount }) : undefined}>
+                  <Figure value={data[key]} kind={kind} />
+                </Kpi>
+              ))}
+            </KpiGrid>
 
-            {data.byDay.length > 1 && (
+            {empty && <p className="surface-flat mt-4 border-dashed p-6 text-center text-text-2">{t('ops.reports.empty')}</p>}
+
+            {!empty && data.byDay.length > 1 && (
               <>
                 <SectionHeader className="mt-8" title={t('ops.reports.byDay.title')} />
                 <DataTable caption={t('ops.reports.byDay.title')} columns={dayColumns} rows={data.byDay} rowKey={(r) => r.date} />

@@ -48,7 +48,7 @@ function ItemRow({ item, index, inCart, onOpen }) {
           {tags.length > 0 && (
             <span className="flex flex-wrap gap-1">
               {tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-brand-soft px-2 text-caption font-medium text-brand-soft-fg">
+                <span key={tag} className="rounded-full bg-surface-2 px-2 text-caption font-medium text-text-2">
                   {tag}
                 </span>
               ))}
@@ -57,11 +57,11 @@ function ItemRow({ item, index, inCart, onOpen }) {
           <span className="mt-auto flex flex-wrap items-center gap-2 pt-1">
             <PriceTag paisa={item.price} tone={soldOut ? undefined : 'brand'} suffix={item.variants.length > 0 ? t('customer.menu.fromPrice') : undefined} />
             {soldOut && <span className="rounded-full bg-danger-bg px-2 text-sm font-medium text-danger">{t('customer.menu.soldOut')}</span>}
-            {inCart > 0 && <span className="rounded-full bg-brand-soft-2 px-2 text-sm font-medium text-brand-soft-fg">{t('customer.menu.inCart', { count: inCart })}</span>}
+            {inCart > 0 && <span className="rounded-full bg-primary px-2 text-sm font-medium text-primary-text">{t('customer.menu.inCart', { count: inCart })}</span>}
           </span>
         </span>
         <span className="relative mb-3 block size-28 shrink-0">
-          <span className={`block size-full overflow-hidden rounded-xl bg-gradient-soft ${soldOut ? 'opacity-60 grayscale' : ''}`}>
+          <span className={`block size-full overflow-hidden rounded-xl bg-surface-2 ${soldOut ? 'opacity-60 grayscale' : ''}`}>
             {item.image ? (
               <img
                 src={thumbUrl(item.image.url)}
@@ -73,13 +73,13 @@ function ItemRow({ item, index, inCart, onOpen }) {
                 className="size-full object-cover"
               />
             ) : (
-              <span aria-hidden="true" className="flex size-full items-center justify-center text-brand-soft-fg">
+              <span aria-hidden="true" className="flex size-full items-center justify-center text-text-3">
                 <DishIcon className="size-10" />
               </span>
             )}
           </span>
           {!soldOut && (
-            <span aria-hidden="true" className="absolute -bottom-3 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-brand text-primary-text shadow-glow ring-4 ring-surface">
+            <span aria-hidden="true" className="absolute -bottom-3 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-text ring-4 ring-surface">
               <PlusIcon className="size-6" />
             </span>
           )}
@@ -161,7 +161,7 @@ export default function CustomerMenu() {
   return (
     <div className="flex flex-1 flex-col">
       {categories.length > 0 && (
-        <nav aria-label={t('customer.menu.categories')} className="sticky top-0 z-header border-b border-border-soft bg-surface/90 px-4 py-1 backdrop-blur">
+        <nav aria-label={t('customer.menu.categories')} className="sticky top-0 z-header border-b border-border-soft bg-surface px-4 py-1">
           <ChipRow>
             {categories.map((c) => (
               <Chip key={c.id} id={`chip-${c.id}`} active={currentCat === c.id} aria-pressed={undefined} aria-current={currentCat === c.id ? 'true' : undefined} onClick={() => jump(c.id)}>
@@ -194,8 +194,7 @@ export default function CustomerMenu() {
         ) : (
           categories.map((c) => (
             <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`cat-h-${c.id}`} className="scroll-mt-0">
-              <h2 id={`cat-h-${c.id}`} className="mb-3 flex items-center gap-2 type-heading">
-                <span aria-hidden="true" className="h-6 w-1 rounded-full bg-primary" />
+              <h2 id={`cat-h-${c.id}`} className="mb-3 type-heading">
                 {localName(c, i18n.language)}
               </h2>
               <ul className="space-y-4">

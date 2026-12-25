@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BellRing, ChefHat, CheckCheck, Flame, MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
+import { MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
-import { Banner, Button, cx, EmptyState, IconTile, Illustration, LoadingStatus, Skeleton, toast } from '../../components/ui/index.js';
+import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Skeleton, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
@@ -17,12 +17,8 @@ import Ticket from './Ticket.jsx';
 
 const COLUMNS = ['confirmed', 'preparing', 'ready'];
 
-// Each column has its own icon and accent (the title says it in words too). Whole class names so Tailwind sees them.
-const COLUMN_LOOK = {
-  confirmed: { Icon: BellRing, tone: 'info', bar: 'border-info' },
-  preparing: { Icon: Flame, tone: 'violet', bar: 'border-status-preparing-fg' },
-  ready: { Icon: CheckCheck, tone: 'success', bar: 'border-success' },
-};
+// Each column has its status colour as a small dot before the title (the title says it in words too). Whole class names so Tailwind sees them.
+const COLUMN_DOT = { confirmed: 'bg-info', preparing: 'bg-status-preparing-fg', ready: 'bg-success' };
 
 /** K1: the kitchen display. Always dark, three columns, big targets, timers that turn amber then red. */
 export default function KitchenHome() {
@@ -80,8 +76,7 @@ export default function KitchenHome() {
 
   return (
     <section data-surface="kds" className="min-h-screen-dvh rounded-2xl p-4">
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-kds-ticket p-4 shadow-md ring-1 ring-kds-edge">
-        <IconTile icon={ChefHat} size="lg" solid />
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-kds-ticket p-4 ring-1 ring-kds-edge">
         <div className="min-w-48 flex-1">
           <h1 className="text-kds font-bold">{t('pages.kitchen')}</h1>
           {query.isSuccess && <p className="text-lg text-text-2">{t('kitchen.activeCount', { count: active })}</p>}
@@ -119,11 +114,10 @@ export default function KitchenHome() {
         <div className="grid items-start gap-4 lg:grid-cols-3">
           {COLUMNS.map((status) => {
             const list = byColumn(status);
-            const { Icon, tone, bar } = COLUMN_LOOK[status];
-            return (
+                        return (
               <section key={status} aria-labelledby={`kds-col-${status}`} className="space-y-4">
-                <h2 id={`kds-col-${status}`} className={cx('flex items-center gap-3 rounded-2xl border-b-4 bg-kds-ticket-2 px-4 py-3 text-kds font-bold shadow-sm', bar)}>
-                  <IconTile icon={Icon} tone={tone} size="md" />
+                <h2 id={`kds-col-${status}`} className="flex items-center gap-3 rounded-2xl bg-kds-ticket-2 px-4 py-3 text-kds font-bold">
+                  <span aria-hidden="true" className={cx('size-3 shrink-0 rounded-full', COLUMN_DOT[status])} />
                   <span className="flex-1">{t(`kitchen.columns.${status}`)}</span>
                   <span className="min-w-12 rounded-full bg-kds-board px-3 text-center text-kds tabular-nums">{list.length}</span>
                 </h2>

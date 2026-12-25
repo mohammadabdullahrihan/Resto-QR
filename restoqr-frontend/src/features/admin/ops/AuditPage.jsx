@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollText } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { AUDIT_ACTIONS } from '../../../lib/enums.js';
 import { formatDateTime } from '../../../lib/format.js';
@@ -13,10 +12,10 @@ import ResponsiveList from '../ResponsiveList.jsx';
 const EMPTY_FILTERS = { action: '', actorId: '', from: '', to: '' };
 const json = (v) => JSON.stringify(v, null, 2);
 
-// One tone per kind of change, so a glance down the log separates money and risk from routine edits (the label always says it too).
+// Colour only where it matters: risky changes in red, money in amber, routine edits in grey (the label always says it too).
 const RISKY = new Set(['refund.deny', 'order.reject', 'order.cancel', 'session.close_unpaid', 'auth.pin_locked']);
-const TONE_BY_AREA = { refund: 'warning', payment: 'success', menu: 'brand', user: 'info', table: 'teal', order: 'violet', auth: 'warning', settings: 'neutral', restaurant: 'neutral' };
-const actionTone = (action) => (RISKY.has(action) ? 'danger' : TONE_BY_AREA[action.split('.')[0]] ?? 'neutral');
+const MONEY_AREAS = new Set(['refund', 'payment']);
+const actionTone = (action) => (RISKY.has(action) ? 'danger' : MONEY_AREAS.has(action.split('.')[0]) ? 'warning' : 'neutral');
 
 function ActionBadge({ action }) {
   const { t } = useTranslation();
@@ -128,7 +127,7 @@ export default function AuditPage() {
 
   return (
     <section>
-      <PageHeader icon={ScrollText} title={t('ops.audit.title')} subtitle={t('ops.audit.subtitle')} />
+      <PageHeader title={t('ops.audit.title')} subtitle={t('ops.audit.subtitle')} />
 
       <Card variant="flat" className="mb-4">
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label={t('ops.audit.filters')}>

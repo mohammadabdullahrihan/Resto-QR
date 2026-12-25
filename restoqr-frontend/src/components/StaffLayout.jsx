@@ -73,7 +73,7 @@ export default function StaffLayout() {
       >
         {t('common.skipToContent')}
       </a>
-      <header className="sticky top-0 z-header border-b border-border-soft bg-surface/90 shadow-sm backdrop-blur">
+      <header className="sticky top-0 z-header border-b border-border-soft bg-surface">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
           {/* Inside a restaurant the restaurant's own logo and name; RestoQR's logo only until the restaurant sets its own (or for the super admin). */}
           <span className="order-1 flex items-center gap-2">
@@ -103,10 +103,8 @@ export default function StaffLayout() {
                     to={a.to}
                     className={({ isActive }) =>
                       cx(
-                        'relative inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-base font-medium transition-ui',
-                        isActive
-                          ? 'bg-brand-soft text-brand-soft-fg after:absolute after:inset-x-3 after:-bottom-2 after:h-1 after:rounded-full after:bg-primary'
-                          : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                        'inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-base font-medium transition-ui',
+                        isActive ? 'bg-surface-2 font-bold text-text' : 'text-text-2 hover:bg-surface-2 hover:text-text',
                       )
                     }
                   >

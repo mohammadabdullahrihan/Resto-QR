@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { BarChart3, BellRing, Banknote, ChevronRight, LayoutDashboard, QrCode, ReceiptText, ScrollText, Settings, ShoppingBag, Table2, TrendingUp, Undo2, UtensilsCrossed, Users } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { EVENTS } from '../../lib/events.js';
@@ -10,10 +10,10 @@ import { ORDER_STATUSES } from '../../lib/enums.js';
 import { dhakaDate } from '../../lib/format.js';
 import { useNow } from '../../lib/useNow.js';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Card, IconTile, Money, SectionHeader, Skeleton, StatCard, StatusChip } from '../../components/ui/index.js';
+import { Banner, Card, Money, Skeleton, StatusChip } from '../../components/ui/index.js';
 import { useOpenSessions, usePendingRefundCount, usePlacedOrders, useSalesReport, useTodayOrders } from './ops/api.js';
 import { dayLabel, presetRange } from './ops/helpers.js';
-import { QueryError, SignedMoney } from './ops/parts.jsx';
+import { Kpi, KpiGrid, QueryError, SignedMoney } from './ops/parts.jsx';
 import SalesChart from './SalesChart.jsx';
 
 // Events that change today's numbers. The staff layout already refetches orders/sessions on these; the
@@ -39,55 +39,17 @@ function useLiveRefresh() {
 
 const countText = (count, more) => (more ? `${count}+` : String(count));
 
-/** One headline number: skeleton while loading, a dash when its query failed, optionally a link to the page that acts on it. */
-function Stat({ label, query, to, icon, tone, emphasis, children }) {
-  const { t } = useTranslation();
-  const failed = query.isError;
-  return (
-    <StatCard
-      label={label}
-      icon={icon}
-      tone={tone}
-      loading={query.isPending}
-      emphasis={emphasis}
-      {...(to ? { as: Link, to } : null)}
-      value={
-        failed ? (
-          <>
-            <span aria-hidden="true">{'\u2014'}</span>
-            <span className="sr-only">{t('ops.dashboard.unavailable')}</span>
-          </>
-        ) : (
-          children
-        )
-      }
-    />
-  );
-}
-
-// Quick actions: the three everyday screens first, then the log and (owner only) staff and settings.
+// Quick links: the three everyday screens first, then the log and (owner only) staff and settings. A plain divided list: no icons.
 const QUICK = [
-  ['/admin/menu', 'menu', UtensilsCrossed, 'brand'],
-  ['/admin/tables', 'tables', QrCode, 'info'],
-  ['/admin/reports', 'reports', BarChart3, 'success'],
-  ['/admin/audit', 'audit', ScrollText, 'violet'],
-  ['/admin/staff', 'staff', Users, 'teal', true],
-  ['/admin/settings', 'settings', Settings, 'neutral', true],
+  ['/admin/menu', 'menu'],
+  ['/admin/tables', 'tables'],
+  ['/admin/reports', 'reports'],
+  ['/admin/audit', 'audit'],
+  ['/admin/staff', 'staff', true],
+  ['/admin/settings', 'settings', true],
 ];
 
-function QuickAction({ to, name, icon, tone }) {
-  const { t } = useTranslation();
-  return (
-    <Card as={Link} to={to} interactive className="flex items-center gap-3">
-      <IconTile icon={icon} tone={tone} />
-      <span className="min-w-0 flex-1">
-        <span className="block type-label text-text">{t(`adminNav.${name}`)}</span>
-        <span className="block text-caption text-text-2">{t(`ops.dashboard.quick.${name}`)}</span>
-      </span>
-      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-text-3" />
-    </Card>
-  );
-}
+const H2 = 'mb-3 type-subheading text-text';
 
 export default function AdminHome() {
   const { t } = useTranslation();
@@ -108,63 +70,67 @@ export default function AdminHome() {
 
   const pending = placed.data;
   const refundData = refunds.data;
-  const quick = QUICK.filter(([, , , , ownerOnly]) => !ownerOnly || role === 'owner');
+  const quick = QUICK.filter(([, , ownerOnly]) => !ownerOnly || role === 'owner');
+  const state = (q) => ({ loading: q.isPending, failed: q.isError });
 
   return (
     <section className="space-y-8">
-      <PageHeader icon={LayoutDashboard} title={t('ops.dashboard.title')} subtitle={t('ops.dashboard.subtitle', { date: dayLabel(day) })} />
+      <PageHeader title={t('ops.dashboard.title')} subtitle={t('ops.dashboard.subtitle', { date: dayLabel(day) })} />
 
       {failed.length > 0 && <QueryError error={failed[0].error} onRetry={() => failed.forEach((q) => q.refetch())} />}
 
-      <div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Stat label={t('ops.dashboard.pendingConfirm')} query={placed} to="/staff/waiter" icon={BellRing} tone="warning" emphasis={pending?.count ? 'warning' : undefined}>
+      {/* The screen's one question: what needs me now. Each figure is a link to the place that acts on it. */}
+      <div className="space-y-4">
+        <h2 className="type-subheading text-text">{t('ops.dashboard.attention')}</h2>
+        <KpiGrid className="sm:grid-cols-3">
+          <Kpi size="lead" inline label={t('ops.dashboard.pendingConfirm')} to="/staff/waiter" emphasis={Boolean(pending?.count)} {...state(placed)}>
             {pending && countText(pending.count, pending.more)}
-          </Stat>
-          <Stat label={t('ops.dashboard.pendingRefunds')} query={refunds} to="/admin/refunds" icon={Undo2} tone="danger" emphasis={refundData?.count ? 'warning' : undefined}>
+          </Kpi>
+          <Kpi size="lead" inline label={t('ops.dashboard.pendingRefunds')} to="/admin/refunds" emphasis={Boolean(refundData?.count)} {...state(refunds)}>
             {refundData && countText(refundData.count, refundData.more)}
-          </Stat>
-          <Stat label={t('ops.dashboard.openTables')} query={sessions} to="/staff/cashier" icon={Table2} tone="info">
+          </Kpi>
+          <Kpi size="lead" inline label={t('ops.dashboard.openTables')} to="/staff/cashier" {...state(sessions)}>
             {sessions.data}
-          </Stat>
-          <Stat label={t('ops.dashboard.orders')} query={today} icon={ShoppingBag} tone="violet">
+          </Kpi>
+        </KpiGrid>
+
+        {/* Today's numbers: calmer, one container split by rules. Zeros are printed as zeros. */}
+        <KpiGrid className="grid-cols-3">
+          <Kpi label={t('ops.dashboard.orders')} {...state(today)}>
             {today.data && countText(today.data.total, today.data.truncated)}
-          </Stat>
-          <Stat label={t('ops.dashboard.revenue')} query={sales} icon={Banknote} tone="success">
+          </Kpi>
+          <Kpi label={t('ops.dashboard.revenue')} {...state(sales)}>
             {sales.data && <Money paisa={sales.data.gross} />}
-          </Stat>
-          <Stat label={t('ops.dashboard.net')} query={sales} icon={TrendingUp} tone="teal">
+          </Kpi>
+          <Kpi label={t('ops.dashboard.net')} {...state(sales)}>
             {sales.data && <SignedMoney paisa={sales.data.net} />}
-          </Stat>
-        </div>
+          </Kpi>
+        </KpiGrid>
         {sales.data && sales.data.refunds > 0 && (
-          <p className="mt-3 text-sm text-text-2">
+          <p className="text-sm text-text-2">
             {t('ops.dashboard.refundsToday', { count: sales.data.refundCount })} <Money paisa={sales.data.refunds} />
           </p>
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-8 lg:grid-cols-3 lg:gap-6">
         <div className="lg:col-span-2">
-          <SectionHeader title={t('ops.dashboard.chart.title')} subtitle={t('ops.dashboard.chart.subtitle')} />
-          <Card variant="raised" padding="lg">
+          <h2 className="type-subheading text-text">{t('ops.dashboard.chart.title')}</h2>
+          <p className="mb-3 type-meta">{t('ops.dashboard.chart.subtitle')}</p>
+          <Card variant="flat" padding="lg">
             <SalesChart days={week.data?.byDay ?? []} loading={week.isPending} unavailable={week.isError} />
           </Card>
         </div>
 
         <div>
-          <SectionHeader title={t('ops.dashboard.byStatus')} />
+          <h2 className={H2}>{t('ops.dashboard.byStatus')}</h2>
           {today.isPending ? (
             <Skeleton className="h-48 w-full" />
           ) : today.isError ? (
             <Banner tone="warning">{t('ops.dashboard.statusUnavailable')}</Banner>
-          ) : today.data.total === 0 ? (
-            <Card className="flex items-center gap-3">
-              <IconTile icon={ReceiptText} tone="neutral" />
-              <p className="text-text-2">{t('ops.dashboard.noOrdersToday')}</p>
-            </Card>
           ) : (
-            <Card padding="none">
+            <Card variant="flat" padding="none">
+              {today.data.total === 0 && <p className="border-b border-border-soft px-4 py-3 text-sm text-text-2">{t('ops.dashboard.noOrdersToday')}</p>}
               <ul className="divide-y divide-border-soft">
                 {ORDER_STATUSES.map((s) => (
                   <li key={s} className="flex items-center justify-between gap-2 px-4 py-2">
@@ -179,11 +145,17 @@ export default function AdminHome() {
       </div>
 
       <div>
-        <SectionHeader title={t('ops.dashboard.quickLinks')} />
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {quick.map(([to, name, icon, tone]) => (
+        <h2 className={H2}>{t('ops.dashboard.quickLinks')}</h2>
+        <ul className="surface-flat divide-y divide-border-soft overflow-hidden">
+          {quick.map(([to, name]) => (
             <li key={to}>
-              <QuickAction to={to} name={name} icon={icon} tone={tone} />
+              <Link to={to} className="flex min-h-12 items-center gap-3 px-4 py-2 transition-ui hover:bg-surface-2">
+                <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                  <span className="block type-label text-text sm:w-1/3">{t(`adminNav.${name}`)}</span>
+                  <span className="block text-sm text-text-2">{t(`ops.dashboard.quick.${name}`)}</span>
+                </span>
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-text-3" />
+              </Link>
             </li>
           ))}
         </ul>

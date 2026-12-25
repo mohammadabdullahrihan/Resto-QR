@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, CircleCheck, Search, UtensilsCrossed } from 'lucide-react';
-import { Badge, Banner, Button, Chip, EmptyState, IconTile, Illustration, Input, LoadingStatus, Sheet, Skeleton, Switch } from '../../components/ui/index.js';
+import { Ban, CircleCheck, Search } from 'lucide-react';
+import { Badge, Banner, Button, Chip, EmptyState, Illustration, Input, LoadingStatus, Sheet, Skeleton, Switch } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { localName } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -99,7 +99,6 @@ export default function StockDialog({ open, onClose }) {
         {groups.map((g) => (
           <section key={g.id} aria-labelledby={`stock-cat-${g.id}`} className="space-y-2">
             <div className="flex items-center gap-3">
-              <IconTile icon={UtensilsCrossed} size="sm" />
               <h3 id={`stock-cat-${g.id}`} className="type-heading flex-1">
                 {g.title}
               </h3>

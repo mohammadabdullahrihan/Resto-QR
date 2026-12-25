@@ -33,11 +33,11 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
       }
     >
       <div className="space-y-5">
-        <div className="aspect-4/3 w-full overflow-hidden rounded-2xl bg-gradient-soft shadow-md">
+        <div className="aspect-4/3 w-full overflow-hidden rounded-2xl bg-surface-2">
           {item.image ? (
             <img src={thumbUrl(item.image.url, 800, 600)} alt={name} width={item.image.width ?? 800} height={item.image.height ?? 600} decoding="async" className="size-full object-cover" />
           ) : (
-            <div aria-hidden="true" className="flex size-full items-center justify-center text-brand-soft-fg">
+            <div aria-hidden="true" className="flex size-full items-center justify-center text-text-3">
               <UtensilsCrossed className="size-16" />
             </div>
           )}
@@ -46,7 +46,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <PriceTag paisa={unit} tone="brand" size="xl" />
           {item.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg">
+            <span key={tag} className="rounded-full bg-surface-2 px-3 text-sm font-medium text-text-2">
               {tag}
             </span>
           ))}
@@ -66,7 +66,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
               {item.variants.map((v) => (
                 <label
                   key={v.id}
-                  className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 transition-ui hover:border-brand-edge has-checked:border-primary has-checked:bg-brand-soft has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                  className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 transition-ui hover:border-border-strong has-checked:border-primary has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
                 >
                   <input type="radio" name={groupId} value={v.id} checked={variantId === v.id} onChange={() => setVariantId(v.id)} className="size-5 accent-primary" />
                   <span className="flex-1 text-base font-medium">{v.name}</span>

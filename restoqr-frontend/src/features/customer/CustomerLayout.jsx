@@ -21,10 +21,8 @@ function Header({ restaurant, table }) {
   const { t } = useTranslation();
   const logo = restaurant.logo;
   return (
-    <header className="relative overflow-hidden rounded-b-3xl border-b border-brand-edge bg-gradient-soft px-4 pb-5 pt-3 shadow-sm">
-      <span aria-hidden="true" className="absolute -right-10 -top-12 size-44 rounded-full bg-brand-soft-2/60" />
-      <span aria-hidden="true" className="absolute -bottom-10 left-1/3 size-24 rounded-full bg-brand-soft-2/50" />
-      <div className="relative flex flex-wrap items-start gap-x-3 gap-y-1">
+    <header className="border-b border-border-soft bg-surface px-4 pb-4 pt-3">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         {logo ? (
           <img
             src={logo.url}
@@ -32,14 +30,14 @@ function Header({ restaurant, table }) {
             width={logo.width ?? 64}
             height={logo.height ?? 64}
             decoding="async"
-            className="size-16 shrink-0 rounded-2xl border border-brand-edge bg-surface object-contain p-1 shadow-md"
+            className="size-16 shrink-0 rounded-2xl border border-border-soft bg-surface object-contain p-1"
           />
         ) : (
-          <BrandMark size="lg" className="rounded-2xl shadow-md" />
+          <BrandMark size="lg" className="rounded-2xl" />
         )}
         <div className="min-w-0 flex-1 basis-32 pt-1">
           <p className="break-words type-heading">{restaurant.name}</p>
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-brand-edge bg-surface px-3 text-sm font-medium text-text shadow-sm">
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium text-text">
             <TableIcon className="size-4 text-primary" />
             {t('customer.table', { label: table.label })}
           </span>
@@ -55,7 +53,7 @@ function PageSkeleton() {
   return (
     <main className="mx-auto w-full w-customer">
       <div role="status" aria-label={t('common.loading')}>
-        <Skeleton className="h-28 w-full rounded-t-none rounded-b-3xl" />
+        <Skeleton className="h-28 w-full rounded-none" />
         <div className="flex gap-2 overflow-hidden p-4">
           <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
           <Skeleton className="h-11 w-20 shrink-0 rounded-full" />

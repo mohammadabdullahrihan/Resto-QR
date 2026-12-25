@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import IconTile from './ui/IconTile.jsx';
 
 const SUFFIX = ' · RestoQR';
 
-// Title row for staff/admin pages: title on the left, page actions on the right (wraps on phones).
-// Optional `icon` (a lucide component) draws a brand tile before the title. `title` also becomes document.title ("<title> · RestoQR") so tab/history/screen-reader page names
-// change with the screen. Pass a string title; for a node title, pass `documentTitle` as well.
-export default function PageHeader({ title, actions, subtitle, documentTitle, icon }) {
+// Title row for staff/admin pages: a noun title (24 px) on the left, page actions on the right (wraps on phones), no icon tile and
+// no hero treatment. `title` also becomes document.title ("<title> · RestoQR") so tab/history/screen-reader page names
+// change with the screen. Pass a string title; for a node title, pass `documentTitle` as well. `icon` is accepted for old
+// callers and ignored.
+export default function PageHeader({ title, actions, subtitle, documentTitle }) {
   const text = documentTitle ?? (typeof title === 'string' ? title : null);
   useEffect(() => {
     if (!text) return undefined;
@@ -18,7 +18,6 @@ export default function PageHeader({ title, actions, subtitle, documentTitle, ic
   }, [text]);
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-      {icon && <IconTile icon={icon} size="lg" />}
       <div className="min-w-48 flex-1">
         <h1 className="type-title text-text">{title}</h1>
         {subtitle && <p className="type-meta">{subtitle}</p>}

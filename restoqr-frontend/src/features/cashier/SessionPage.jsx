@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, DoorClosed, Printer, Receipt, ShieldAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, DoorClosed, Printer, ShieldAlert, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
 import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, IconTile, LoadingStatus, Money, PriceTag, Skeleton, toast } from '../../components/ui/index.js';
@@ -189,9 +189,8 @@ export default function SessionPage() {
       )}
       {b.unservedCount > 0 && <Banner tone="warning">{t('cashier.bill.unservedWarning', { count: b.unservedCount })}</Banner>}
 
-      <Card variant="raised" padding="none" className="overflow-hidden">
-        <div className="flex flex-col items-center gap-1 border-b border-dashed border-border bg-gradient-soft p-4 text-center text-text">
-          <IconTile icon={Receipt} solid />
+      <Card variant="flat" padding="none" className="overflow-hidden">
+        <div className="flex flex-col items-center gap-1 border-b border-dashed border-border p-4 text-center text-text">
           {restaurant.data?.name && <p className="type-heading">{restaurant.data.name}</p>}
           <p className="type-meta">
             {t('cashier.print.table', { label: session.tableLabel ?? '' })} · {t('cashier.list.orders', { count: b.orders.length })}
@@ -299,9 +298,9 @@ export default function SessionPage() {
 
 function TotalRow({ label, paisa, className, total = false }) {
   return (
-    <div className={cx('flex items-center gap-2', total ? 'mt-2 rounded-2xl bg-gradient-soft p-4 text-text' : className)}>
+    <div className={cx('flex items-center gap-2', total ? 'mt-2 border-t border-border pt-4 text-text' : className)}>
       <dt className={cx('flex-1', total && 'type-subheading')}>{label}</dt>
-      <dd>{total ? <PriceTag paisa={paisa} size="xl" tone="brand" /> : <Money paisa={paisa} />}</dd>
+      <dd>{total ? <PriceTag paisa={paisa} size="xl" /> : <Money paisa={paisa} />}</dd>
     </div>
   );
 }
@@ -311,7 +310,7 @@ function BillSkeleton() {
   return (
     <LoadingStatus className="space-y-4">
       <Skeleton className="h-10 w-56" />
-      <div aria-hidden="true" className="surface-raised space-y-4 p-4">
+      <div aria-hidden="true" className="surface-flat space-y-4 p-4">
         <Skeleton className="mx-auto h-16 w-48" />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-20 w-full" />

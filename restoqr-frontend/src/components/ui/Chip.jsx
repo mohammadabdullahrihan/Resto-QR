@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { cx } from './cx.js';
 
 /**
- * A filter / category chip: pill, >= 44 px high (48 in StaffLayout); active = brand gradient fill + aria-pressed (a toggle
+ * A filter / category chip: pill, >= 44 px high (48 in StaffLayout); active = flat brand fill + aria-pressed (a toggle
  * filter). `as` makes it a link or anchor: then pass `aria-pressed={undefined}` and `aria-current` yourself (a link is not a
  * toggle). `count` is a small number after the label, `icon` a lucide icon.
  */
@@ -14,7 +14,7 @@ const Chip = forwardRef(function Chip({ as: Tag = 'button', active = false, coun
       aria-pressed={active}
       className={cx(
         'inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-base font-medium transition-ui active:translate-y-px',
-        active ? 'border-transparent bg-gradient-brand text-primary-text shadow-glow' : 'border-border bg-surface text-text shadow-sm hover:border-border-strong hover:bg-surface-2',
+        active ? 'border-transparent bg-primary text-primary-text' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2',
         className,
       )}
       {...rest}

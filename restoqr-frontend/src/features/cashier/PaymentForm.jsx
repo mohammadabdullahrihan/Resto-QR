@@ -67,15 +67,12 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
   }
 
   return (
-    <Card as="form" onSubmit={submit} noValidate aria-labelledby="pay-title" variant="raised" padding="lg" className="space-y-5">
-      <div className="flex items-center gap-3">
-        <IconTile icon={Banknote} solid />
-        <h2 id="pay-title" className="type-heading">
-          {t('cashier.pay.title')}
-        </h2>
-      </div>
+    <Card as="form" onSubmit={submit} noValidate aria-labelledby="pay-title" variant="flat" padding="lg" className="space-y-5">
+      <h2 id="pay-title" className="type-heading">
+        {t('cashier.pay.title')}
+      </h2>
 
-      <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-soft p-4 text-text">
+      <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface-2 p-4 text-text">
         <span className="type-subheading">{t('cashier.bill.payable')}</span>
         <PriceTag paisa={amount} size="xl" />
       </p>
@@ -89,15 +86,15 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
               <label
                 key={m}
                 className={cx(
-                  'relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 text-center shadow-sm transition-ui focus-within:ring-2 focus-within:ring-focus active:translate-y-px',
-                  on ? 'border-primary bg-brand-soft text-brand-soft-fg' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2',
+                  'relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 text-center transition-ui focus-within:ring-2 focus-within:ring-focus active:translate-y-px',
+                  on ? 'border-primary bg-surface text-text' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2',
                 )}
               >
                 <input type="radio" name="method" value={m} checked={on} onChange={() => { setMethod(m); setErrors({}); setBanner(null); }} className="sr-only" />
-                <IconTile icon={METHOD_ICON[m]} tone={on ? 'brand' : 'neutral'} />
+                <IconTile icon={METHOD_ICON[m]} />
                 <span className={cx('text-base', on ? 'font-bold' : 'font-medium')}>{t(`cashier.methods.${m}`)}</span>
                 {on && (
-                  <span data-testid="method-check" aria-hidden="true" className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-gradient-brand text-primary-text">
+                  <span data-testid="method-check" aria-hidden="true" className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-text">
                     <Check className="size-4" />
                   </span>
                 )}

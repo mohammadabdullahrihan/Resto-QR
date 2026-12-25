@@ -55,7 +55,7 @@ export default function WaiterLayout() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <div className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
-        <nav aria-label={t('waiter.nav.label')} className="surface-card flex w-full min-w-0 gap-1 p-1 sm:w-auto">
+        <nav aria-label={t('waiter.nav.label')} className="surface-flat flex w-full min-w-0 gap-1 p-1 sm:w-auto">
           {LINKS.map(({ to, key, end, Icon }) => (
             <NavLink
               key={to}
@@ -64,7 +64,7 @@ export default function WaiterLayout() {
               className={({ isActive }) =>
                 cx(
                   'inline-flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0 rounded-xl px-2 text-sm font-medium transition-ui sm:min-h-12 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-base',
-                  isActive ? 'bg-gradient-soft text-brand-soft-fg ring-1 ring-inset ring-brand-edge' : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                  isActive ? 'bg-surface-2 font-bold text-text' : 'text-text-2 hover:bg-surface-2 hover:text-text',
                 )
               }
             >
@@ -72,7 +72,7 @@ export default function WaiterLayout() {
               <span className="flex items-center gap-1 whitespace-nowrap">
                 {t(`waiter.nav.${key}`)}
                 {key === 'inbox' && placedCount > 0 && (
-                  <span className="rounded-full bg-gradient-brand px-2 text-caption text-primary-text" data-testid="inbox-badge">
+                  <span className="rounded-full bg-primary px-2 text-caption text-primary-text" data-testid="inbox-badge">
                     {placedCount}
                   </span>
                 )}

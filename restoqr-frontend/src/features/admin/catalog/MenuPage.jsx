@@ -14,38 +14,36 @@ function ItemRow({ item, online, onDelete }) {
   const { t } = useTranslation();
   const setAvailability = useSetAvailability();
   return (
-    <li>
-      <Card className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-        <Thumb image={item.image} size={128} icon={UtensilsCrossed} tinted className="size-16 rounded-xl" />
-        <div className="min-w-0 flex-1 basis-40">
-          <Link to={`/admin/menu/items/${item.id}`} className="block line-clamp-2 min-h-6 break-words type-subheading text-text hover:text-primary hover:underline">
-            {item.nameBn}
-          </Link>
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <PriceTag paisa={item.price} size="md" tone="brand" />
-            {!item.isActive && (
-              <Badge icon={EyeOff} tone="neutral">
-                {t('catalog.items.hidden')}
-              </Badge>
-            )}
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-1">
-          <Switch
-            checked={item.isAvailable}
-            disabled={!online}
-            busy={setAvailability.isPending}
-            onChange={(isAvailable) => setAvailability.mutate({ id: item.id, isAvailable })}
-            label={t('catalog.items.availabilityName', { name: item.nameBn })}
-            hideLabel
-            onLabel={t('catalog.items.available')}
-            offLabel={t('catalog.items.soldOut')}
-          />
-          <Button variant="ghost" icon disabled={!online} aria-label={t('catalog.items.delete', { name: item.nameBn })} onClick={() => onDelete(item)}>
-            <Trash2 aria-hidden="true" className="size-5" />
-          </Button>
-        </div>
-      </Card>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
+      <Thumb image={item.image} size={128} icon={UtensilsCrossed} className="size-16 rounded-lg" />
+      <div className="min-w-0 flex-1 basis-40">
+        <Link to={`/admin/menu/items/${item.id}`} className="block line-clamp-2 min-h-6 break-words type-subheading text-text hover:text-primary hover:underline">
+          {item.nameBn}
+        </Link>
+        <p className="mt-1 flex flex-wrap items-center gap-2">
+          <PriceTag paisa={item.price} size="md" />
+          {!item.isActive && (
+            <Badge icon={EyeOff} tone="neutral">
+              {t('catalog.items.hidden')}
+            </Badge>
+          )}
+        </p>
+      </div>
+      <div className="ml-auto flex items-center gap-1">
+        <Switch
+          checked={item.isAvailable}
+          disabled={!online}
+          busy={setAvailability.isPending}
+          onChange={(isAvailable) => setAvailability.mutate({ id: item.id, isAvailable })}
+          label={t('catalog.items.availabilityName', { name: item.nameBn })}
+          hideLabel
+          onLabel={t('catalog.items.available')}
+          offLabel={t('catalog.items.soldOut')}
+        />
+        <Button variant="ghost" icon disabled={!online} aria-label={t('catalog.items.delete', { name: item.nameBn })} onClick={() => onDelete(item)}>
+          <Trash2 aria-hidden="true" className="size-5" />
+        </Button>
+      </div>
     </li>
   );
 }
@@ -55,7 +53,7 @@ function CategoryRow({ category, count, selected, index, total, online, busy, on
   const save = useSaveCategory();
   return (
     <li className="w-56 shrink-0 md:w-auto">
-      <Card selected={selected} padding="none" className="p-2">
+      <Card variant="flat" padding="none" className={cx('p-2 md:rounded-none md:border-0', selected && 'border-border-strong bg-surface-2')}>
         <button
           type="button"
           aria-current={selected ? 'true' : undefined}
@@ -63,7 +61,7 @@ function CategoryRow({ category, count, selected, index, total, online, busy, on
           className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-2 rounded-lg px-2 text-left transition-ui hover:bg-surface-2"
         >
           <span className={cx('min-w-0 line-clamp-2 break-words text-base', selected ? 'font-bold text-text' : 'font-medium text-text')}>{category.nameBn}</span>
-          <span className="shrink-0 rounded-full bg-surface-2 px-2 text-caption text-text-2">{t('catalog.menu.itemCount', { count })}</span>
+          <span className="shrink-0 text-sm tabular-nums text-text-2">{t('catalog.menu.itemCount', { count })}</span>
         </button>
         {/* On a phone only the selected category shows its controls, so the strip stays short; from md every category has them. */}
         <div className={cx('mt-1 flex-wrap items-center gap-1 border-t border-border-soft pt-1', selected ? 'flex' : 'hidden md:flex')}>
@@ -145,7 +143,7 @@ export default function MenuPage() {
   if (loading) {
     return (
       <section>
-        <PageHeader icon={UtensilsCrossed} title={title} />
+        <PageHeader title={title} />
         <SkeletonList rows={5} rowClassName="h-16" />
       </section>
     );
@@ -153,7 +151,7 @@ export default function MenuPage() {
   if (failure && !(categories.data && items.data)) {
     return (
       <section>
-        <PageHeader icon={UtensilsCrossed} title={title} />
+        <PageHeader title={title} />
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <p role="alert" className="text-lg font-medium">
             {errorMessage(t, failure)}
@@ -172,7 +170,6 @@ export default function MenuPage() {
   return (
     <section>
       <PageHeader
-        icon={UtensilsCrossed}
         title={title}
         subtitle={t('catalog.menu.subtitle', { categories: cats.length, items: allItems.length })}
         actions={
@@ -212,7 +209,7 @@ export default function MenuPage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-3 md:items-start">
             <nav aria-label={t('catalog.menu.categoriesLabel')} className="min-w-0 md:col-span-1">
-              <ul className="-mx-4 flex items-start gap-2 overflow-x-auto px-4 py-1 no-scrollbar md:mx-0 md:block md:space-y-2 md:overflow-visible md:p-0">
+              <ul className="-mx-4 flex items-start gap-2 overflow-x-auto px-4 py-1 no-scrollbar md:surface-flat md:mx-0 md:block md:divide-y md:divide-border-soft md:overflow-hidden md:p-0">
                 {cats.map((c, i) => (
                   <CategoryRow
                     key={c.id}
@@ -263,7 +260,7 @@ export default function MenuPage() {
                   }
                 />
               ) : (
-                <ul aria-label={t('catalog.menu.itemsLabel', { name: selected.nameBn })} className="space-y-2">
+                <ul aria-label={t('catalog.menu.itemsLabel', { name: selected.nameBn })} className="surface-flat divide-y divide-border-soft overflow-hidden">
                   {visible.map((item) => (
                     <ItemRow key={item.id} item={item} online={online} onDelete={setToDelete} />
                   ))}

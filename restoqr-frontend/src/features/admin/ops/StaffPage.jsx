@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, UserPlus, Users } from 'lucide-react';
+import { Copy, UserPlus } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useAuthStore } from '../../../stores/authStore.js';
 import { useOnline } from '../../../lib/syncQueue.js';
@@ -361,12 +361,10 @@ function ActiveChip({ active }) {
   );
 }
 
-// Roles get their own tone so the list reads at a glance (the word is always there too).
-const ROLE_TONE = { owner: 'brand', manager: 'violet', cashier: 'teal', waiter: 'info', kitchen: 'warning' };
-
+// One neutral chip for every role: the word says it, and a hue per role is noise.
 function RoleBadge({ role }) {
   const { t } = useTranslation();
-  return <Badge tone={ROLE_TONE[role] ?? 'neutral'}>{t(`roles.${role}`)}</Badge>;
+  return <Badge tone="neutral">{t(`roles.${role}`)}</Badge>;
 }
 
 export default function StaffPage() {
@@ -494,7 +492,6 @@ export default function StaffPage() {
   return (
     <section>
       <PageHeader
-        icon={Users}
         title={t('ops.staff.title')}
         actions={
           <Button size="lg" disabled={!online} onClick={() => setCreating(true)}>
