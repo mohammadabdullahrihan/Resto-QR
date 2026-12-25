@@ -14,11 +14,15 @@ import LanguageToggle from './LanguageToggle.jsx';
 import OfflineBadge from './OfflineBadge.jsx';
 import InstallAppButton from '../features/auth/InstallAppButton.jsx';
 import SocketStrip from './SocketStrip.jsx';
+import { MotionRoot, PageTransition, screenKey } from './motion/index.js';
+
+// The admin area has its own sidebar layout that animates its own content, so this shell must not replay the whole admin screen (sidebar included).
+const shellKey = (pathname) => (pathname.startsWith('/admin') ? '/admin' : screenKey(pathname));
 
 // One icon per app (keyed by route) so the top bar reads at a glance; icons live here, not in lib/nav.js (that file is in the entry bundle).
 const APP_ICONS = { '/admin': LayoutDashboard, '/staff/waiter': ConciergeBell, '/staff/kitchen': ChefHat, '/staff/cashier': Banknote, '/super': ShieldCheck };
 
-export default function StaffLayout() {
+function StaffShell() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const brand = useRestaurantBrand();
@@ -155,8 +159,19 @@ export default function StaffLayout() {
         />
       </header>
       <main id="main" ref={main} tabIndex={-1} className="p-4 focus:outline-none md:p-6 lg:p-8">
-        <Outlet />
+        <PageTransition routeKey={shellKey}>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
+  );
+}
+
+/** The staff, admin and super screens all live inside this shell, so the motion provider is mounted here once. */
+export default function StaffLayout() {
+  return (
+    <MotionRoot>
+      <StaffShell />
+    </MotionRoot>
   );
 }

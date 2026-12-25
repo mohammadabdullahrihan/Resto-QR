@@ -222,14 +222,22 @@ Rules: `amount ≤ payment.amount − Σ approved refunds`. Wrong approval PIN �
 
 Notation per screen: **Purpose · Data · Layout · Actions · States · Errors**. "→" = navigation.
 
-### 4.0 Public website
+### 4.0 Public website (D41: a small site, not one scroll)
 
-#### H1 `/` (signed out, browser tab)
-- **Purpose:** explain the product to someone who has never seen it. **Data:** none (static copy; `VITE_CONTACT_PHONE` optional).
-- **Layout (one scroll, 360 px first):** header (brand · theme · language · **লগইন**) → hero (promise, two buttons *লগইন* / *কীভাবে কাজ করে*, product preview: customer phone, kitchen ticket, cashier bill) → *কীভাবে কাজ করে* (4 steps: scan · waiter verifies · kitchen cooks · cashier bills) → *কে কী পায়* (customer, waiter, kitchen, cashier, owner/manager) → features → honesty strip (does not hold your money; accounts are opened by the RestoQR team) → closing call to action → footer.
-- **Actions:** *লগইন* → `/login`; *কীভাবে কাজ করে* → scrolls to the steps (`#how`); *যোগাযোগ করুন* → `tel:`/`https://wa.me/` link, rendered only when `VITE_CONTACT_PHONE` is set; theme and language toggles as on `/login`.
-- **States:** loading (route skeleton while the chunk and strings load) · loaded. No data, so no error or empty state. **Errors:** chunk-load failure → `/offline` like every lazy route.
-- **Rules:** signed-in user → redirected to their role home before anything renders; standalone PWA → `/login`; document title and meta description set; no cookies, no third-party script.
+Public, signed-out, browser tab. **Data:** none (static copy; `VITE_CONTACT_PHONE` optional). All pages share one layout: sticky header (brand · links *ফিচার* · *কীভাবে কাজ করে* · *দাম* · *আমাদের সম্পর্কে* · *যোগাযোগ* · theme · language · **লগইন**; on phones the links sit in a menu sheet, **লগইন** stays visible) and a footer (the same links, the honest line, language). Each page sets its own `document.title` and meta description. No cookies, no third-party script, no analytics (NG-17).
+
+| Route | Page | Content |
+|---|---|---|
+| `/` **H1** | Home (short) | hero (promise, **লগইন**, *কীভাবে কাজ করে*, three product cards with real dish photos) · the four steps in one line each · who gets what in one line each · three feature highlights · the price line · closing call to action. Every block links to its full page. |
+| `/features` **H2** | Features | every feature as its own row with a true-size interface fragment (offline, money, refund, audit, separate screens, Bangla, install as an app) |
+| `/how-it-works` **H3** | How it works | the pinned four-stage walk-through with the live order ticket; the five roles and what each one gets |
+| `/pricing` **H4** | Pricing | the one price line the owner approved (D29), what it includes, what it does not (no commission, RestoQR never holds money), and the questions people ask (FAQ) |
+| `/about` **H5** | About | what RestoQR is and is not, the honest limits, who it is for. No invented team, numbers, logos or testimonials. |
+| `/contact` **H6** | Contact | the phone/WhatsApp buttons (only when `VITE_CONTACT_PHONE` is set; otherwise a short line saying to use the login page or ask the person who invited you), **no form**; login link |
+
+- **Actions:** *লগইন* → `/login`; header and footer links → the pages above (client-side navigation); *যোগাযোগ করুন* → `tel:`/`https://wa.me/` link; theme and language toggles as on `/login`. Skip-to-content link on every page.
+- **States:** loading (route skeleton while the chunk and strings load) · loaded. No data, so no error or empty state. **Errors:** chunk-load failure → `/offline` like every lazy route. An unknown public path → the 404 page.
+- **Rules:** a signed-in user opening any public page is redirected to their role home before anything renders (as for `/` before); standalone PWA → `/login`; each page has one `h1` and its own title and description; `sitemap.xml` and `robots.txt` are generated at build from `VITE_PUBLIC_APP_URL` (a placeholder domain or localhost is never written into them). Motion: Framer Motion on the public pages (D40), CSS only inside the customer app.
 
 ### 4.1 Authentication
 

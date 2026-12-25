@@ -8,17 +8,19 @@ import { page } from '../../app/lazyPage.jsx';
 import { Avatar, Badge, buttonClass, cx, PriceTag, StatusChip, ThemeToggle } from '../../components/ui/index.js';
 import { BrandLogo, BrandMark } from '../../components/BrandLogo.jsx';
 import { BillFragment, StageTicket } from './ProductPreview.jsx';
-import Scene3D from './Scene3D.jsx';
+import HeroPhones from './HeroPhones.jsx';
+import { MotionRoot } from '../../components/motion/index.js';
 
 // The public page at "/" (docs/02 §4.0, PRD Epic H). Static copy, no data, no cookies, no third-party script.
 // The only configuration is VITE_CONTACT_PHONE: digits with the country code. Unset or malformed: no contact buttons.
 // Only claims the product keeps today (PRD §7 Non-Goals are not marketed): no testimonials, no customer logos, no numbers
 // other than the one price line the owner approved (D29), no stars.
 //
-// Composition: every section is laid out differently (house rules of the design skill): a 3D hero, a pinned walk-through, plain
+// Composition: every section is laid out differently (house rules of the design skill): a hero of three soft product cards with
+// real dish photos breaking out of them (HeroPhones, Framer Motion; no 3D), a pinned walk-through, plain
 // reading lists, feature rows with a true-size fragment, two columns of running text. No icon-topped cards, no step pills, no
-// gradients, no resting shadows. Section changes are a step in background tone. Motion is the 3D scene, a stage that follows the
-// scroll, and a one-time rise of each section's heading, text and picture (data-rv); all of it stops under reduced motion.
+// gradients. Section changes are a step in background tone. Motion is the hero cards (rise, hover lift, drifting photos), a stage
+// that follows the scroll, and a one-time rise of each section's heading, text and picture (data-rv); all of it stops under reduced motion.
 
 const PHONE = String(import.meta.env.VITE_CONTACT_PHONE ?? '').replace(/[\s+-]/g, '');
 const CONTACT = /^\d{8,15}$/.test(PHONE) ? PHONE : null;
@@ -139,13 +141,13 @@ function Header() {
 }
 
 /**
- * One dominant object: the headline and the one action on the left, a table in 3D on the right (a real menu on a phone, the kitchen
+ * One dominant object: the headline and the one action on the left, three product cards on the right (the guest's menu, the kitchen
  * ticket, the bill). On a phone the order is headline, picture, text, action, so the picture is on the first screen.
  */
 function Hero() {
   const { t } = useTranslation();
   return (
-    <section data-scene-host className="pb-16 pt-6 md:pt-10">
+    <section className="pb-16 pt-6 md:pt-10">
       <div className="mx-auto grid w-site items-center gap-8 px-4 md:px-6 lg:grid-cols-12 lg:gap-6">
         <div className="max-lg:contents lg:col-span-5">
           <h1 {...rv(0)} className="text-3xl font-bold leading-normal text-text max-lg:order-1 md:text-4xl">
@@ -166,8 +168,8 @@ function Hero() {
         </div>
         <div {...rv(3)} className="max-lg:order-3 lg:col-span-7">
           <p className="sr-only">{t('marketing.preview.label')}</p>
-          <div className="overflow-hidden rounded-3xl bg-brand-soft">
-            <Scene3D />
+          <div className="rounded-3xl bg-brand-soft px-4 pb-2 md:px-6">
+            <HeroPhones />
           </div>
           <p className="mt-4 text-base text-text-2">{t('marketing.preview.caption')}</p>
         </div>
@@ -554,7 +556,9 @@ export default function HomePage() {
   // The strings live in the lazily loaded "marketing" area, so a customer's menu never carries them.
   return page(
     <Area name="marketing">
-      <Home />
+      <MotionRoot>
+        <Home />
+      </MotionRoot>
     </Area>,
   );
 }

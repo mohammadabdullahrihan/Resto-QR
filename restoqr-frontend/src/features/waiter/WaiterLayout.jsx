@@ -10,6 +10,10 @@ import { useStaffSound, vibrate } from '../../lib/staffSound.js';
 import { registerWaiterSenders } from '../../lib/waiterSenders.js';
 import { useOrders } from './api.js';
 import QueuePanel from './QueuePanel.jsx';
+import { PageTransition } from '../../components/motion/index.js';
+
+// Inbox, tables and manual order are separate screens under /staff/waiter: each fades in when you switch to it.
+const waiterScreen = (pathname) => pathname.split('/').slice(0, 4).join('/');
 
 const LINKS = [
   { to: '/staff/waiter', key: 'inbox', end: true, Icon: Inbox },
@@ -88,7 +92,9 @@ export default function WaiterLayout() {
         </p>
       </div>
       <QueuePanel />
-      <Outlet />
+      <PageTransition routeKey={waiterScreen}>
+        <Outlet />
+      </PageTransition>
     </div>
   );
 }

@@ -45,6 +45,7 @@
 | react-router-dom | **7.18.8** | routing (data-router `createBrowserRouter`) |
 | @tanstack/react-query | **5.108.9** | server state, cache, retry |
 | zustand | **5.1.0** | client state (auth, cart, UI) |
+| framer-motion | **^15.0.3** | (D40, owner request) page and list motion on the **public, staff, admin and super** screens only. `LazyMotion` + `m.*`, `reducedMotion="user"`; wrappers in `src/components/motion/`. **Never imported by the customer code, `components/ui`, `lib`, `stores` or `i18n`** (customer first load keeps its 150 kB budget and uses CSS motion); `tests/motion.test.jsx` and `check:bundle` enforce it |
 | i18next / react-i18next | **27.2.15 / 18.0.3** | i18n (`bn` default, `en`) |
 | dexie | **4.4.7** | IndexedDB outbox + cached menu |
 | socket.io-client | **4.8.4** | realtime |

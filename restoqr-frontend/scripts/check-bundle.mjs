@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const BUDGET_KB = Number(process.env.CUSTOMER_BUDGET_KB ?? 150);
-const STAFF_ONLY = [/socket\.io/i, /\bDexie\b/, /indexedDB\.open/];
+// framer-motion is for the public, staff, admin and super screens only (D40): the customer's first load keeps to CSS motion. Its bundle always
+// carries these two internal names, which minifying does not change.
+const STAFF_ONLY = [/socket\.io/i, /\bDexie\b/, /indexedDB\.open/, /data-framer-appear-id|MotionGlobalConfig/];
 
 // A customer's first screen = index.html's entry + everything the customer route chunks import
 // STATICALLY (dynamic import() is deferred: socket.io for live tracking, the item sheet, … load later and

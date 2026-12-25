@@ -5,6 +5,7 @@ import { BarChart3, LayoutDashboard, QrCode, ScrollText, Settings, UtensilsCross
 import { useAuthStore } from '../../stores/authStore.js';
 import { useRestaurantBrand } from '../../lib/restaurantBrand.js';
 import { cx } from '../../components/ui/index.js';
+import { PageTransition } from '../../components/motion/index.js';
 
 // Admin sub-navigation (02 §1): owner-only entries are hidden from managers; the server enforces it anyway.
 const LINKS = [
@@ -67,7 +68,9 @@ export default function AdminLayout() {
         </div>
       </nav>
       <div className="min-w-0 flex-1">
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </div>
     </div>
   );

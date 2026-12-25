@@ -48,15 +48,20 @@ describe('the public home', () => {
     for (const l of links) expect(l).toHaveAttribute('href', '/login');
   });
 
-  test('the 3D hero scene is decorative: hidden from screen readers, described in text, no inline styles, with the samples caption', async () => {
+  test('the hero cards are decorative: hidden from screen readers, described in text, no static inline styles, with the samples caption and real dish photos', async () => {
     const { router, store } = await open();
     store.setState({ user: null, status: 'anonymous' });
     const { container } = view(router);
     await screen.findByRole('heading', { level: 1 });
-    const scene = container.querySelector('.s3-stage');
-    expect(scene).toHaveAttribute('aria-hidden', 'true');
-    expect(scene.querySelector('.s3-phone')).toBeTruthy(); // the real menu sits on the phone
-    expect(container.querySelectorAll('[style]')).toHaveLength(0); // the production CSP forbids style attributes
+    const cards = container.querySelectorAll('[aria-hidden="true"] [data-ui][data-motion]');
+    expect(cards).toHaveLength(3); // the guest's menu, the kitchen ticket, the cashier's bill
+    expect(cards[0].closest('[aria-hidden="true"]')).toBeTruthy();
+    const photos = [...container.querySelectorAll('img[src^="/brand/dishes/"]')];
+    expect(photos.length).toBeGreaterThanOrEqual(4);
+    for (const img of photos) expect(img).toHaveAttribute('alt', ''); // decorative
+    // The production CSP forbids style attributes in markup. Framer Motion sets transforms from script (allowed), so only its elements may carry one.
+    expect(container.querySelectorAll('[style]:not([data-motion])')).toHaveLength(0);
+    expect(container.querySelector('.s3-stage, .s3-world')).toBeNull(); // no 3D scene any more
     expect(screen.getByText(/তিনটি স্ক্রিন/)).toHaveClass('sr-only');
     expect(screen.getByText(/ছবিগুলো উদাহরণ/)).toBeInTheDocument(); // the honesty caption
   });

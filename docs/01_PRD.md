@@ -128,11 +128,12 @@ Format: **US-ID — As a …, I want …, so that …** · *Acceptance criteria 
 - **US-G2** Menu JSON cached stale-while-revalidate; Cloudinary images cache-first, capped.
 - **US-G3** Outbox sync triggers: `online` event, tab foreground, every 30 s; exponential backoff; server dedups by `clientOrderId`.
 
-### Epic H — Public website (added 2026-12-20, decision D24)
+### Epic H — Public website (added 2026-12-20, decision D24; grown from one page to a small site 2026-12-26, decision D41)
 - **US-H1** A visitor who opens the site signed out sees, in Bangla (English one tap away), what RestoQR is, who it is for, how an order travels from table to cashier, what each role gets and what it does **not** do (it never holds the restaurant's money), without having to log in first.
-- **US-H2** From that page a staff member or owner reaches **Login** in one tap; a restaurant that wants RestoQR can **contact** the team (phone/WhatsApp, shown only when the contact number is configured).
+- **US-H2** From every page a staff member or owner reaches **Login** in one tap; a restaurant that wants RestoQR can **contact** the team (phone/WhatsApp, shown only when the contact number is configured). There is **no contact form** (no email/SMS service: NG-15), only the phone/WhatsApp buttons.
+- **US-H4 (D41)** The public site is several pages, not one scroll, so a visitor and a search engine can find each topic on its own address: Home (short), Features, How it works, Pricing (with the questions people ask), About and Contact. Every page has its own title and description, the same header (with Login) and footer, and works in Bangla and English.
 - **US-H3** A signed-in user opening `/` still goes straight to their role home; an installed staff PWA (standalone display mode) opens on `/login`, never on this page.
-- The page makes only claims the product keeps today (see the Epic list above); no prices (undecided), no customer logos, no testimonials, no numbers.
+- The pages make only claims the product keeps today (see the Epic list above): the one price line the owner approved (D29), no customer logos, no testimonials, no invented numbers, no team photos or founder story that the owner has not supplied (the About page says what the product is and is not, and who runs it only when the owner provides that text).
 
 ## 6. Success metrics
 
