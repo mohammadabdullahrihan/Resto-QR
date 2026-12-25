@@ -1,17 +1,16 @@
-import { useTranslation } from 'react-i18next';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
 import { Card, ThemeToggle } from '../../components/ui/index.js';
-import LogoMark from './Brand.jsx';
+import { BrandLogo } from '../../components/BrandLogo.jsx';
 
 // The centred, chrome-free frame shared by the screens a limited session can reach (no staff header, no socket):
 // the logo lockup above one raised card that holds the title, the intro and the form.
 export default function AuthShell({ title, intro, children, headingRef }) {
-  const { t } = useTranslation();
   return (
     <main className="mx-auto flex min-h-screen-dvh w-customer flex-col justify-center px-5 py-8">
       <div className="mb-4 flex items-center gap-3 print:hidden">
-        <LogoMark />
-        <p className="mr-auto text-xl font-bold text-text">{t('app.name')}</p>
+        <span className="mr-auto">
+          <BrandLogo size="md" />
+        </span>
         <ThemeToggle />
         <LanguageToggle />
       </div>

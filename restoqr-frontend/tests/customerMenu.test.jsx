@@ -33,7 +33,7 @@ describe('C1 menu', () => {
     mockApi({ [ENTRY]: entryBody({ categories: [{ id: 'c1', nameBn: 'সব', nameEn: null, items: many }] }) });
     const { container } = renderCustomer();
     await screen.findByText('আইটেম 0');
-    const imgs = [...container.querySelectorAll('img')];
+    const imgs = [...container.querySelectorAll('main img, ul img')].filter((i) => !i.closest('header')); // the dishes, not the header logo
     expect(imgs).toHaveLength(6);
     for (const img of imgs) {
       expect(img).toHaveAttribute('width', '400');
@@ -158,17 +158,20 @@ describe('C1 menu', () => {
     expect(screen.getByRole('navigation', { name: 'মেনুর বিভাগ' }).className).toContain('sticky');
   });
 
-  test('without a logo the header shows a tile with the first letter; with one it shows the image at its size', async () => {
+  test('without a logo the header shows the RestoQR mark (light and dark copy); with the restaurant\'s own logo only that image, at its size', async () => {
     mockApi({ [ENTRY]: entryBody() });
     const first = renderCustomer();
     await screen.findByText('কাচ্চি বিরিয়ানি');
-    expect(first.container.querySelector('header img')).toBeNull();
-    expect(first.container.querySelector('header')).toHaveTextContent('ডে');
+    const marks = [...first.container.querySelectorAll('header img')];
+    expect(marks.map((i) => i.getAttribute('src'))).toEqual(['/brand/restoqr-mark-on-light.png', '/brand/restoqr-mark-on-dark.png']);
+    expect(marks.every((i) => i.getAttribute('alt') === '')).toBe(true); // decorative: the restaurant's name is written beside it
     first.unmount();
     mockApi({ [ENTRY]: entryBody({ restaurant: { logo: { url: 'https://example.test/logo.png', width: 120, height: 120 } } }) });
     const second = renderCustomer();
     await screen.findByText('কাচ্চি বিরিয়ানি');
-    const logo = second.container.querySelector('header img');
+    const logos = second.container.querySelectorAll('header img');
+    expect(logos).toHaveLength(1); // the restaurant's own logo replaces ours, never both
+    const logo = logos[0];
     expect(logo).toHaveAttribute('width', '120');
     expect(logo).toHaveAttribute('height', '120');
   });

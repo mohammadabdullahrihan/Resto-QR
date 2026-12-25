@@ -1,7 +1,9 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Banknote, ChefHat, ConciergeBell, LayoutDashboard, LogOut, QrCode, ShieldCheck } from 'lucide-react';
+import { Banknote, ChefHat, ConciergeBell, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore.js';
+import { useRestaurantBrand } from '../lib/restaurantBrand.js';
+import { BrandLogo } from './BrandLogo.jsx';
 import { logout, unsentWork } from '../lib/auth.js';
 import { appsFor } from '../lib/nav.js';
 import { useStaffSocket } from '../lib/staffSocket.js';
@@ -19,6 +21,7 @@ const APP_ICONS = { '/admin': LayoutDashboard, '/staff/waiter': ConciergeBell, '
 export default function StaffLayout() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
+  const brand = useRestaurantBrand();
   const navigate = useNavigate();
   useStaffSocket(); // live updates + backfill for every staff screen
   useSyncTriggers(); // outbox flush on online / foreground / timer (Dexie stays out of the customer bundle)
@@ -72,11 +75,23 @@ export default function StaffLayout() {
       </a>
       <header className="sticky top-0 z-header border-b border-border-soft bg-surface/90 shadow-sm backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
+          {/* Inside a restaurant the restaurant's own logo and name; RestoQR's logo only until the restaurant sets its own (or for the super admin). */}
           <span className="order-1 flex items-center gap-2">
-            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-xl bg-gradient-brand text-primary-text shadow-glow">
-              <QrCode className="size-5" />
-            </span>
-            <span className="type-heading sr-only text-text sm:not-sr-only">{t('app.name')}</span>
+            {brand.logo ? (
+              <>
+                <img
+                  src={brand.logo.url}
+                  alt=""
+                  width={brand.logo.width ?? 40}
+                  height={brand.logo.height ?? 40}
+                  decoding="async"
+                  className="size-10 shrink-0 rounded-xl border border-border-soft bg-surface object-contain p-0.5"
+                />
+                <span className="type-heading sr-only text-text sm:not-sr-only">{brand.name}</span>
+              </>
+            ) : (
+              <BrandLogo size="md" />
+            )}
           </span>
           {apps.length > 1 && (
             <nav aria-label={t('nav.apps')} className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-2 no-scrollbar md:order-2 md:mx-0 md:w-auto md:overflow-visible md:px-0 md:pb-0">

@@ -32,7 +32,7 @@ import LanguageToggle from '../../components/LanguageToggle.jsx';
 import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import { Avatar, Badge, buttonClass, Card, cx, IconTile, StatusChip, ThemeToggle } from '../../components/ui/index.js';
-import LogoMark from '../auth/Brand.jsx';
+import { BrandLogo } from '../../components/BrandLogo.jsx';
 import ProductPreview from './ProductPreview.jsx';
 
 // The public page at "/" (docs/02 §4.0, PRD Epic H). Static copy, no data, no cookies, no third-party script.
@@ -105,9 +105,8 @@ function Header() {
   return (
     <header className="sticky top-0 z-header border-b border-border-soft bg-surface/90 backdrop-blur">
       <div className="mx-auto flex w-site items-center gap-2 px-4 py-2 md:px-6">
-        <Link to="/" className="mr-auto flex items-center gap-3 rounded-lg text-xl font-bold text-text">
-          <LogoMark />
-          {t('app.name')}
+        <Link to="/" className="mr-auto flex items-center rounded-lg" aria-label={t('app.name')}>
+          <BrandLogo size="md" />
         </Link>
         <nav aria-label={t('marketing.nav.how')} className="hidden items-center gap-1 lg:flex">
           {nav.map(([href, key]) => (
@@ -403,9 +402,8 @@ function Footer() {
     <footer className="border-t border-border-soft bg-surface">
       <div className="mx-auto grid w-site gap-8 px-4 py-10 md:grid-cols-3 md:px-6">
         <div className="space-y-3">
-          <p className="flex items-center gap-3 text-xl font-bold text-text">
-            <LogoMark />
-            {t('app.name')}
+          <p>
+            <BrandLogo size="lg" />
           </p>
           <p className="text-base text-text-2">{t('marketing.footer.tagline')}</p>
         </div>

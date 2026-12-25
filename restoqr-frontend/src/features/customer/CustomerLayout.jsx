@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '../../components/BrandLogo.jsx';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
 import { Skeleton } from '../../components/ui/index.js';
 import { errorCode } from '../../lib/errors.js';
@@ -34,9 +35,7 @@ function Header({ restaurant, table }) {
             className="size-16 shrink-0 rounded-2xl border border-brand-edge bg-surface object-contain p-1 shadow-md"
           />
         ) : (
-          <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-brand type-title text-primary-text shadow-glow">
-            {[...restaurant.name.trim()][0]}
-          </span>
+          <BrandMark size="lg" className="rounded-2xl shadow-md" />
         )}
         <div className="min-w-0 flex-1 basis-32 pt-1">
           <p className="break-words type-heading">{restaurant.name}</p>

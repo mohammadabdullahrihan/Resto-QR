@@ -687,3 +687,9 @@
   body:has([data-print-codes]) .z-toast { display: none; }
   [data-print-codes], [data-print-codes] * { color: black; background: white; border-color: black; }
 }
+
+/* The two copies of the RestoQR logo (components/BrandLogo.jsx): the one made for light surfaces by default, the dark one under a
+   dark theme root (data-theme="dark", which the kitchen board also sets on its own root). */
+.brand-on-dark { display: none; }
+[data-theme='dark'] .brand-on-light { display: none; }
+[data-theme='dark'] .brand-on-dark { display: inline-block; }

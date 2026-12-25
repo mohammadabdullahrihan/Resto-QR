@@ -8,9 +8,9 @@ import LanguageToggle from '../../components/LanguageToggle.jsx';
 import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import TwoFactorStep from './TwoFactorStep.jsx';
-import { Check, QrCode } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Banner, Button, buttonClass, Card, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
-import LogoMark from './Brand.jsx';
+import { BrandLogo } from '../../components/BrandLogo.jsx';
 
 const LAST_RESTAURANT = 'lastRestaurantCode'; // a restaurant code is not a secret
 
@@ -80,11 +80,10 @@ function LoginScreen() {
       <aside className="relative hidden overflow-hidden bg-gradient-brand p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 size-96 rounded-full bg-primary-text/10" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-16 size-96 rounded-full bg-primary-text/10" />
-        <p className="relative flex items-center gap-3 text-2xl font-bold">
-          <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-2xl bg-primary-text text-primary shadow-md">
-            <QrCode className="size-6" />
+        <p className="relative">
+          <span className="inline-flex rounded-2xl bg-surface px-4 py-3 shadow-md">
+            <BrandLogo size="lg" />
           </span>
-          {t('app.name')}
         </p>
         <div className="relative space-y-8">
           <p className="max-w-md text-4xl font-bold leading-normal">{t('auth.login.panelTitle')}</p>
@@ -104,8 +103,9 @@ function LoginScreen() {
 
       <div className="flex flex-col px-5 py-6 lg:px-12">
         <div className="mx-auto flex w-full w-customer items-center gap-3 lg:mx-0 lg:max-w-none lg:justify-end">
-          <LogoMark className="lg:hidden" />
-          <p className="mr-auto text-xl font-bold text-text lg:hidden">{t('app.name')}</p>
+          <span className="mr-auto lg:hidden">
+            <BrandLogo size="md" />
+          </span>
           <span className="mr-auto hidden lg:block" />
           <ThemeToggle />
           <LanguageToggle />

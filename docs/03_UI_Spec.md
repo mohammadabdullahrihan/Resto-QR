@@ -252,6 +252,11 @@ Tones (`TONES`) are token pairs only: brand = `brand-soft-2`/`brand-soft-fg`, su
 - **Admin navigation** (`AdminLayout`): from `md` a sticky sidebar card (15 rem) with an icon per entry; active = `brand-soft` fill + 4 px primary bar on the left. On phones a row of icon pills scrolls sideways inside its own box (the page never overflows at 390 px) and keeps the current page in view; active = brand gradient pill.
 - **PageHeader**: `type-title`, optional `icon`, subtitle `type-meta`, actions wrap, 24 px below.
 
+### 7.17 Logo usage
+- **Public product pages** (home, login): the RestoQR wordmark (`BrandLogo`, orange, light and dark PNGs in `public/brand/`).
+- **Restaurant areas** (staff header, customer menu header): the restaurant's own uploaded logo, never ours. With no upload the default is the RestoQR wordmark (staff) or its square mark `BrandMark` (customer). The owner changes it in Settings.
+- Customer first-load JS is at 149.7 kB of 150: do not add logo code to the customer bundle beyond `BrandMark`.
+
 ## 8. Accessibility baseline (non-negotiable)
 - WCAG 2.2 AA. Keyboard reachable everywhere; visible focus; logical tab order.
 - `lang` attribute follows i18n (already set), `dir=ltr`.
