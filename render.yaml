@@ -1,0 +1,51 @@
+# Render Blueprint for the backend (use it when you move the API off Vercel: Render keeps WebSockets and background jobs).
+# Render dashboard > New > Blueprint > pick this repo. Secrets (sync: false) are asked for once in the dashboard:
+# paste the values from restoqr-backend/.env.production. Never put a secret in this file.
+services:
+  - type: web
+    name: restoqr-api
+    runtime: node
+    region: singapore          # the closest Render region to Bangladesh
+    plan: starter              # the free plan sleeps when idle: too slow for a waiter's first order
+    rootDir: restoqr-backend
+    buildCommand: npm ci --omit=dev
+    # The unique indexes make retries safe and production never builds them on boot, so they are created here, before the server starts.
+    startCommand: npm run db:indexes && npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JOBS_ENABLED
+        value: "true"
+      - key: TABLE_TOKEN_TTL
+        value: 4h
+      - key: ACCESS_TOKEN_TTL
+        value: 15m
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "30"
+      - key: BCRYPT_COST
+        value: "12"
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGINS
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: JWT_TABLE_SECRET
+        sync: false
+      - key: TOTP_ENCRYPTION_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_UPLOAD_PRESET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false

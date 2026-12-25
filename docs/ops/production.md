@@ -28,3 +28,12 @@ Pino JSON to stdout; the redaction list (passwords, PINs, tokens, cookies, autho
 
 ## Rollback
 Backend: redeploy the previous tag; indexes are additive, so no database rollback is needed unless a schema change dropped data (then use `restore.md`). Frontend: redeploy the previous `dist/` (the service worker updates on the next visit through the "new version" prompt).
+
+## Owner's chosen hosts: Vercel (API) + Netlify (web)
+Files: `restoqr-backend/api/index.js` + `vercel.json` (Vercel), `netlify.toml` (Netlify), `render.yaml` (a ready alternative for the API).
+1. **Vercel (API):** project root directory `restoqr-backend`; paste the values of `.env.production` into Environment Variables; deploy. Check `https://<project>.vercel.app/api/v1/health` returns `{"status":"ok","db":"up"}`. Run `npm run db:indexes` once from your own computer with the production `MONGODB_URI` (serverless never builds indexes).
+2. **Netlify (web):** import the repo (it reads `netlify.toml`). Environment variables: `VITE_PUBLIC_APP_URL`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CONTACT_PHONE`, `API_ORIGIN` (the Vercel origin). Keep `VITE_API_BASE` empty. Edit the first redirect in `netlify.toml` to your Vercel address.
+3. Put the Netlify address in the API's `CLIENT_ORIGINS` and redeploy the API.
+4. **Why the proxy:** the refresh cookie is `SameSite=Strict`; a `*.netlify.app` page calling a `*.vercel.app` API is cross-site and the cookie would never be sent (every reload would log staff out). Netlify forwards `/api` to Vercel, so the browser only talks to one site.
+
+**What Vercel cannot do (known limits, decision D34):** no Socket.IO (live updates fall back to refetching: the kitchen board refreshes every 15 s, the customer page polls; confirm the waiter inbox feels fast enough in the pilot); the background jobs do not run (idle tables are not auto-closed, orphaned images are not deleted); rate limits are per function instance and every request reaches Vercel from Netlify's address, so IP-based limits are weak (the database-backed protections, account lockout and PIN brakes, still work). For a pilot with real staff, move the API to Render (`render.yaml`) or a VPS: change only the redirect target in `netlify.toml` and the API host.
