@@ -30,7 +30,7 @@ Pino JSON to stdout; the redaction list (passwords, PINs, tokens, cookies, autho
 Backend: redeploy the previous tag; indexes are additive, so no database rollback is needed unless a schema change dropped data (then use `restore.md`). Frontend: redeploy the previous `dist/` (the service worker updates on the next visit through the "new version" prompt).
 
 ## Owner's chosen hosts: Vercel (API) + Netlify (web)
-Files: `restoqr-backend/api/index.js` + `vercel.json` (Vercel), `netlify.toml` (Netlify), `render.yaml` (a ready alternative for the API).
+Files: `restoqr-backend/src/app.js` (its default export is the Vercel request handler; `api/index.js` re-exports it) + `vercel.json` (Vercel), `netlify.toml` (Netlify), `render.yaml` (a ready alternative for the API).
 1. **Vercel (API):** project root directory `restoqr-backend`; paste the values of `.env.production` into Environment Variables; deploy. Check `https://<project>.vercel.app/api/v1/health` returns `{"status":"ok","db":"up"}`. Run `npm run db:indexes` once from your own computer with the production `MONGODB_URI` (serverless never builds indexes).
 2. **Netlify (web):** import the repo (it reads `netlify.toml`). Environment variables: `VITE_PUBLIC_APP_URL`, `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CONTACT_PHONE`, `API_ORIGIN` (the Vercel origin). Keep `VITE_API_BASE` empty. Edit the first redirect in `netlify.toml` to your Vercel address.
 3. Put the Netlify address in the API's `CLIENT_ORIGINS` and redeploy the API.

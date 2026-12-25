@@ -132,6 +132,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `PIN_LOCKED` | 429 | Approval dialog shows lock message. Raised when **this requester** has 3 wrong approval PINs against **this approver** (5 min), or — rarer — when the approver's PIN has been guessed wrong ≥ 12 times in 15 min by many different accounts (everyone is refused until it passes or the owner resets that approver's PIN) |
 | `NETWORK` (client-only) | — | Offline badge; queue if allowed else inline error |
 | `INTERNAL` | 500 | Fatal/recoverable error card + Sentry |
+| `SERVICE_UNAVAILABLE` | 503 | "The service is not ready, try again" card; the serverless host could not reach the database on this request, the next one retries |
 
 ---
 

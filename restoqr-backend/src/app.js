@@ -4,6 +4,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import pinoHttp from 'pino-http';
 import { env } from './config/env.js';
+import { connectDb } from './config/db.js';
+import { initSentry } from './config/sentry.js';
 import { logger } from './utils/logger.js';
 import { mount } from './utils/routeTable.js';
 import { sanitize } from './middleware/sanitize.js';
@@ -71,4 +73,29 @@ export function createApp() {
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
+}
+
+// Serverless hosts (Vercel) look for this file, load it and call its DEFAULT export for every request. It builds the app and
+// connects to MongoDB once per function instance, then hands each request to Express. The normal long-running server
+// (Render / Railway / VPS / `npm start`) is src/server.js and never uses this; it also starts Socket.IO and the background
+// jobs, which a serverless function cannot hold, so on Vercel they are simply absent.
+let ready;
+export default function handler(req, res) {
+  ready ??= (async () => {
+    initSentry(); // no-op unless SENTRY_DSN is set
+    await connectDb();
+    return createApp();
+  })().catch((err) => {
+    ready = undefined; // the next request tries again
+    throw err;
+  });
+  ready.then(
+    (app) => app(req, res),
+    (err) => {
+      logger.error({ err: err.message }, 'serverless start failed');
+      res.statusCode = 503;
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Service unavailable' } }));
+    },
+  );
 }
