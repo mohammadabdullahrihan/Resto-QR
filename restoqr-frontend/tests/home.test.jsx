@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { RouterProvider } from 'react-router-dom';
 import { useAuthStore } from '../src/stores/authStore.js';
 
@@ -48,24 +48,46 @@ describe('the public home', () => {
     for (const l of links) expect(l).toHaveAttribute('href', '/login');
   });
 
-  test('the product preview is decorative: hidden from screen readers, described in text', async () => {
+  test('the 3D hero scene is decorative: hidden from screen readers, described in text, no inline styles, with the samples caption', async () => {
     const { router, store } = await open();
     store.setState({ user: null, status: 'anonymous' });
     const { container } = view(router);
     await screen.findByRole('heading', { level: 1 });
-    expect(container.querySelector('[aria-hidden="true"].grid')).toBeTruthy();
+    const scene = container.querySelector('.s3-stage');
+    expect(scene).toHaveAttribute('aria-hidden', 'true');
+    expect(scene.querySelector('.s3-phone')).toBeTruthy(); // the real menu sits on the phone
+    expect(container.querySelectorAll('[style]')).toHaveLength(0); // the production CSP forbids style attributes
     expect(screen.getByText(/তিনটি স্ক্রিন/)).toHaveClass('sr-only');
+    expect(screen.getByText(/ছবিগুলো উদাহরণ/)).toBeInTheDocument(); // the honesty caption
   });
 
-  test('the FAQ is native details/summary, and the honest limits (cloud orders, manual payments) are on the page', async () => {
+  test('the walk-through lists the four stages as real buttons; picking one opens it and moves the ticket', async () => {
+    const { router, store } = await open();
+    store.setState({ user: null, status: 'anonymous' });
+    const { container } = view(router);
+    await screen.findByRole('heading', { level: 1 });
+    const stages = screen.getAllByRole('button', { name: /গ্রাহক স্ক্যান করেন|ওয়েটার যাচাই করেন|কিচেন রান্না করে|ক্যাশিয়ার বিল নেন/ });
+    expect(stages).toHaveLength(4);
+    expect(stages.map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false']);
+    const ticket = () => container.querySelector('#how [data-ui]');
+    expect(within(ticket()).getAllByText('যাচাইয়ের অপেক্ষায়').length).toBeGreaterThan(0);
+    fireEvent.click(stages[3]);
+    expect(stages.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'true']);
+    expect(within(ticket()).getAllByText('পরিশোধিত').length).toBeGreaterThan(0);
+    expect(screen.getByText('৳792', { selector: '#how span' })).toBeInTheDocument();
+  });
+
+  test('the FAQ is running text in two columns (no accordion), each question the medium-weight opening of its paragraph; the honest limits are on the page', async () => {
     const { router, store } = await open();
     store.setState({ user: null, status: 'anonymous' });
     const { container } = view(router);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByRole('heading', { level: 2, name: 'সাধারণ প্রশ্ন' })).toBeInTheDocument();
-    const items = container.querySelectorAll('details');
-    expect(items).toHaveLength(6);
-    for (const d of items) expect(d.querySelector(':scope > summary')).toBeTruthy();
+    expect(container.querySelectorAll('details')).toHaveLength(0);
+    const faq = container.querySelector('#faq');
+    const paragraphs = faq.querySelectorAll('p.break-inside-avoid');
+    expect(paragraphs).toHaveLength(6);
+    for (const p of paragraphs) expect(p.querySelector(':scope > span.font-medium')).toBeTruthy();
     expect(screen.getByText(/ইন্টারনেট \(ক্লাউড\) দিয়ে আসে/)).toBeInTheDocument();
     expect(screen.getByText(/অনলাইন পেমেন্ট গেটওয়ে এখনও নেই/)).toBeInTheDocument();
     expect(screen.getByText('৳999')).toBeInTheDocument(); // still exactly one price line

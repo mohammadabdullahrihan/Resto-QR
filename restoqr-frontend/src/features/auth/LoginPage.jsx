@@ -8,11 +8,29 @@ import LanguageToggle from '../../components/LanguageToggle.jsx';
 import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import TwoFactorStep from './TwoFactorStep.jsx';
+import { useRef } from 'react';
 import { Check } from 'lucide-react';
 import { Banner, Button, buttonClass, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
 import { BrandLogo } from '../../components/BrandLogo.jsx';
+import { Bell, Obj } from '../../components/scene/Solids.jsx';
+import { useSceneMotion } from '../../components/scene/useSceneMotion.js';
 
 const LAST_RESTAURANT = 'lastRestaurantCode'; // a restaurant code is not a secret
+
+/** One service bell in 3D (the same flat solids as the home page), white on the orange panel; it follows the pointer a little and rocks now and then. */
+function PanelBell() {
+  const stage = useRef(null);
+  useSceneMotion(stage);
+  return (
+    <div ref={stage} aria-hidden="true" className="s3-stage s3-stage-sm">
+      <div className="s3-world">
+        <Obj at="s3-at-bell-sm" motion="s3-float s3-t1">
+          <Bell className="s3-m-paper s3-in2" />
+        </Obj>
+      </div>
+    </div>
+  );
+}
 
 function LoginScreen() {
   const { t } = useTranslation();
@@ -77,13 +95,14 @@ function LoginScreen() {
   return (
     <main className="min-h-screen-dvh lg:grid lg:grid-cols-2">
       {/* Brand panel: from lg a flat orange field beside the form; on phones the logo row above the form does the job. */}
-      <aside className="hidden bg-primary p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
+      <aside data-scene-host className="hidden bg-primary p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
         <p>
           <span className="inline-flex rounded-2xl bg-surface px-4 py-3">
             <BrandLogo size="lg" />
           </span>
         </p>
         <div className="space-y-8">
+          <PanelBell />
           <p className="max-w-md text-4xl font-bold leading-normal">{t('auth.login.panelTitle')}</p>
           <ul className="space-y-4 text-lg">
             {['p1', 'p2', 'p3'].map((k) => (

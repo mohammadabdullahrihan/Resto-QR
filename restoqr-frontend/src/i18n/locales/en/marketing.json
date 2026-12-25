@@ -70,7 +70,8 @@
       "s4": {
         "title": "The cashier bills",
         "body": "The server works out prices, VAT and service charge. Cash, bKash, Nagad or card is recorded and the table is free again."
-      }
+      },
+      "pick": "Pick a stage"
     },
     "roles": {
       "title": "Everyone gets their own screen",
@@ -110,7 +111,9 @@
       "title": "Built around how a restaurant works",
       "bangla": {
         "title": "Bangla first",
-        "body": "The whole product is in Bangla, English is one tap away, with type and sizes chosen so Bangla reads cleanly."
+        "body": "The whole product is in Bangla, English is one tap away, with type and sizes chosen so Bangla reads cleanly.",
+        "demoBn": "বাংলা",
+        "demoEn": "English"
       },
       "offline": {
         "title": "The waiter keeps going offline",
@@ -126,7 +129,9 @@
       },
       "refund": {
         "title": "Refunds need a manager's PIN",
-        "body": "The cashier asks, a manager or owner approves with their own PIN. Repeated wrong PINs lock the approval."
+        "body": "The cashier asks, a manager or owner approves with their own PIN. Repeated wrong PINs lock the approval.",
+        "demoAsk": "Refund request",
+        "demoPin": "Manager's PIN"
       },
       "audit": {
         "title": "Who did what is on record",
@@ -136,11 +141,16 @@
       },
       "separate": {
         "title": "Every restaurant is separate",
-        "body": "One restaurant's menu, orders and staff are invisible to everyone else, separated in the database itself."
+        "body": "One restaurant's menu, orders and staff are invisible to everyone else, separated in the database itself.",
+        "demoA": "Restaurant A",
+        "demoB": "Restaurant B",
+        "demoRows": "Menu, orders, staff"
       },
       "pwa": {
         "title": "No app store",
-        "body": "Open it in the browser and add it to the phone's home screen; it behaves like an app."
+        "body": "Open it in the browser and add it to the phone's home screen; it behaves like an app.",
+        "demo": "Add to home screen",
+        "demoAction": "Add"
       },
       "subtitle": "A list of what is really in the product today."
     },
