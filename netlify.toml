@@ -1,6 +1,6 @@
 # Netlify: the web app (restoqr-frontend). Repo root is the monorepo root, so tell Netlify where the app lives.
 # Set in Netlify > Site settings > Environment variables (build time): VITE_PUBLIC_APP_URL, VITE_CLOUDINARY_CLOUD_NAME,
-# VITE_CONTACT_PHONE, API_ORIGIN=https://resto-qr-neon.vercel.app (the backend's https origin, only used for the CSP header file). Leave VITE_API_BASE EMPTY:
+# VITE_CONTACT_PHONE, API_ORIGIN is already set in [build.environment] below, so it does not need to be added in the dashboard. Leave VITE_API_BASE EMPTY:
 # the browser talks to /api on this same site and Netlify forwards it to the backend (see the first redirect), which keeps
 # the login cookie first-party (it is SameSite=Strict and would not be sent to another site).
 
@@ -11,6 +11,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Public origin of the API (not a secret). Only used by `npm run build:headers` for the CSP connect-src line.
+  # If the API moves (Render, a VPS, a custom domain), change it here together with the /api redirect below.
+  API_ORIGIN = "https://resto-qr-neon.vercel.app"
 
 # 1) /api goes to the backend (Vercel). If the API moves (Render, a VPS, a custom domain), change only this host.
 [[redirects]]
