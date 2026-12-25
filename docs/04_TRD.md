@@ -93,7 +93,7 @@ RestoQR/
 │  ├─ tests/            *.test.js, helpers.js ✔, setupEnv.js ✔   (Jest, ESM via --experimental-vm-modules)
 │  ├─ .env.example ✔  docker-compose.yml ✔  eslint.config.js ✔  jest.config.js ✔
 ├─ restoqr-frontend/
-│  ├─ public/           icon.svg, icon-192.png, icon-512.png ✔
+│  ├─ public/           favicon.ico, favicon-32.png, apple-touch-icon.png, icon-192/512.png, icon-maskable-512.png ✔ (RestoQR mark, brand orange)
 │  ├─ src/
 │  │  ├─ app/           App.jsx ✔ · routes.jsx ✔ · providers
 │  │  ├─ features/      customer/ waiter/ kitchen/ cashier/ admin/ super/ auth/ ✔(auth)

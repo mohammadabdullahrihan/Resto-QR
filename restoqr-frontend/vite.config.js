@@ -33,7 +33,7 @@ export default defineConfig({
       // 'prompt': a new service worker waits until the user taps "Update" (lib/pwa.js shows the prompt), so a
       // waiter is never reloaded mid-order. Registration goes through virtual:pwa-register (lib/pwa.js).
       registerType: 'prompt',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['favicon.ico', 'favicon-32.png', 'apple-touch-icon.png'],
       manifest: {
         id: '/',
         name: 'RestoQR',
@@ -45,9 +45,9 @@ export default defineConfig({
         background_color: '#fffaf5',
         theme_color: '#ea580c',
         icons: [
-          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
