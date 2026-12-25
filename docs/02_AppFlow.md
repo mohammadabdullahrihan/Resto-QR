@@ -328,7 +328,7 @@ Card: "এই QR কোডটি কাজ করছে না" + "টেবি�
 - Validation per field (Zod mirror); price > 0; unsaved-changes guard on navigation.
 #### A3 Tables `/admin/tables`
 - Table list (label, section, capacity, active). Actions: add/edit, deactivate, `QR নতুন করুন` (confirm: "পুরনো প্রিন্ট করা QR আর কাজ করবে না"), `QR শিট প্রিন্ট` → A4.
-#### A4 `/admin/tables/print` — A4-page grid, each cell: restaurant name, table label, QR (encodes `https://app.<domain>/r/{slug}/t/{qrToken}`), "স্ক্যান করে অর্ডার করুন". `@media print` rules; `Print` button.
+#### A4 `/admin/tables/print` — A4-page grid, each cell: restaurant name, table label, QR (encodes `https://app.<domain>/r/{slug}/t/{qrToken}`), "স্ক্যান করে অর্ডার করুন". `@media print` rules; `Print` button. **Link origin rule (owner, 2026-12-25):** the origin is `VITE_PUBLIC_APP_URL` when it is a real http(s) address, otherwise the address the admin was opened from. So on the live site the QR always carries the live address; `localhost` only appears while developing on this computer (with a screen-only warning). A configured value that is `localhost` on a real host, the `YOUR-DOMAIN` placeholder, or not an http(s) URL is ignored.
 #### A5 Refunds `/admin/refunds` — pending list (order, amount, reason, requester, age); `অনুমোদন` → approver + PIN modal (approver preselected to self; numeric keypad, masked); `বাতিল` → note + PIN. Approved/denied history tab.
 #### A6 Reports `/admin/reports` — date range (today/7d/30d/custom, Asia/Dhaka) → cards (orders, gross, VAT, service, refunds, net) + top-items table. Empty range: "এই সময়ে কোনো বিক্রি নেই".
 #### A7 Audit `/admin/audit` — table (time, actor, action, entity, summary), filters, row expand shows before/after JSON (read-only, no export in MVP).
