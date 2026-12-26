@@ -42,3 +42,37 @@ export function useSetSuspended() {
     },
   });
 }
+
+// ---- S4 inquiries (D43): the contact-form inbox. Keys start with ['super', 'inquiries'] so one invalidate refreshes the list, the tab counts and the nav badge.
+export const inquiryKeys = {
+  all: ['super', 'inquiries'],
+  list: (status) => ['super', 'inquiries', 'list', status ?? 'all'],
+  counts: ['super', 'inquiries', 'counts'],
+};
+
+/** Inquiries of one status (`undefined` = all), newest first, cursor-paged: { items, nextCursor, counts } per page. */
+export const useInquiries = (status) =>
+  useInfiniteQuery({
+    queryKey: inquiryKeys.list(status),
+    queryFn: ({ pageParam }) => api(`/super/inquiries?limit=${LIMIT}${status ? `&status=${status}` : ''}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
+    initialPageParam: null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+/** { new, read, handled } for the tabs and the nav badge: one cheap request (limit 1) that only needs the counts. Re-checked every minute. */
+export const useInquiryCounts = () =>
+  useQuery({
+    queryKey: inquiryKeys.counts,
+    queryFn: () => api('/super/inquiries?limit=1'),
+    select: (res) => res.counts,
+    refetchInterval: 60_000,
+  });
+
+/** Change one inquiry's status. Resolves to { inquiry }; the lists and counts are refetched. */
+export function useSetInquiryStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }) => api(`/super/inquiries/${id}`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: inquiryKeys.all }),
+  });
+}

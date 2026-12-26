@@ -10,12 +10,12 @@ export default function Stepper({ value, onChange, min = 1, max = 20, onRemove, 
   const { t } = useTranslation();
   const atMin = value <= min;
   const asRemove = atMin && onRemove;
-  const btn = 'inline-flex size-11 staff:size-12 items-center justify-center rounded-lg border border-border-strong bg-surface text-text transition-ui hover:bg-surface-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50';
+  const btn = 'inline-flex size-11 staff:size-12 items-center justify-center rounded-full transition-ui active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50';
   return (
-    <div className={cx('inline-flex items-center gap-2', className)} role="group" aria-label={label ?? t('common.quantity')}>
+    <div className={cx('inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 p-1', className)} role="group" aria-label={label ?? t('common.quantity')}>
       <button
         type="button"
-        className={btn}
+        className={cx(btn, 'bg-surface text-text elevate-sm hover:bg-bg')}
         aria-label={asRemove ? t('common.remove') : t('common.decrease')}
         disabled={atMin && !onRemove}
         onClick={() => (asRemove ? onRemove() : onChange(value - 1))}
@@ -25,7 +25,7 @@ export default function Stepper({ value, onChange, min = 1, max = 20, onRemove, 
       <output aria-live="polite" className="min-w-10 text-center text-lg font-medium tabular-nums">
         {value}
       </output>
-      <button type="button" className={btn} aria-label={t('common.increase')} disabled={value >= max} onClick={() => onChange(value + 1)}>
+      <button type="button" className={cx(btn, 'bg-primary text-primary-text elevate-sm hover:bg-primary-hover')} aria-label={t('common.increase')} disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus aria-hidden="true" className="size-5" />
       </button>
     </div>

@@ -14,7 +14,7 @@ const Chip = forwardRef(function Chip({ as: Tag = 'button', active = false, coun
       aria-pressed={active}
       className={cx(
         'inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-base font-medium transition-ui active:translate-y-px',
-        active ? 'border-transparent bg-primary text-primary-text' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2',
+        active ? 'border-transparent bg-primary text-primary-text elevate-sm' : 'border-border bg-surface text-text hover:border-border-strong hover:bg-surface-2',
         className,
       )}
       {...rest}

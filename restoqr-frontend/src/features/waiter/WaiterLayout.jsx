@@ -10,7 +10,7 @@ import { useStaffSound, vibrate } from '../../lib/staffSound.js';
 import { registerWaiterSenders } from '../../lib/waiterSenders.js';
 import { useOrders } from './api.js';
 import QueuePanel from './QueuePanel.jsx';
-import { PageTransition } from '../../components/motion/index.js';
+import { m, PageTransition, SPRING } from '../../components/motion/index.js';
 
 // Inbox, tables and manual order are separate screens under /staff/waiter: each fades in when you switch to it.
 const waiterScreen = (pathname) => pathname.split('/').slice(0, 4).join('/');
@@ -59,7 +59,7 @@ export default function WaiterLayout() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <div className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
-        <nav aria-label={t('waiter.nav.label')} className="surface-flat flex w-full min-w-0 gap-1 p-1 sm:w-auto">
+        <nav aria-label={t('waiter.nav.label')} className="flex w-full min-w-0 gap-1 rounded-2xl border-2 border-surface bg-surface-2 p-1 elevate-soft sm:w-auto">
           {LINKS.map(({ to, key, end, Icon }) => (
             <NavLink
               key={to}
@@ -67,20 +67,25 @@ export default function WaiterLayout() {
               end={end}
               className={({ isActive }) =>
                 cx(
-                  'inline-flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0 rounded-xl px-2 text-sm font-medium transition-ui sm:min-h-12 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-base',
-                  isActive ? 'bg-surface-2 font-bold text-text' : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                  'relative isolate inline-flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0 rounded-xl px-2 text-sm font-medium transition-ui sm:min-h-12 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-base',
+                  isActive ? 'font-bold text-text' : 'text-text-2 hover:bg-surface hover:text-text',
                 )
               }
             >
-              <Icon aria-hidden="true" className="size-5 shrink-0" />
-              <span className="flex items-center gap-1 whitespace-nowrap">
+              {({ isActive }) => (
+                <>
+                  {isActive && <m.span layoutId="waiter-nav-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-xl bg-surface elevate-soft" />}
+                  <Icon aria-hidden="true" className="size-5 shrink-0" />
+                  <span className="flex items-center gap-1 whitespace-nowrap">
                 {t(`waiter.nav.${key}`)}
                 {key === 'inbox' && placedCount > 0 && (
                   <span className="rounded-full bg-primary px-2 text-caption text-primary-text" data-testid="inbox-badge">
                     {placedCount}
                   </span>
                 )}
-              </span>
+                  </span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

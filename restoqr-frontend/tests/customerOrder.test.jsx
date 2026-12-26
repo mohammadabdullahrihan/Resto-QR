@@ -44,6 +44,37 @@ describe('C4 tracking', () => {
     expect(screen.getByRole('link', { name: 'আরও অর্ডার' })).toHaveAttribute('href', BASE);
   });
 
+  test('a dish with a photo on the live menu shows it beside its order line; one without gets a plain disc', async () => {
+    const item = { name: 'লাচ্ছি', variant: null, unitPrice: 8000, qty: 1, note: null, lineTotal: 8000, status: 'pending' };
+    api(customerOrder({ items: [item, { ...item, name: 'কাচ্চি বিরিয়ানি' }] }));
+    renderCustomer(URL_O1);
+    const lassi = (await screen.findByText('লাচ্ছি')).closest('li');
+    expect(lassi.querySelector('img')).toHaveAttribute('src', expect.stringContaining('lassi.jpg'));
+    expect(lassi).toHaveTextContent('1×');
+    expect(screen.getByText('কাচ্চি বিরিয়ানি').closest('li').querySelector('img')).toBeNull(); // no photo on that menu item
+  });
+
+  test('the status card shows a stack of the dishes (photo or plate tile) and, when the order was rejected, a way to call the waiter', async () => {
+    api(customerOrder());
+    const first = renderCustomer(URL_O1);
+    const hero = (await screen.findByText('ওয়েটার যাচাই করছেন')).closest('section');
+    expect(hero.querySelectorAll('[aria-hidden="true"] > span').length).toBeGreaterThan(0); // one plate per line, decorative
+    first.unmount();
+    api(customerOrder({ status: 'rejected', rejectionReasonCode: 'out_of_stock' }));
+    renderCustomer(URL_O1);
+    expect(await screen.findByText('ওয়েটার অর্ডারটি নিতে পারেননি')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ওয়েটার ডাকুন' })).toBeInTheDocument();
+  });
+
+  test('a served meal ends on a tick (no pulsing "now" step) and the hero says so', async () => {
+    api(customerOrder({ status: 'served', confirmedAt: '2026-12-19T06:01:00.000Z', preparingAt: '2026-12-19T06:02:00.000Z', readyAt: '2026-12-19T06:10:00.000Z', servedAt: '2026-12-19T06:12:00.000Z' }));
+    renderCustomer(URL_O1);
+    expect(await screen.findByText('পরিবেশিত', { selector: '[role="status"]' })).toBeInTheDocument();
+    const steps = within(screen.getByRole('list', { name: 'অর্ডারের অগ্রগতি' })).getAllByRole('listitem');
+    expect(steps.every((li) => !li.hasAttribute('aria-current'))).toBe(true);
+    expect(steps.every((li) => li.textContent.includes('সম্পন্ন'))).toBe(true);
+  });
+
   test('explains each stage in plain words and marks the current step in the timeline', async () => {
     api(customerOrder());
     renderCustomer(URL_O1);

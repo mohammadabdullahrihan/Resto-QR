@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { cx, Money, StatusChip } from '../../components/ui/index.js';
+import DishPhoto, { useDishPhotos } from '../../components/staff/DishPhoto.jsx';
 
 /**
  * The orders of a session as the cashier sees them, laid out like the lines of a paper receipt: one block per order
@@ -8,6 +9,7 @@ import { cx, Money, StatusChip } from '../../components/ui/index.js';
  */
 export default function BillOrders({ orders, selectable, deselected, onToggle }) {
   const { t } = useTranslation();
+  const photos = useDishPhotos();
   return (
     <ul className="divide-y divide-dashed divide-border">
       {orders.map((o) => {
@@ -38,6 +40,7 @@ export default function BillOrders({ orders, selectable, deselected, onToggle })
             <ul className="mt-3 space-y-2">
               {o.items.map((i) => (
                 <li key={i.id} className="flex items-start gap-3">
+                  <DishPhoto id={i.menuItemId} photos={photos} size="sm" />
                   <span className="min-w-10 rounded-lg bg-surface-2 px-2 py-1 text-center text-base font-bold tabular-nums text-text">{i.qty}×</span>
                   <span className="flex-1 pt-1 text-text">
                     {i.name}

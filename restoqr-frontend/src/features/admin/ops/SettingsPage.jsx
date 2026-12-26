@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ConciergeBell, Percent, Store } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
+import SoftCard from '../../../components/staff/SoftCard.jsx';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { computeTotals, percentToBasisPoints } from '../../../lib/pricing.js';
-import { Banner, Button, Card, Input, Money, SectionHeader, Skeleton, Switch, toast } from '../../../components/ui/index.js';
+import { Banner, Button, Input, Money, Skeleton, Switch, toast } from '../../../components/ui/index.js';
 import ImageField from '../catalog/ImageField.jsx';
 import { uploadLogoImage } from '../catalog/upload.js';
+import { InitialsTile, SectionCard } from '../tiles.jsx';
 import { useRestaurant, useUpdateRestaurant } from './api.js';
 import { QueryError } from './parts.jsx';
 
@@ -60,7 +63,18 @@ function LogoSection({ restaurant }) {
   }
 
   return (
-    <Card variant="flat" padding="lg" className="space-y-4">
+    <SoftCard elevate="lg" innerClassName="space-y-4 p-4 md:p-5">
+      <div className="flex items-center gap-3">
+        <InitialsTile name={restaurant.name} image={restaurant.logo} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="break-words type-heading text-text">{restaurant.name}</p>
+          {restaurant.slug && (
+            <p className="type-meta">
+              {t('ops.settings.code')}: <span dir="ltr">{restaurant.slug}</span>
+            </p>
+          )}
+        </div>
+      </div>
       <ImageField
         value={restaurant.logo}
         onChange={save}
@@ -89,7 +103,7 @@ function LogoSection({ restaurant }) {
           {error}
         </Banner>
       )}
-    </Card>
+    </SoftCard>
   );
 }
 
@@ -146,7 +160,7 @@ function SettingsForm({ restaurant }) {
 
   return (
     <form
-      className="w-form space-y-6"
+      className="max-w-5xl space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -154,61 +168,67 @@ function SettingsForm({ restaurant }) {
     >
       {!online && <Banner tone="warning">{t('offline.needsInternet')}</Banner>}
 
-      <LogoSection restaurant={restaurant} />
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-6">
+          <LogoSection restaurant={restaurant} />
 
-      <div>
-        <SectionHeader title={t('ops.settings.profile')} subtitle={t('ops.settings.profileHint')} />
-        <Card variant="flat" padding="lg" className="space-y-4">
-          <Input label={t('ops.settings.name')} value={form.name} maxLength={100} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
-          <Input label={t('ops.settings.phone')} type="tel" dir="ltr" value={form.phone} maxLength={30} onChange={(e) => set('phone')(e.target.value)} error={errors.phone} />
-          <Input label={t('ops.settings.address')} value={form.address} maxLength={200} onChange={(e) => set('address')(e.target.value)} error={errors.address} />
-        </Card>
-      </div>
+          <SectionCard icon={Store} title={t('ops.settings.profile')} hint={t('ops.settings.profileHint')}>
+            <Input label={t('ops.settings.name')} value={form.name} maxLength={100} onChange={(e) => set('name')(e.target.value)} error={errors.name} />
+            <Input label={t('ops.settings.phone')} type="tel" dir="ltr" value={form.phone} maxLength={30} onChange={(e) => set('phone')(e.target.value)} error={errors.phone} />
+            <Input label={t('ops.settings.address')} value={form.address} maxLength={200} onChange={(e) => set('address')(e.target.value)} error={errors.address} />
+          </SectionCard>
+        </div>
 
-      <div>
-        <SectionHeader title={t('ops.settings.rates')} subtitle={t('ops.settings.ratesHint')} />
-        <Card variant="flat" padding="lg" className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label={t('ops.settings.vat')}
-              hint={t('ops.settings.percentHint')}
-              inputMode="decimal"
-              dir="ltr"
-              value={form.vatPercent}
-              onChange={(e) => set('vatPercent')(e.target.value)}
-              error={errors.vatPercent}
-            />
-            <Input
-              label={t('ops.settings.serviceCharge')}
-              hint={t('ops.settings.percentHint')}
-              inputMode="decimal"
-              dir="ltr"
-              value={form.serviceChargePercent}
-              onChange={(e) => set('serviceChargePercent')(e.target.value)}
-              error={errors.serviceChargePercent}
-            />
-          </div>
-          {preview && (
-            <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-soft-fg">
-              {t('ops.settings.preview')} <Money paisa={SAMPLE_SUBTOTAL} /> + {t('common.vat')} <Money paisa={preview.vat} /> + {t('common.serviceCharge')} <Money paisa={preview.serviceCharge} /> = <Money paisa={preview.total} />
-            </p>
-          )}
-          <p className="text-sm text-text-2">{t('ops.settings.ratesNote')}</p>
-        </Card>
-      </div>
+        <div className="space-y-6">
+          <SectionCard icon={Percent} tone="warning" title={t('ops.settings.rates')} hint={t('ops.settings.ratesHint')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t('ops.settings.vat')}
+                hint={t('ops.settings.percentHint')}
+                inputMode="decimal"
+                dir="ltr"
+                value={form.vatPercent}
+                onChange={(e) => set('vatPercent')(e.target.value)}
+                error={errors.vatPercent}
+              />
+              <Input
+                label={t('ops.settings.serviceCharge')}
+                hint={t('ops.settings.percentHint')}
+                inputMode="decimal"
+                dir="ltr"
+                value={form.serviceChargePercent}
+                onChange={(e) => set('serviceChargePercent')(e.target.value)}
+                error={errors.serviceChargePercent}
+              />
+            </div>
+            {preview && (
+              <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-soft-fg">
+                {t('ops.settings.preview')} <Money paisa={SAMPLE_SUBTOTAL} /> + {t('common.vat')} <Money paisa={preview.vat} /> + {t('common.serviceCharge')}{' '}
+                <Money paisa={preview.serviceCharge} /> = <Money paisa={preview.total} />
+              </p>
+            )}
+            <p className="text-sm text-text-2">{t('ops.settings.ratesNote')}</p>
+          </SectionCard>
 
-      <div>
-        <SectionHeader title={t('ops.settings.ordering')} subtitle={t('ops.settings.orderingHint')} />
-        <Card variant="flat" padding="lg" className="space-y-3">
-          <Switch
-            layout="row"
-            checked={form.ordersEnabled}
-            onChange={set('ordersEnabled')}
-            label={t('ops.settings.ordersEnabled')}
-            hint={form.ordersEnabled ? t('ops.settings.ordersEnabledOn') : t('ops.settings.ordersEnabledOff')}
-          />
-          <Switch layout="row" checked={form.requireWaiterConfirm} onChange={set('requireWaiterConfirm')} label={t('ops.settings.requireWaiterConfirm')} hint={t('ops.settings.requireWaiterConfirmHint')} />
-        </Card>
+          <SectionCard icon={ConciergeBell} tone="info" title={t('ops.settings.ordering')} hint={t('ops.settings.orderingHint')}>
+            <div className="space-y-3">
+              <Switch
+                layout="row"
+                checked={form.ordersEnabled}
+                onChange={set('ordersEnabled')}
+                label={t('ops.settings.ordersEnabled')}
+                hint={form.ordersEnabled ? t('ops.settings.ordersEnabledOn') : t('ops.settings.ordersEnabledOff')}
+              />
+              <Switch
+                layout="row"
+                checked={form.requireWaiterConfirm}
+                onChange={set('requireWaiterConfirm')}
+                label={t('ops.settings.requireWaiterConfirm')}
+                hint={t('ops.settings.requireWaiterConfirmHint')}
+              />
+            </div>
+          </SectionCard>
+        </div>
       </div>
 
       {formError && <Banner tone="danger">{formError}</Banner>}
@@ -226,9 +246,9 @@ export default function SettingsPage() {
     <section>
       <PageHeader title={t('ops.settings.title')} subtitle={t('ops.settings.subtitle')} />
       {query.isPending && (
-        <div className="w-form space-y-4" aria-busy="true">
-          <Skeleton className="h-48 w-full" />
-          <Skeleton className="h-40 w-full" />
+        <div className="grid max-w-5xl gap-6 lg:grid-cols-2" aria-busy="true">
+          <Skeleton className="h-48 w-full rounded-3xl" />
+          <Skeleton className="h-48 w-full rounded-3xl" />
         </div>
       )}
       {query.isError && <QueryError error={query.error} onRetry={() => query.refetch()} />}

@@ -54,7 +54,8 @@ export default defineConfig({
         // The precached app shell is the offline fallback: every navigation (never /api or /socket.io) gets index.html,
         // and the app draws its own offline states.
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//],
+        // sitemap.xml and robots.txt are real files for crawlers (scripts/make-sitemap.mjs), not app routes.
+        navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

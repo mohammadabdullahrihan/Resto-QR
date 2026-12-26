@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { Armchair, Bell, ChevronRight, CircleHelp, Receipt, ShoppingBag, Utensils } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
+import { m, SPRING, Stagger, StaggerItem } from '../../components/motion/index.js';
 import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Money, Sheet, Skeleton, StatusChip } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
+import { elapsedSeconds } from '../../lib/format.js';
 import { useNow } from '../../lib/useNow.js';
 import { TileSkeletonGrid } from './CardSkeleton.jsx';
 import { useCalls, useSession, useSessions, useTables } from './api.js';
@@ -106,19 +108,29 @@ export default function TablesPage() {
       ) : rows.length === 0 ? (
         <EmptyState icon={Armchair} illustration={<Illustration name="table" />} title={t('waiter.manual.noTables')} />
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <Stagger as="ul" inView={false} gap={0.03} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {rows.map(({ table, session, state }) => {
             const { Icon, tile, label } = STATES[state];
             return (
-              <li key={table.id}>
-                <button
+              <StaggerItem as="li" key={table.id}>
+                <m.button
                   type="button"
                   onClick={() => setOpenId(table.id)}
-                  className={cx('flex min-h-32 w-full flex-col items-start gap-1 rounded-2xl border-2 p-4 text-left transition-ui active:translate-y-px', tile)}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={SPRING}
+                  className={cx('flex min-h-32 w-full flex-col items-start gap-1 rounded-3xl border-2 p-4 text-left elevate-soft transition-ui', tile)}
                 >
                   <span className="block w-full min-w-0">
                     <span className="block truncate type-title text-text">{table.label}</span>
                     {table.section && <span className="block truncate text-sm text-text">{table.section}</span>}
+                    {table.capacity > 0 && (
+                      <span aria-hidden="true" className="mt-1.5 flex flex-wrap gap-1">
+                        {Array.from({ length: Math.min(table.capacity, 8) }, (_, i) => (
+                          <span key={i} className="size-2 rounded-full bg-text-3" />
+                        ))}
+                      </span>
+                    )}
                   </span>
                   <span className={cx('mt-auto inline-flex items-center gap-2 text-base font-bold', label)}>
                     <Icon aria-hidden="true" className="size-4" />
@@ -130,11 +142,19 @@ export default function TablesPage() {
                       {t('waiter.tables.orders', { count: session.orderCount })}
                     </span>
                   )}
-                </button>
-              </li>
+                  {session?.openedAt && (
+                    <span className="text-sm text-text-2 tabular-nums">
+                      {(() => {
+                        const minutes = Math.floor(elapsedSeconds(session.openedAt, now) / 60);
+                        return minutes >= 60 ? t('waiter.tables.ageHours', { hours: Math.floor(minutes / 60), minutes: minutes % 60 }) : t('waiter.tables.age', { minutes });
+                      })()}
+                    </span>
+                  )}
+                </m.button>
+              </StaggerItem>
             );
           })}
-        </ul>
+        </Stagger>
       )}
 
       {selected && <TableSheet row={selected} onClose={() => setOpenId(null)} />}
@@ -167,7 +187,7 @@ function TableSheet({ row, onClose }) {
       ) : (
         <ul className="space-y-3">
           {orders.map((o) => (
-            <li key={o.id} className="surface-flat p-3">
+            <li key={o.id} className="surface-card p-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <Link to={`/staff/waiter/orders/${o.id}`} className="inline-flex min-h-12 items-center gap-1 rounded-lg type-subheading text-primary underline">
                   {t('waiter.order.no', { no: o.orderNo })}

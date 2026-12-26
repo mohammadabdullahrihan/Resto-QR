@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx.js';
 
@@ -44,8 +45,10 @@ export default function Switch({ checked, onChange, label, hint, hideLabel = fal
       <span id={`${base}-state`} className="min-w-8 text-sm font-medium text-text-2">
         {word}
       </span>
-      <span aria-hidden="true" className={cx('flex h-8 w-12 shrink-0 items-center rounded-full border border-border-strong transition-ui', checked ? 'border-transparent bg-text' : 'bg-surface-2')}>
-        <span className={cx('size-6 rounded-full motion-safe:transition-transform motion-safe:duration-fast', checked ? 'translate-x-5 bg-surface' : 'translate-x-1 bg-text-2')} />
+      <span aria-hidden="true" className={cx('flex h-8 w-12 shrink-0 items-center rounded-full border transition-ui', checked ? 'border-transparent bg-primary' : 'border-border-strong bg-surface-2')}>
+        <span className={cx('flex size-6 items-center justify-center rounded-full elevate-sm motion-safe:transition-transform motion-safe:duration-fast', checked ? 'translate-x-5 bg-surface text-primary' : 'translate-x-1 bg-text-2')}>
+          {checked && <Check className="size-4" />}
+        </span>
       </span>
     </button>
   );

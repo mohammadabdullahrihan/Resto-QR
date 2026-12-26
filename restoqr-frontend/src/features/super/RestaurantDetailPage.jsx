@@ -1,20 +1,26 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Building2, Table2, Users } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarDays, MapPin, Percent, Phone, ReceiptText, Tag } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, EmptyState, SectionHeader, Skeleton, StatCard } from '../../components/ui/index.js';
+import SoftCard from '../../components/staff/SoftCard.jsx';
+import StatTile from '../../components/staff/StatTile.jsx';
+import { Badge, Banner, Button, buttonClass, Card, EmptyState, SectionHeader, Skeleton } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { formatDateTime } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
+import { InitialsTile } from '../admin/tiles.jsx';
 import { useRestaurant } from './api.js';
 import RestaurantStatus from './RestaurantStatus.jsx';
 import SuspendDialog from './SuspendDialog.jsx';
 
-function Row({ label, children }) {
+function Row({ icon: Icon, label, children }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2">
-      <dt className="w-40 shrink-0 text-sm font-medium text-text-2">{label}</dt>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+      <dt className="flex w-40 shrink-0 items-center gap-2 text-sm font-medium text-text-2">
+        <Icon aria-hidden="true" className="size-4 shrink-0" />
+        {label}
+      </dt>
       <dd className="min-w-0 flex-1 break-words text-text">{children}</dd>
     </div>
   );
@@ -92,26 +98,39 @@ export default function RestaurantDetailPage() {
       <div className="space-y-4">
         <div>
           <SectionHeader title={t('super.detail.info')} />
-          <Card variant="raised" padding="lg">
+          <SoftCard elevate="lg" innerClassName="p-5 md:p-6">
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+              <InitialsTile name={r.name} image={r.logo} size="lg" />
+              <RestaurantStatus status={r.subscriptionStatus} />
+              <Badge tone="neutral" icon={Tag}>
+                {t(`super.plan.${r.plan}`, { defaultValue: r.plan })}
+              </Badge>
+            </div>
             <dl className="divide-y divide-border-soft">
-              <Row label={t('super.col.status')}>
-                <RestaurantStatus status={r.subscriptionStatus} />
+              <Row icon={Percent} label={t('super.detail.vat')}>
+                {r.vatPercent}%
               </Row>
-              <Row label={t('super.col.plan')}>{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Row>
-              <Row label={t('super.detail.vat')}>{r.vatPercent}%</Row>
-              <Row label={t('super.detail.service')}>{r.serviceChargePercent}%</Row>
-              <Row label={t('super.detail.phone')}>{r.phone ? <span dir="ltr">{r.phone}</span> : none}</Row>
-              <Row label={t('super.detail.address')}>{r.address ?? none}</Row>
-              <Row label={t('super.detail.created')}>{r.createdAt ? formatDateTime(r.createdAt) : none}</Row>
+              <Row icon={ReceiptText} label={t('super.detail.service')}>
+                {r.serviceChargePercent}%
+              </Row>
+              <Row icon={Phone} label={t('super.detail.phone')}>
+                {r.phone ? <span dir="ltr">{r.phone}</span> : none}
+              </Row>
+              <Row icon={MapPin} label={t('super.detail.address')}>
+                {r.address ?? none}
+              </Row>
+              <Row icon={CalendarDays} label={t('super.detail.created')}>
+                {r.createdAt ? formatDateTime(r.createdAt) : none}
+              </Row>
             </dl>
-          </Card>
+          </SoftCard>
         </div>
 
         <div>
           <SectionHeader title={t('super.detail.counts')} subtitle={t('super.detail.scope')} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <StatCard label={t('super.detail.users')} icon={Users} tone="info" value={counts.users} />
-            <StatCard label={t('super.detail.tables')} icon={Table2} tone="violet" value={counts.tables} />
+            <StatTile label={t('super.detail.users')} value={counts.users} />
+            <StatTile label={t('super.detail.tables')} value={counts.tables} />
           </div>
         </div>
       </div>

@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, CheckCircle2, PauseCircle, Plus } from 'lucide-react';
+import { Building2, CalendarDays, ChevronRight, Phone, Plus } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Avatar, Badge, Banner, Button, buttonClass, EmptyState, Card, Illustration, StatCard } from '../../components/ui/index.js';
+import { Badge, Banner, Button, buttonClass, EmptyState, Card, Illustration } from '../../components/ui/index.js';
 import ResponsiveList from '../admin/ResponsiveList.jsx';
+import { InitialsTile } from '../admin/tiles.jsx';
+import StatTile from '../../components/staff/StatTile.jsx';
+import SuperNav from './SuperNav.jsx';
 import { errorMessage } from '../../lib/errors.js';
 import { formatDay } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -26,8 +29,8 @@ export default function SuperHome() {
       header: t('super.col.name'),
       render: (r) => (
         <div className="flex items-center gap-3 py-2">
-          <Avatar name={r.name} />
-          <Link to={`/super/restaurants/${r.id}`} className="inline-flex min-h-11 items-center rounded-sm text-primary underline">
+          <InitialsTile name={r.name} image={r.logo} size="sm" />
+          <Link to={`/super/restaurants/${r.id}`} className="inline-flex min-h-11 items-center rounded-sm text-text underline-offset-4 hover:text-primary hover:underline">
             {r.name}
           </Link>
         </div>
@@ -45,14 +48,15 @@ export default function SuperHome() {
       {actionLabel(r)}
     </Button>
   );
-  // A phone card: logo tile, name (the link), code, status, plan and the date.
+  // A card: logo (or initials) tile, name (the link) and code, then status, plan, phone and the date it joined.
   const restaurantCard = (r) => (
     <div className="space-y-3">
       <div className="flex items-start gap-3">
-        <Avatar name={r.name} size="lg" />
+        <InitialsTile name={r.name} image={r.logo} size="lg" />
         <div className="min-w-0 flex-1">
-          <Link to={`/super/restaurants/${r.id}`} className="inline-flex min-h-11 items-center rounded-sm type-subheading text-primary underline">
+          <Link to={`/super/restaurants/${r.id}`} className="inline-flex min-h-11 items-center gap-1 break-words rounded-sm type-subheading text-text underline-offset-4 hover:text-primary hover:underline">
             {r.name}
+            <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-primary" />
           </Link>
           <p dir="ltr" className="text-sm text-text-2">
             {r.slug}
@@ -62,16 +66,30 @@ export default function SuperHome() {
       <p className="flex flex-wrap items-center gap-2">
         <RestaurantStatus status={r.subscriptionStatus} />
         <Badge tone="neutral">{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Badge>
-        <span className="text-sm text-text-2">{formatDay(r.createdAt)}</span>
       </p>
+      <div className="space-y-1 rounded-xl bg-surface-2 p-3 text-sm text-text-2">
+        {r.phone && (
+          <p className="flex items-center gap-2">
+            <Phone aria-hidden="true" className="size-4 shrink-0" />
+            <span dir="ltr" className="tabular-nums">
+              {r.phone}
+            </span>
+          </p>
+        )}
+        <p className="flex items-center gap-2">
+          <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
+          <span>{t('super.card.created', { date: formatDay(r.createdAt) })}</span>
+        </p>
+      </div>
     </div>
   );
 
   const suspended = rows.filter((r) => r.subscriptionStatus === 'suspended').length;
-  const more = query.hasNextPage ? '+' : '';
+  const more = Boolean(query.hasNextPage);
 
   return (
     <section className="mx-auto max-w-5xl">
+      <SuperNav />
       <PageHeader
         icon={Building2}
         title={t('super.list.title')}
@@ -112,9 +130,9 @@ export default function SuperHome() {
           )}
           {rows.length > 0 && (
             <div className="mb-4 hidden gap-4 sm:grid sm:grid-cols-3">
-              <StatCard label={t('super.stats.total')} icon={Building2} tone="brand" value={`${rows.length}${more}`} />
-              <StatCard label={t('super.stats.active')} icon={CheckCircle2} tone="success" value={`${rows.length - suspended}${more}`} />
-              <StatCard label={t('super.stats.suspended')} icon={PauseCircle} tone="danger" value={`${suspended}${more}`} />
+              <StatTile label={t('super.stats.total')} value={rows.length} more={more} />
+              <StatTile label={t('super.stats.active')} value={rows.length - suspended} more={more} tone="success" />
+              <StatTile label={t('super.stats.suspended')} value={suspended} more={more} tone={suspended ? 'danger' : undefined} />
             </div>
           )}
           <ResponsiveList
@@ -123,6 +141,7 @@ export default function SuperHome() {
             actionsHeader={t('super.col.actions')}
             actions={rowActions}
             card={restaurantCard}
+            cardsOnly
             rows={rows}
             loading={query.isPending}
             empty={

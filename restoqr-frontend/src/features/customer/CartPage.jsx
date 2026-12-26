@@ -1,29 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, UtensilsCrossed, WifiOff } from 'lucide-react';
-import { Banner, Button, Card, EmptyState, Illustration, Input, LoadingStatus, Money, Skeleton, Stepper, Textarea, buttonClass, toast } from '../../components/ui/index.js';
+import { ArrowLeft, WifiOff } from 'lucide-react';
+import { Banner, Button, EmptyState, Illustration, Input, LoadingStatus, Money, Stepper, Textarea, buttonClass, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, orderPayload, useCartStore } from '../../stores/cartStore.js';
 import { usePlaceOrder } from './api.js';
 import { useCustomer } from './context.js';
-import { estimate, localName, resolveLine, thumbUrl, useOnline } from './util.js';
+import Plate from './Plate.jsx';
+import { estimate, localName, resolveLine, useOnline } from './util.js';
 
-/** The dish photo (or a soft tile with a dish icon when there is none): 64 px, so a line is recognisable at a glance. */
-function Thumb({ item }) {
-  return (
-    <span className="block size-16 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-      {item?.image ? (
-        <img src={thumbUrl(item.image.url, 200, 200)} alt="" width={200} height={200} loading="lazy" decoding="async" className="size-full object-cover" />
-      ) : (
-        <span aria-hidden="true" className="flex size-full items-center justify-center text-text-3">
-          <UtensilsCrossed className="size-6" />
-        </span>
-      )}
-    </span>
-  );
-}
+// A placeholder block. (Not the kit's Skeleton: its own rounded-xl would win over the shape wanted here.)
+const Skeleton = ({ className }) => <div aria-hidden="true" className={`bg-skeleton animate-shimmer ${className}`} />;
 
 function CartLine({ row, flagged, onRemoved }) {
   const { t, i18n } = useTranslation();
@@ -35,15 +24,15 @@ function CartLine({ row, flagged, onRemoved }) {
 
   return (
     <li data-cart-row>
-      <Card className={problem ? 'border-2 border-danger' : undefined}>
+      <div className={`surface-soft p-4 ${problem ? 'border-2 border-danger' : ''}`}>
         <div className="flex items-start gap-3">
-          <Thumb item={item} />
+          <Plate item={item} w={200} h={200} edge="border-2" className="size-16" />
           <div className="min-w-0 flex-1">
-            <p className="break-words type-subheading font-bold">{name}</p>
-            {variant && <span className="inline-block rounded-full bg-surface-2 px-2 text-sm font-medium text-text-2">{variant.name}</span>}
+            <p className="break-words text-lg font-bold">{name}</p>
+            {variant && <span className="inline-block rounded-full bg-brand-soft px-2 text-sm font-medium text-brand-soft-fg">{variant.name}</span>}
             {line.note && !editingNote && <p className="break-words text-sm text-text-2">{line.note}</p>}
           </div>
-          {unitPrice !== null && !problem && <Money paisa={unitPrice * line.qty} className="text-lg font-bold" />}
+          {unitPrice !== null && !problem && <Money paisa={unitPrice * line.qty} className="text-lg font-bold text-primary" />}
         </div>
 
         {problem ? (
@@ -76,7 +65,7 @@ function CartLine({ row, flagged, onRemoved }) {
             <Input label={t('customer.item.note')} maxLength={120} value={line.note ?? ''} onChange={(e) => setNote(line.id, e.target.value)} />
           </div>
         )}
-      </Card>
+      </div>
     </li>
   );
 }
@@ -205,11 +194,11 @@ export default function CartPage() {
     return (
       <LoadingStatus className="space-y-3 p-4">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="surface-card flex gap-3 p-4">
-            <Skeleton className="size-16 shrink-0" />
+          <div key={i} className="surface-soft flex gap-3 p-4">
+            <Skeleton className="size-16 shrink-0 rounded-full" />
             <div className="flex-1 space-y-2">
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-5 w-3/4 rounded-xl" />
+              <Skeleton className="h-4 w-1/3 rounded-xl" />
             </div>
           </div>
         ))}
@@ -222,16 +211,25 @@ export default function CartPage() {
       <div className="flex flex-1 flex-col p-4">
         {back}
         {undoNotice}
-        <EmptyState
-          illustration={<Illustration name="plate" />}
-          title={t('customer.cart.empty')}
-          body={t('customer.cart.emptyHint')}
-          action={
-            <Link to={base} className={buttonClass({ size: 'lg' })}>
-              {t('customer.cart.backToMenu')}
-            </Link>
-          }
-        />
+        <div className="surface-soft mt-4">
+          <EmptyState
+            illustration={<Illustration name="basket" />}
+            title={t('customer.cart.empty')}
+            body={t('customer.cart.emptyHint')}
+            action={
+              <div className="flex flex-col items-center gap-4">
+                <span aria-hidden="true" className="flex -space-x-3">
+                  {[...byId.values()].filter((i) => i.image && i.isAvailable).slice(0, 4).map((i) => (
+                    <Plate key={i.id} item={i} edge="border-2" className="size-12" />
+                  ))}
+                </span>
+                <Link to={base} className={buttonClass({ size: 'lg' })}>
+                  {t('customer.cart.backToMenu')}
+                </Link>
+              </div>
+            }
+          />
+        </div>
       </div>
     );
   }
@@ -241,11 +239,11 @@ export default function CartPage() {
     <div className="flex flex-1 flex-col">
       <div className="flex-1 space-y-4 p-4">
         {back}
-        <div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 ref={headingRef} tabIndex={-1} className="type-title focus:outline-none">
             {t('customer.cart.title')}
           </h1>
-          <p className="type-meta">{t('customer.menu.itemCount', { count: itemCount })}</p>
+          <span className="rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg ring-1 ring-brand-edge">{t('customer.menu.itemCount', { count: itemCount })}</span>
         </div>
         {undoNotice}
 
@@ -265,7 +263,7 @@ export default function CartPage() {
           ))}
         </ul>
 
-        <Card>
+        <div className="surface-soft p-4">
           <Textarea
             label={t('customer.cart.tableNote')}
             hint={t('customer.cart.tableNoteHint')}
@@ -274,11 +272,11 @@ export default function CartPage() {
             value={tableNote}
             onChange={(e) => useCartStore.getState().setTableNote(e.target.value)}
           />
-        </Card>
+        </div>
 
         {totals && (
-          <Card as="section" variant="flat" aria-labelledby="cart-summary">
-            <h2 id="cart-summary" className="mb-3 type-subheading">
+          <section className="surface-soft p-5" aria-labelledby="cart-summary">
+            <h2 id="cart-summary" className="mb-3 type-heading">
               {t('customer.cart.summary')}
             </h2>
             <dl className="space-y-2 text-base">
@@ -304,7 +302,7 @@ export default function CartPage() {
                   </dd>
                 </div>
               )}
-              <div className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-xl font-bold">
+              <div className="flex items-center justify-between rounded-2xl bg-brand-soft px-4 py-3 text-xl font-bold ring-1 ring-brand-edge">
                 <dt>{t('common.total')}</dt>
                 <dd className="text-brand-soft-fg">
                   <Money paisa={totals.total} />
@@ -312,11 +310,11 @@ export default function CartPage() {
               </div>
             </dl>
             <p className="mt-3 text-sm text-text-2">{t('customer.cart.estimateNote')}</p>
-          </Card>
+          </section>
         )}
       </div>
 
-      <div className="sticky bottom-0 z-sticky border-t border-border-soft bg-surface pb-safe">
+      <div className="sticky bottom-0 z-sticky rounded-t-3xl bg-surface pb-safe elevate-up">
         <div className="space-y-2 p-4">
           {failure && <Banner tone="danger">{failure.message}</Banner>}
           <div className="flex items-center gap-3">

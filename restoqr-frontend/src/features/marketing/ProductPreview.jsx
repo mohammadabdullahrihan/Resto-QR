@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Plus } from 'lucide-react';
 import { Badge, PriceTag, StatusChip, cx } from '../../components/ui/index.js';
+import { Pic } from './Photos.jsx';
 
 // Real interface fragments, drawn with the same tokens and kit pieces as the app and filled with sample data (the caption under the
 // hero scene says so). They are decorative for assistive tech (the callers hide them; the text around them says the same), and
@@ -129,9 +130,16 @@ export function StageTicket({ stage }) {
         <p className="text-lg font-bold text-text">{t('marketing.preview.ticket')}</p>
         <StatusChip key={TRAIL[at]} status={TRAIL[at]} className="motion-safe:animate-pop-in" />
       </div>
-      <div className="space-y-1 text-base text-text">
-        <p>{t('marketing.preview.item1')}</p>
-        <p>{t('marketing.preview.item2')}</p>
+      <div className="space-y-2 text-base text-text">
+        {[
+          ['kacchi-biryani', 'item1'],
+          ['fried-hilsa', 'item2'],
+        ].map(([img, key]) => (
+          <p key={key} className="flex items-center gap-3">
+            <Pic name={img} eager className="size-10 shrink-0 rounded-full border-2 border-surface" />
+            {t(`marketing.preview.${key}`)}
+          </p>
+        ))}
         <p className="w-fit rounded-md bg-warning-bg px-2 text-warning">{t('marketing.preview.note')}</p>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3">

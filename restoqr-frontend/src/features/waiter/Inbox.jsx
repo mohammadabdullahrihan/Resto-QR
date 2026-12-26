@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, ConciergeBell, Flame, Inbox as InboxIcon, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
 import { Banner, buttonClass, EmptyState, Illustration, TabPanel, Tabs } from '../../components/ui/index.js';
 import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
@@ -62,13 +63,13 @@ export default function Inbox() {
             empty={<EmptyState icon={InboxIcon} illustration={<Illustration name="receipt" />} title={t('waiter.inbox.emptyNew')} />}
           >
             {(rows) => (
-              <ul className="space-y-3">
-                {rows.map((o) => (
-                  <li key={o.id}>
+              <AnimatedList className="space-y-4">
+                {rows.map((o, i) => (
+                  <ListItem key={o.id} index={i}>
                     <OrderCard order={o} tableLabel={labels.get(o.tableId)} now={now} fresh={fresh.has(o.id)} />
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </AnimatedList>
             )}
           </QueryBoundary>
         </TabPanel>
@@ -83,13 +84,13 @@ export default function Inbox() {
             actions={false}
           >
             {(rows) => (
-              <ul className="space-y-3">
-                {rows.map((o) => (
-                  <li key={o.id}>
+              <AnimatedList className="space-y-4">
+                {rows.map((o, i) => (
+                  <ListItem key={o.id} index={i}>
                     <OrderCard order={o} tableLabel={labels.get(o.tableId)} now={now} showStatus onServe={serve} serving={servingId === o.id} />
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </AnimatedList>
             )}
           </QueryBoundary>
         </TabPanel>
@@ -101,7 +102,7 @@ export default function Inbox() {
         </TabPanel>
       )}
 
-      <Link to="/staff/waiter/new" className={buttonClass({ size: 'lg', className: 'fixed bottom-4 right-4 z-sticky shadow-lg' })}>
+      <Link to="/staff/waiter/new" className={buttonClass({ size: 'lg', className: 'fixed bottom-4 right-4 z-sticky rounded-full px-6 elevate-lg' })}>
         <Plus aria-hidden="true" className="size-5" />
         {t('waiter.inbox.newOrder')}
       </Link>

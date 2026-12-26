@@ -4,7 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, DoorClosed, Printer, ShieldAlert, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, cx, IconTile, LoadingStatus, Money, PriceTag, Skeleton, toast } from '../../components/ui/index.js';
+import SoftCard from '../../components/staff/SoftCard.jsx';
+import SuccessBurst from '../../components/staff/SuccessBurst.jsx';
+import { Banner, Button, buttonClass, ConfirmDialog, cx, IconTile, LoadingStatus, Money, PriceTag, Skeleton, toast } from '../../components/ui/index.js';
 import { useAuthStore } from '../../stores/authStore.js';
 import { errorCode, errorMessage, isNetworkError } from '../../lib/errors.js';
 import { formatTaka } from '../../lib/money.js';
@@ -178,18 +180,24 @@ export default function SessionPage() {
       )}
       {closed && <Banner tone="info">{t('cashier.bill.closed')}</Banner>}
       {receipt && (
-        <Banner tone="success" action={<Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>{t('cashier.pay.printReceipt')}</Button>}>
-          <p className="font-medium">{t('cashier.pay.success')}</p>
-          {receipt.payment.change != null && receipt.payment.change > 0 && (
-            <p>
-              {t('cashier.pay.change')}: <Money paisa={receipt.payment.change} className="font-bold" />
-            </p>
-          )}
-        </Banner>
+        <SoftCard elevate="lg" innerClassName="flex flex-wrap items-center gap-4 p-5" role="status" data-testid="pay-success">
+          <SuccessBurst />
+          <div className="min-w-0 flex-1 text-text">
+            <p className="type-heading">{t('cashier.pay.success')}</p>
+            {receipt.payment.change != null && receipt.payment.change > 0 && (
+              <p className="text-lg text-text-2">
+                {t('cashier.pay.change')}: <Money paisa={receipt.payment.change} className="font-bold text-text" />
+              </p>
+            )}
+          </div>
+          <Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>
+            {t('cashier.pay.printReceipt')}
+          </Button>
+        </SoftCard>
       )}
       {b.unservedCount > 0 && <Banner tone="warning">{t('cashier.bill.unservedWarning', { count: b.unservedCount })}</Banner>}
 
-      <Card variant="flat" padding="none" className="overflow-hidden">
+      <SoftCard elevate="lg" innerClassName="overflow-hidden p-0">
         <div className="flex flex-col items-center gap-1 border-b border-dashed border-border p-4 text-center text-text">
           {restaurant.data?.name && <p className="type-heading">{restaurant.data.name}</p>}
           <p className="type-meta">
@@ -208,7 +216,7 @@ export default function SessionPage() {
             </dl>
           </section>
         )}
-      </Card>
+      </SoftCard>
 
       {!closed && !receipt && (
         payable.length > 0 ? (

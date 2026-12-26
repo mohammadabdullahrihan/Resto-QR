@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UtensilsCrossed } from 'lucide-react';
 import { Banner, Button, Money, PriceTag, Sheet, Stepper, Textarea } from '../../components/ui/index.js';
 import { LIMITS } from '../../lib/pricing.js';
+import { DishIcon } from './icons.jsx';
 import { descriptionLang, localDescription, localName, nameLang, thumbUrl } from './util.js';
 
 /**
@@ -33,20 +33,28 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
       }
     >
       <div className="space-y-5">
-        <div className="aspect-4/3 w-full overflow-hidden rounded-2xl bg-surface-2">
+        <div className="relative aspect-4/3 w-full overflow-hidden rounded-3xl border-4 border-surface bg-brand-soft elevate-soft">
           {item.image ? (
-            <img src={thumbUrl(item.image.url, 800, 600)} alt={name} width={item.image.width ?? 800} height={item.image.height ?? 600} decoding="async" className="size-full object-cover" />
+            <img
+              src={thumbUrl(item.image.url, 800, 600)}
+              alt={name}
+              width={item.image.width ?? 800}
+              height={item.image.height ?? 600}
+              decoding="async"
+              className={`size-full object-cover ${item.isAvailable ? '' : 'dish-dim'}`}
+            />
           ) : (
-            <div aria-hidden="true" className="flex size-full items-center justify-center text-text-3">
-              <UtensilsCrossed className="size-16" />
+            <div aria-hidden="true" className="flex size-full items-center justify-center text-brand-soft-fg">
+              <DishIcon className="size-16" />
             </div>
           )}
+          {!item.isAvailable && <span className="absolute left-3 top-3 rounded-full bg-danger-bg px-3 text-sm font-medium text-danger">{t('customer.menu.soldOut')}</span>}
         </div>
 
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PriceTag paisa={unit} tone="brand" size="xl" />
           {item.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="rounded-full bg-surface-2 px-3 text-sm font-medium text-text-2">
+            <span key={tag} className="rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg ring-1 ring-brand-edge">
               {tag}
             </span>
           ))}
@@ -66,7 +74,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
               {item.variants.map((v) => (
                 <label
                   key={v.id}
-                  className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 transition-ui hover:border-border-strong has-checked:border-primary has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                  className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-border bg-surface px-4 transition-ui hover:border-border-strong has-checked:border-primary has-checked:bg-brand-soft has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
                 >
                   <input type="radio" name={groupId} value={v.id} checked={variantId === v.id} onChange={() => setVariantId(v.id)} className="size-5 accent-primary" />
                   <span className="flex-1 text-base font-medium">{v.name}</span>
@@ -77,7 +85,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
           </fieldset>
         )}
 
-        <div className="surface-flat flex items-center justify-between gap-3 p-3">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-3">
           <span className="type-label">{t('common.quantity')}</span>
           <Stepper value={qty} onChange={setQty} min={1} max={LIMITS.maxQty} />
         </div>

@@ -4,7 +4,12 @@ import { Receipt, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
 import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
-import { Banner, Button, cx, EmptyState, Illustration, Input, LoadingStatus, Money, Skeleton } from '../../components/ui/index.js';
+import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
+import CountUp from '../../components/staff/CountUp.jsx';
+import SoftCard from '../../components/staff/SoftCard.jsx';
+import { formatTaka } from '../../lib/money.js';
+import { TONES } from '../../components/ui/tones.js';
+import { Badge, Banner, Button, cx, EmptyState, Illustration, Input, LoadingStatus, Money, Skeleton } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { elapsedSeconds } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -12,8 +17,6 @@ import { useNow } from '../../lib/useNow.js';
 import { useSessions } from './api.js';
 import BillCallAlert from './BillCallAlert.jsx';
 
-// One status word per row, in the real status colour (billing = green, still eating = grey). Whole class names so Tailwind sees them.
-const STATUS_TEXT = { open: 'text-text-2', billing: 'font-bold text-status-ready-fg' };
 
 /** X1: the tables that still owe money. Tap one to open its bill. */
 /** "45 মিনিট ধরে", and from an hour on "২ ঘণ্টা ১০ মিনিট ধরে" (a table open since yesterday must not read "১১০১ মিনিট"). */
@@ -46,26 +49,32 @@ export default function CashierHome() {
       )}
 
       {query.isSuccess && all.length > 0 && (
-        <dl className="surface-flat mb-6 grid grid-cols-2">
-          <div className="col-span-2 p-4">
-            <dt className="type-meta">{t('cashier.list.stats.outstanding')}</dt>
-            <dd className="type-stat-lg text-text">
-              <Money paisa={outstanding} />
-            </dd>
-          </div>
-          <div className="border-t border-border-soft p-4">
-            <dt className="type-meta">{t('cashier.list.stats.tables')}</dt>
-            <dd className="text-2xl font-medium tabular-nums text-text">{all.length}</dd>
-          </div>
-          <div className="border-l border-t border-border-soft p-4">
-            <dt className="type-meta">{t('cashier.list.stats.billing')}</dt>
-            <dd className="text-2xl font-medium tabular-nums text-text">{billingCount}</dd>
-          </div>
-        </dl>
+        <SoftCard elevate="lg" className="mb-6" innerClassName="p-0">
+          <dl className="grid grid-cols-2">
+            <div className="col-span-2 p-5">
+              <dt className="type-meta">{t('cashier.list.stats.outstanding')}</dt>
+              <dd className="type-stat-lg text-text">
+                <CountUp value={outstanding} format={formatTaka} step={100} className="tabular-nums" />
+              </dd>
+            </div>
+            <div className="border-t border-border-soft p-5">
+              <dt className="type-meta">{t('cashier.list.stats.tables')}</dt>
+              <dd className="type-stat text-text">
+                <CountUp value={all.length} className="tabular-nums" />
+              </dd>
+            </div>
+            <div className="border-l border-t border-border-soft p-5">
+              <dt className="type-meta">{t('cashier.list.stats.billing')}</dt>
+              <dd className="type-stat text-text">
+                <CountUp value={billingCount} className="tabular-nums" />
+              </dd>
+            </div>
+          </dl>
+        </SoftCard>
       )}
 
       <div className="mb-4 max-w-sm">
-        <Input label={t('cashier.list.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} size="lg" autoComplete="off" />
+        <Input icon={Search} label={t('cashier.list.search')} type="search" value={search} onChange={(e) => setSearch(e.target.value)} size="lg" autoComplete="off" />
       </div>
 
       {query.isError && (
@@ -80,26 +89,31 @@ export default function CashierHome() {
       {noMatch && <EmptyState icon={Search} illustration={<Illustration name="search" />} title={t('common.noResults')} />}
 
       {rows.length > 0 && (
-        <ul className="surface-flat divide-y divide-border-soft overflow-hidden">
-          {rows.map((s) => {
+        <AnimatedList className="space-y-3">
+          {rows.map((s, i) => {
             const minutes = Math.floor(elapsedSeconds(s.openedAt, now) / 60);
             return (
-              <li key={s.id}>
-                <Link to={`/staff/cashier/sessions/${s.id}`} className="flex min-h-16 items-center gap-4 px-4 py-2 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate type-heading text-text">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</span>
-                    <span className="block text-sm text-text-2">
-                      {ageLabel(t, minutes)}
-                      {s.orderCount > 0 && <> · {t('cashier.list.orders', { count: s.orderCount })}</>}
+              <ListItem key={s.id} index={i}>
+                <SoftCard bare lift>
+                  <Link to={`/staff/cashier/sessions/${s.id}`} className="flex min-h-16 items-center gap-4 rounded-2xl bg-surface px-4 py-2 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
+                    <span aria-hidden="true" className={cx('flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold', TONES.brand)}>{s.tableLabel ?? '?'}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate type-heading text-text">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</span>
+                      <span className="block text-sm text-text-2">
+                        {ageLabel(t, minutes)}
+                        {s.orderCount > 0 && <> · {t('cashier.list.orders', { count: s.orderCount })}</>}
+                      </span>
                     </span>
-                  </span>
-                  <span className={cx('w-16 shrink-0 text-base', STATUS_TEXT[s.status] ?? STATUS_TEXT.open)}>{t(`cashier.session.${s.status}`)}</span>
-                  <Money paisa={s.runningTotal} className="w-24 shrink-0 text-right text-lg font-bold text-text" />
-                </Link>
-              </li>
+                    <Badge dot tone={s.status === 'billing' ? 'success' : 'neutral'} className="shrink-0 px-3 text-sm">
+                      {t(`cashier.session.${s.status}`)}
+                    </Badge>
+                    <Money paisa={s.runningTotal} className="w-24 shrink-0 text-right text-lg font-bold text-text" />
+                  </Link>
+                </SoftCard>
+              </ListItem>
             );
           })}
-        </ul>
+        </AnimatedList>
       )}
     </section>
   );
@@ -108,7 +122,7 @@ export default function CashierHome() {
 /** Row-shaped placeholders (name + age, status, amount) so the list does not jump when it loads. */
 function ListSkeleton() {
   return (
-    <LoadingStatus className="surface-flat divide-y divide-border-soft overflow-hidden">
+    <LoadingStatus className="surface-card divide-y divide-border-soft overflow-hidden">
       {Array.from({ length: 5 }, (_, i) => (
         <div key={i} aria-hidden="true" className="flex min-h-16 items-center gap-4 px-4 py-2">
           <div className="flex-1 space-y-2">

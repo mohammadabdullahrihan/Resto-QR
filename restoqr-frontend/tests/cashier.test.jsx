@@ -176,6 +176,11 @@ describe('X2 bill and payment', () => {
     expect(body.idempotencyKey).toMatch(UUID);
 
     expect(await screen.findAllByText('পেমেন্ট নেওয়া হয়েছে')).not.toHaveLength(0);
+    // The success card: the animated tick (decorative), the words, the change, and the receipt button.
+    const success = await screen.findByTestId('pay-success');
+    expect(success).toHaveAttribute('role', 'status');
+    expect(within(success).getByTestId('success-burst')).toHaveAttribute('aria-hidden', 'true');
+    expect(success).toHaveTextContent('৳85');
     expect(await screen.findByRole('link', { name: 'টেবিলের তালিকায় ফিরুন' })).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'বিল প্রিন্ট' })[0]);
     expect(window.print).toHaveBeenCalled();
@@ -653,9 +658,10 @@ describe('X1/X2 restyle: summary, receipt and the separated special actions', ()
     renderScreen(<CashierHome />, { user: cashier });
     await screen.findByRole('link', { name: /T5/ });
     const card = (label) => screen.getByText(label).closest('div');
-    expect(card('মোট বকেয়া')).toHaveTextContent('৳645');
-    expect(card('খোলা টেবিল')).toHaveTextContent('2');
-    expect(card('বিলিং-এ আছে')).toHaveTextContent('1');
+    // the figures count up from 0, so the end values are awaited
+    await waitFor(() => expect(card('মোট বকেয়া')).toHaveTextContent('৳645'));
+    await waitFor(() => expect(card('খোলা টেবিল')).toHaveTextContent('2'));
+    await waitFor(() => expect(card('বিলিং-এ আছে')).toHaveTextContent('1'));
     // each row says its state in one word (coloured, but the word carries it)
     const row = screen.getByRole('link', { name: /T5/ });
     expect(row).toHaveTextContent('বিলিং');
@@ -665,7 +671,7 @@ describe('X1/X2 restyle: summary, receipt and the separated special actions', ()
     mockApi(base());
     openSession();
     const totals = await screen.findByRole('region', { name: 'বিলের হিসাব' });
-    const receipt = totals.closest('div.surface-flat');
+    const receipt = totals.closest('div.overflow-hidden');
     await waitFor(() => expect(receipt).toHaveTextContent('ডেমো রেস্টুরেন্ট'));
     expect(within(receipt).getByText('2×')).toBeInTheDocument(); // the quantity badge of the line
     expect(within(receipt).getByText('অর্ডার #7')).toBeInTheDocument();

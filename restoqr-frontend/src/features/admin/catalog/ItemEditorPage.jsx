@@ -3,6 +3,7 @@ import { Link, Navigate, useBlocker, useNavigate, useParams, useSearchParams } f
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Input, Select, Skeleton, Switch, Textarea, toast } from '../../../components/ui/index.js';
+import SoftCard from '../../../components/staff/SoftCard.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { HOME_BY_ROLE } from '../../../lib/auth.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
@@ -58,7 +59,9 @@ function ItemForm({ item, categories, defaultCategoryId }) {
       // Server-side field errors come in English: show our own wording under the field, keep what was typed.
       const fromServer = fieldErrors(err);
       if (Object.keys(fromServer).length) {
-        setErrors(Object.fromEntries(Object.keys(fromServer).map((path) => [path.replace(/\.priceDelta$/, '.delta').replace(/^image\..*/, 'image'), t('catalog.editor.errors.invalid')])));
+        setErrors(
+          Object.fromEntries(Object.keys(fromServer).map((path) => [path.replace(/\.priceDelta$/, '.delta').replace(/^image\..*/, 'image'), t('catalog.editor.errors.invalid')])),
+        );
       }
       setFormError(errorCode(err) === 'NOT_FOUND' ? t('catalog.editor.categoryGone') : errorMessage(t, err));
     }
@@ -67,93 +70,129 @@ function ItemForm({ item, categories, defaultCategoryId }) {
   const noCategories = categories.length === 0;
   return (
     <>
-      <form ref={formRef} onSubmit={submit} noValidate className="w-form space-y-4">
+      <form ref={formRef} onSubmit={submit} noValidate className="max-w-5xl space-y-4">
         {!online && <Banner tone="warning">{t('offline.needsInternet')}</Banner>}
         {formError && <Banner tone="danger">{formError}</Banner>}
         <p className="text-sm text-text-2">{t('common.requiredLegend')}</p>
         {noCategories && (
-          <Banner tone="warning" action={<Link to="/admin/menu" className={buttonClass({ variant: 'secondary' })}>{t('catalog.editor.goToMenu')}</Link>}>
+          <Banner
+            tone="warning"
+            action={
+              <Link to="/admin/menu" className={buttonClass({ variant: 'secondary' })}>
+                {t('catalog.editor.goToMenu')}
+              </Link>
+            }
+          >
             {t('catalog.editor.noCategories')}
           </Banner>
         )}
 
-        <Input label={t('catalog.editor.nameBn')} required value={form.nameBn} onChange={set('nameBn')} error={errors.nameBn} maxLength={80} autoComplete="off" />
-        <Input label={t('catalog.editor.nameEn')} value={form.nameEn} onChange={set('nameEn')} error={errors.nameEn} maxLength={80} autoComplete="off" />
-        <Textarea label={t('catalog.editor.descriptionBn')} value={form.descriptionBn} onChange={set('descriptionBn')} error={errors.descriptionBn} maxLength={500} rows={3} />
+        <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+          {/* The photo comes first (and sits in the right column from lg): a dish is recognised by its picture. */}
+          <div className="space-y-4 lg:col-start-3 lg:row-start-1 lg:sticky lg:top-sidebar">
+            <SoftCard innerClassName="space-y-3 p-4">
+              <ImageField value={form.image} onChange={(image) => setForm((f) => ({ ...f, image }))} onBusyChange={setUploading} disabled={!online} />
+              {errors.image && (
+                <p role="alert" className="text-sm text-danger">
+                  {errors.image}
+                </p>
+              )}
+            </SoftCard>
+            <SoftCard innerClassName="space-y-3 p-4">
+              <Switch
+                layout="row"
+                checked={form.isAvailable}
+                onChange={(isAvailable) => setForm((f) => ({ ...f, isAvailable }))}
+                label={t('catalog.editor.availability')}
+                onLabel={t('catalog.items.available')}
+                offLabel={t('catalog.items.soldOut')}
+              />
+              {!isNew && <Switch layout="row" checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} label={t('catalog.editor.visible')} />}
+            </SoftCard>
+          </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            label={t('catalog.editor.price')}
-            required
-            hint={t('catalog.editor.priceHint')}
-            value={form.price}
-            onChange={set('price')}
-            error={errors.price}
-            inputMode="decimal"
-            autoComplete="off"
-          />
-          <Select label={t('catalog.editor.category')} required value={form.categoryId} onChange={set('categoryId')} error={errors.categoryId}>
-            <option value="">{t('catalog.editor.categoryPlaceholder')}</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nameBn}
-              </option>
-            ))}
-          </Select>
-          <Input label={t('catalog.editor.prepTime')} hint={t('catalog.editor.prepHint')} value={form.prepTimeMin} onChange={set('prepTimeMin')} error={errors.prepTimeMin} inputMode="numeric" autoComplete="off" />
-          <Input label={t('catalog.editor.tags')} hint={t('catalog.editor.tagsHint')} value={form.tags} onChange={set('tags')} error={errors.tags} autoComplete="off" />
+          <SoftCard className="lg:col-span-2 lg:col-start-1 lg:row-start-1" innerClassName="space-y-4 p-4 md:p-5">
+            <Input label={t('catalog.editor.nameBn')} required value={form.nameBn} onChange={set('nameBn')} error={errors.nameBn} maxLength={80} autoComplete="off" />
+            <Input label={t('catalog.editor.nameEn')} value={form.nameEn} onChange={set('nameEn')} error={errors.nameEn} maxLength={80} autoComplete="off" />
+            <Textarea label={t('catalog.editor.descriptionBn')} value={form.descriptionBn} onChange={set('descriptionBn')} error={errors.descriptionBn} maxLength={500} rows={3} />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t('catalog.editor.price')}
+                required
+                hint={t('catalog.editor.priceHint')}
+                value={form.price}
+                onChange={set('price')}
+                error={errors.price}
+                inputMode="decimal"
+                autoComplete="off"
+              />
+              <Select label={t('catalog.editor.category')} required value={form.categoryId} onChange={set('categoryId')} error={errors.categoryId}>
+                <option value="">{t('catalog.editor.categoryPlaceholder')}</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nameBn}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                label={t('catalog.editor.prepTime')}
+                hint={t('catalog.editor.prepHint')}
+                value={form.prepTimeMin}
+                onChange={set('prepTimeMin')}
+                error={errors.prepTimeMin}
+                inputMode="numeric"
+                autoComplete="off"
+              />
+              <Input label={t('catalog.editor.tags')} hint={t('catalog.editor.tagsHint')} value={form.tags} onChange={set('tags')} error={errors.tags} autoComplete="off" />
+            </div>
+
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-medium text-text">{t('catalog.editor.variants')}</legend>
+              <p className="text-sm text-text-2">{t('catalog.editor.variantsHint')}</p>
+              {form.variants.map((v, i) => {
+                const total = variantTotal(form, v);
+                return (
+                  <Card key={v.key} className="flex flex-wrap items-start gap-3 p-3">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <Input
+                        label={t('catalog.editor.variantName', { n: i + 1 })}
+                        value={v.name}
+                        onChange={(e) => setVariant(v.key, { name: e.target.value })}
+                        error={errors[`variants.${i}.name`]}
+                        maxLength={40}
+                        autoComplete="off"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 basis-40">
+                      <Input
+                        label={t('catalog.editor.variantDelta', { n: i + 1 })}
+                        hint={total ? t('catalog.editor.variantTotal', { total }) : undefined}
+                        value={v.delta}
+                        onChange={(e) => setVariant(v.key, { delta: e.target.value })}
+                        error={errors[`variants.${i}.delta`]}
+                        autoComplete="off"
+                      />
+                    </div>
+                    <Button
+                      variant="ghost"
+                      icon
+                      className="mt-6"
+                      aria-label={t('catalog.editor.removeVariant', { n: i + 1 })}
+                      onClick={() => setForm((f) => ({ ...f, variants: f.variants.filter((x) => x.key !== v.key) }))}
+                    >
+                      <Trash2 aria-hidden="true" className="size-5" />
+                    </Button>
+                  </Card>
+                );
+              })}
+              <Button variant="secondary" disabled={form.variants.length >= MAX_VARIANTS} onClick={() => setForm((f) => ({ ...f, variants: [...f.variants, blankVariant()] }))}>
+                <Plus aria-hidden="true" className="size-5" />
+                {t('catalog.editor.addVariant')}
+              </Button>
+            </fieldset>
+          </SoftCard>
         </div>
-
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-text">{t('catalog.editor.variants')}</legend>
-          <p className="text-sm text-text-2">{t('catalog.editor.variantsHint')}</p>
-          {form.variants.map((v, i) => {
-            const total = variantTotal(form, v);
-            return (
-              <Card key={v.key} className="flex flex-wrap items-start gap-3 p-3">
-                <div className="min-w-0 flex-1 basis-40">
-                  <Input label={t('catalog.editor.variantName', { n: i + 1 })} value={v.name} onChange={(e) => setVariant(v.key, { name: e.target.value })} error={errors[`variants.${i}.name`]} maxLength={40} autoComplete="off" />
-                </div>
-                <div className="min-w-0 flex-1 basis-40">
-                  <Input
-                    label={t('catalog.editor.variantDelta', { n: i + 1 })}
-                    hint={total ? t('catalog.editor.variantTotal', { total }) : undefined}
-                    value={v.delta}
-                    onChange={(e) => setVariant(v.key, { delta: e.target.value })}
-                    error={errors[`variants.${i}.delta`]}
-                    autoComplete="off"
-                  />
-                </div>
-                <Button
-                  variant="ghost"
-                  icon
-                  className="mt-6"
-                  aria-label={t('catalog.editor.removeVariant', { n: i + 1 })}
-                  onClick={() => setForm((f) => ({ ...f, variants: f.variants.filter((x) => x.key !== v.key) }))}
-                >
-                  <Trash2 aria-hidden="true" className="size-5" />
-                </Button>
-              </Card>
-            );
-          })}
-          <Button variant="secondary" disabled={form.variants.length >= MAX_VARIANTS} onClick={() => setForm((f) => ({ ...f, variants: [...f.variants, blankVariant()] }))}>
-            <Plus aria-hidden="true" className="size-5" />
-            {t('catalog.editor.addVariant')}
-          </Button>
-        </fieldset>
-
-        <ImageField value={form.image} onChange={(image) => setForm((f) => ({ ...f, image }))} onBusyChange={setUploading} disabled={!online} />
-        {errors.image && <p role="alert" className="text-sm text-danger">{errors.image}</p>}
-
-        <Switch
-          layout="row"
-          checked={form.isAvailable}
-          onChange={(isAvailable) => setForm((f) => ({ ...f, isAvailable }))}
-          label={t('catalog.editor.availability')}
-          onLabel={t('catalog.items.available')}
-          offLabel={t('catalog.items.soldOut')}
-        />
-        {!isNew && <Switch layout="row" checked={form.isActive} onChange={(isActive) => setForm((f) => ({ ...f, isActive }))} label={t('catalog.editor.visible')} />}
 
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <Link to="/admin/menu" className={buttonClass({ variant: 'secondary' })}>

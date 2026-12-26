@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Undo2, XCircle } from 'lucide-react';
 import ApproverPinModal from '../../../components/ApproverPinModal.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useAuthStore } from '../../../stores/authStore.js';
@@ -8,7 +8,10 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { useNow } from '../../../lib/useNow.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { errorCode, errorMessage } from '../../../lib/errors.js';
-import { Avatar, Badge, Banner, Button, Card, EmptyState, Illustration, PriceTag, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
+import { Avatar, Badge, Banner, Button, EmptyState, Illustration, PriceTag, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
+import { AnimatedList, ListItem } from '../../../components/staff/AnimatedList.jsx';
+import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { IconBadge } from '../tiles.jsx';
 import { itemsOf, useDecideRefund, useOrderBrief, usePendingRefundCount, useRefunds, useUserDirectory } from './api.js';
 import { ageLabel } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
@@ -40,46 +43,49 @@ function RefundCard({ refund, names, now, canAct, onDecide }) {
   const decider = refund.decidedBy ? who(refund.decidedBy) : t('ops.refunds.unknownStaff');
 
   return (
-    <Card as="li" variant="flat" className="space-y-3">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1 basis-40">
-          <p className="type-subheading">{order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <Badge tone="neutral">{t(`ops.refunds.reasons.${refund.reasonCode}`)}</Badge>
-            <StateChip status={refund.status} />
-          </p>
+    <ListItem>
+      <SoftCard innerClassName="space-y-3 p-4">
+        <div className="flex flex-wrap items-start gap-3">
+          <IconBadge icon={Undo2} tone={STATE[refund.status].tone} />
+          <div className="min-w-0 flex-1 basis-40">
+            <p className="type-subheading">{order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-2">
+              <Badge tone="neutral">{t(`ops.refunds.reasons.${refund.reasonCode}`)}</Badge>
+              <StateChip status={refund.status} />
+            </p>
+          </div>
+          <PriceTag paisa={refund.amount} size="lg" />
         </div>
-        <PriceTag paisa={refund.amount} size="lg" />
-      </div>
-      {refund.note && <p className="rounded-xl bg-surface-2 p-3 text-text">{refund.note}</p>}
-      <div className="space-y-1 text-sm text-text-2">
-        <p className="flex items-center gap-2">
-          <Avatar name={requester} size="sm" />
-          <span>
-            {t('ops.refunds.requestedBy', { name: requester })} · {formatDateTime(refund.requestedAt)} · {ageLabel(t, refund.requestedAt, now)}
-          </span>
-        </p>
-        {!pending && (
+        {refund.note && <p className="rounded-xl bg-surface-2 p-3 text-text">{refund.note}</p>}
+        <div className="space-y-1 text-sm text-text-2">
           <p className="flex items-center gap-2">
-            <Avatar name={decider} size="sm" />
+            <Avatar name={requester} size="sm" />
             <span>
-              {t('ops.refunds.decidedBy', { name: decider })} · {formatDateTime(refund.decidedAt)}
-              {refund.decisionNote ? ` · ${refund.decisionNote}` : ''}
+              {t('ops.refunds.requestedBy', { name: requester })} · {formatDateTime(refund.requestedAt)} · {ageLabel(t, refund.requestedAt, now)}
             </span>
           </p>
-        )}
-      </div>
-      {pending && (
-        <div className="flex flex-wrap justify-end gap-2 border-t border-border-soft pt-3">
-          <Button variant="secondary" size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'denied')}>
-            {t('ops.refunds.deny')}
-          </Button>
-          <Button size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'approved')}>
-            {t('ops.refunds.approve')}
-          </Button>
+          {!pending && (
+            <p className="flex items-center gap-2">
+              <Avatar name={decider} size="sm" />
+              <span>
+                {t('ops.refunds.decidedBy', { name: decider })} · {formatDateTime(refund.decidedAt)}
+                {refund.decisionNote ? ` · ${refund.decisionNote}` : ''}
+              </span>
+            </p>
+          )}
         </div>
-      )}
-    </Card>
+        {pending && (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border-soft pt-3">
+            <Button variant="secondary" size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'denied')}>
+              {t('ops.refunds.deny')}
+            </Button>
+            <Button size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'approved')}>
+              {t('ops.refunds.approve')}
+            </Button>
+          </div>
+        )}
+      </SoftCard>
+    </ListItem>
   );
 }
 
@@ -136,11 +142,11 @@ export default function RefundsPage() {
         ) : rows.length === 0 ? (
           !list.isError && <EmptyState illustration={<Illustration name="receipt" />} boxed title={t(`ops.refunds.empty.${tab}`)} />
         ) : (
-          <ul className="space-y-3">
+          <AnimatedList className="space-y-4">
             {rows.map((r) => (
               <RefundCard key={r.id} refund={r} names={names} now={now} canAct={online} onDecide={(refund, d) => setTarget({ refund, decision: d })} />
             ))}
-          </ul>
+          </AnimatedList>
         )}
         <LoadMore query={list} />
       </TabPanel>

@@ -100,6 +100,59 @@
       "total": "All restaurants",
       "active": "Active restaurants",
       "suspended": "Suspended restaurants"
+    },
+    "nav": {
+      "label": "Super admin menu",
+      "restaurants": "Restaurants",
+      "inquiries": "Inquiries",
+      "newCount": "{{count}} new messages"
+    },
+    "inquiries": {
+      "title": "Inquiries",
+      "subtitle": "Messages from the website contact form",
+      "tabsLabel": "Message status",
+      "tab": {
+        "new": "New",
+        "read": "Read",
+        "handled": "Handled",
+        "all": "All"
+      },
+      "status": {
+        "new": "New",
+        "read": "Read",
+        "handled": "Handled"
+      },
+      "listLabel": "Inquiries",
+      "empty": "No messages",
+      "emptyBody": "New messages will show up here.",
+      "errorTitle": "Could not load the messages",
+      "stale": "Could not fetch new data, showing the earlier list.",
+      "more": "Show more",
+      "open": "Open message: {{name}}",
+      "restaurant": "Restaurant",
+      "phone": "Phone",
+      "email": "Email",
+      "received": "Received",
+      "message": "Message",
+      "call": "Call",
+      "whatsapp": "WhatsApp",
+      "markRead": "Mark as read",
+      "markHandled": "Mark as handled",
+      "updateFailed": "Could not change the status",
+      "ago": {
+        "now": "Just now",
+        "minutes_one": "{{count}} minute ago",
+        "minutes_other": "{{count}} minutes ago",
+        "hours_one": "{{count}} hour ago",
+        "hours_other": "{{count}} hours ago",
+        "days_one": "{{count}} day ago",
+        "days_other": "{{count}} days ago"
+      },
+      "callFor": "Call {{name}}",
+      "whatsappFor": "WhatsApp {{name}}"
+    },
+    "card": {
+      "created": "Joined {{date}}"
     }
   }
 }

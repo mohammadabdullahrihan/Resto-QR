@@ -55,7 +55,7 @@ function ToastItem({ item }) {
 export function ToastViewport() {
   const toasts = useToastStore((s) => s.toasts);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-toast flex flex-col items-center gap-2 p-4 pb-safe sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-0 sm:items-end">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-toast flex flex-col items-center gap-2 p-4 pb-24 sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-0 sm:items-end">
       <div role="status" aria-live="polite" aria-atomic="false" className={LIST}>
         {toasts.filter((x) => x.tone !== 'error').map((item) => (
           <ToastItem key={item.id} item={item} />

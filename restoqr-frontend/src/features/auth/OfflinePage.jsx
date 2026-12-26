@@ -16,7 +16,9 @@ export default function OfflinePage() {
   return (
     <AuthShell title={t('auth.offline.title')} intro={t('auth.offline.body')}>
       <div className="flex flex-col items-center gap-4 text-center">
-        <IconTile icon={WifiOff} tone="warning" size="lg" />
+        <span className="flex size-16 items-center justify-center rounded-full bg-warning-bg">
+          <IconTile icon={WifiOff} tone="warning" size="lg" />
+        </span>
         <Button size="lg" className="w-full" onClick={() => window.location.assign(from)}>
           {t('auth.offline.retry')}
         </Button>

@@ -33,7 +33,7 @@ describe('C1 menu', () => {
     mockApi({ [ENTRY]: entryBody({ categories: [{ id: 'c1', nameBn: 'সব', nameEn: null, items: many }] }) });
     const { container } = renderCustomer();
     await screen.findByText('আইটেম 0');
-    const imgs = [...container.querySelectorAll('main img, ul img')].filter((i) => !i.closest('header')); // the dishes, not the header logo
+    const imgs = [...container.querySelectorAll('li img')]; // the dishes (the category chips carry their own 80 px copy)
     expect(imgs).toHaveLength(6);
     for (const img of imgs) {
       expect(img).toHaveAttribute('width', '400');
@@ -55,9 +55,27 @@ describe('C1 menu', () => {
     expect(row).not.toHaveTextContent('তৃতীয়');
   });
 
+  test('each category chip carries a small photo of its first dish (or the plate tile), and a dish in the cart shows its count on the add button', async () => {
+    useCartStore.getState().load('t1');
+    useCartStore.getState().add({ menuItemId: 'i1', qty: 2, name: 'x' });
+    mockApi({ [ENTRY]: entryBody() });
+    const { container } = renderCustomer();
+    const nav = await screen.findByRole('navigation', { name: 'মেনুর বিভাগ' });
+    const chips = within(nav).getAllByRole('button');
+    expect(chips[0].querySelector('img')).toBeNull(); // "ভাত": no dish has a photo -> the plate tile with the cloche icon
+    expect(chips[0].querySelector('svg')).not.toBeNull();
+    expect(chips[1].querySelector('img')).toHaveAttribute('src', expect.stringContaining('w_80,h_80')); // "পানীয়": the lassi photo, 80 px
+    const card = screen.getByRole('button', { name: /কাচ্চি বিরিয়ানি/ });
+    expect(card).toHaveTextContent('কার্টে 2'); // spoken; the circle shows the number
+    expect(card.className).toContain('ring-primary');
+    expect(container.querySelectorAll('ul')[0].className).toContain('grid-cols-2');
+  });
+
   test('the category chips highlight the first section, follow a tap, and tapping jumps to the section', async () => {
     const jump = vi.fn();
     Element.prototype.scrollIntoView = jump;
+    // tests/setup.js reports every watched element as visible at once (for whileInView); here nothing has scrolled into the top band yet.
+    vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
     mockApi({ [ENTRY]: entryBody() });
     renderCustomer();
     const nav = await screen.findByRole('navigation', { name: 'মেনুর বিভাগ' });
@@ -68,6 +86,7 @@ describe('C1 menu', () => {
     expect(chips[1]).toHaveAttribute('aria-current', 'true');
     expect(chips[0]).not.toHaveAttribute('aria-current');
     expect(jump).toHaveBeenCalledWith({ block: 'start' });
+    vi.unstubAllGlobals();
     delete Element.prototype.scrollIntoView;
   });
 
@@ -185,6 +204,20 @@ describe('C1 menu', () => {
     expect(cart.className).toContain('pointer-events-auto');
     expect(cart.closest('.pointer-events-none')).not.toBeNull();
     expect(screen.getByRole('button', { name: /কাচ্চি বিরিয়ানি/ }).closest('li').className).toContain('scroll-mb-strip');
+  });
+
+  test('a dish photo sits in a round disc, and the cart bar shows the item count in a badge next to the total', async () => {
+    useCartStore.getState().load('t1');
+    useCartStore.getState().add({ menuItemId: 'i1', qty: 3, name: 'x' });
+    mockApi({ [ENTRY]: entryBody() });
+    const { container } = renderCustomer();
+    const bar = await screen.findByRole('link', { name: /কার্ট দেখুন/ });
+    const badge = bar.querySelector('[aria-hidden="true"] span');
+    expect(badge).toHaveTextContent('3');
+    expect(bar.className).toContain('rounded-3xl');
+    const photo = container.querySelector('li img');
+    expect(photo.parentElement.className).toContain('dish-plate'); // the utility in index.css: a round disc with a white rim
+    expect(photo).toHaveAttribute('alt', '');
   });
 
   test('a link to the last order of this table shows its status', async () => {

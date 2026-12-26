@@ -3,7 +3,7 @@
 import i18n from '../i18n/index.js';
 
 const TZ = 'Asia/Dhaka';
-const make = (locale, opts) => new Intl.DateTimeFormat(locale, { timeZone: TZ, hour12: false, ...opts });
+const make = (locale, opts) => new Intl.DateTimeFormat(locale, { timeZone: TZ, hourCycle: 'h23', ...opts });
 const time = make('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -21,7 +21,8 @@ const localised = (kind) => {
 };
 
 export const formatTime = (iso) => (iso ? time.format(new Date(iso)) : '');
-export const formatDateTime = (iso) => (iso ? localised('dateTime').format(new Date(iso)) : '');
+// Bangla puts a clumsy " এ " ("at") between the date and the time ("20 ডিসেম্বর এ 22:53"); a comma reads better.
+export const formatDateTime = (iso) => (iso ? localised('dateTime').format(new Date(iso)).replace(/\s+এ\s+/u, ', ') : '');
 export const formatDay = (iso) => (iso ? localised('day').format(new Date(iso)) : '');
 /** 'YYYY-MM-DD' of an instant in Dhaka: what the reports API expects for `from`/`to`. */
 export const dhakaDate = (when = Date.now()) => dayKey.format(new Date(when));

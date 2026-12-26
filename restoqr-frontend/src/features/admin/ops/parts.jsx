@@ -4,6 +4,10 @@ import { ChevronRight } from 'lucide-react';
 import { formatTaka } from '../../../lib/money.js';
 import { errorMessage } from '../../../lib/errors.js';
 import { Banner, Button, Skeleton, cx } from '../../../components/ui/index.js';
+import CountUp from '../../../components/staff/CountUp.jsx';
+import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { Stagger, StaggerItem } from '../../../components/motion/index.js';
+import { IconBadge } from '../tiles.jsx';
 
 /** Recoverable error (02 §2.4): inline banner with Retry; whatever was on screen stays. */
 export function QueryError({ error, onRetry, className }) {
@@ -49,64 +53,94 @@ export function LoadMore({ query }) {
   );
 }
 
+// Count-up figures. The formatters live out here so their identity never changes (a re-render must not restart a count).
+const plainCount = String;
+const plusCount = (n) => `${n}+`;
+const signedTaka = (p) => `${p < 0 ? '\u2212' : ''}${formatTaka(Math.abs(p))}`;
+
+/** A whole number that counts up; `more` adds the "+" of a list the server cut short. */
+export function Count({ value, more = false }) {
+  return <CountUp className="tabular-nums" value={value} format={more ? plusCount : plainCount} />;
+}
+
+/** Integer paisa that counts up in whole taka and ends on the exact amount (same text as <Money>). */
+export function MoneyCount({ paisa }) {
+  return <CountUp className="tabular-nums" value={paisa} format={formatTaka} step={100} />;
+}
+
+/** Same for a net figure that can be negative (red when it is). */
+export function SignedCount({ paisa }) {
+  return <CountUp className={cx('tabular-nums', paisa < 0 && 'text-danger')} value={paisa} format={signedTaka} step={100} />;
+}
+
 /**
- * Headline numbers (app-screens §5): ONE container split by 1px rules, never a card per figure. The 1px gap shows the
- * container's own colour between the cells; pass the grid columns in `className`.
+ * Headline numbers: soft cards (white ring, stone bezel, soft shadow) that rise in one after another. Pass the grid columns in
+ * `className`. Used by the dashboard and the reports.
  */
 export function KpiGrid({ children, className }) {
-  return <div className={cx('grid gap-px overflow-hidden rounded-xl border border-border-soft bg-border-soft', className)}>{children}</div>;
+  return (
+    <Stagger inView={false} gap={0.07} className={cx('grid gap-3', className)}>
+      {children}
+    </Stagger>
+  );
 }
 
 const KPI_VALUE = {
-  lead: 'text-3xl font-medium sm:text-4xl',
-  md: 'text-xl font-medium sm:text-2xl',
-  sm: 'text-xl font-medium',
+  lead: 'type-stat-lg',
+  md: 'text-xl font-bold sm:text-2xl',
+  sm: 'text-xl font-bold',
 };
 
 /**
- * One figure in a KpiGrid: a small grey label over the value. `to` makes the whole cell a link (with a chevron); `loading`
- * shows a skeleton of the figure's height; `failed` shows a dash with spoken text; `emphasis` colours the value (something
- * needs attention). `size="lead"` is the screen's answer figure; with `inline` it sits beside its label on a phone (one cell per row).
+ * One figure in a KpiGrid: a small grey label over the value, on its own soft card. `to` makes the whole card a link (it lifts on
+ * hover, with a chevron); `loading` shows a skeleton of the figure's height; `failed` shows a dash with spoken text; `emphasis`
+ * colours the value (something needs attention). `size="lead"` is the screen's answer figure; with `inline` it sits beside its
+ * label on a phone (one card per row). `icon` (+ `tone`) puts a soft icon tile before the label.
  */
-export function Kpi({ label, children, hint, size = 'md', inline = false, to, loading = false, failed = false, emphasis = false, className }) {
+export function Kpi({ label, children, hint, icon, tone = 'brand', size = 'md', inline = false, to, loading = false, failed = false, emphasis = false, className }) {
   const { t } = useTranslation();
-  const Tag = to ? Link : 'div';
   const lead = size === 'lead';
+  const Panel = to ? Link : 'div';
   return (
-    <Tag
-      data-testid="kpi"
-      {...(to ? { to } : null)}
-      className={cx(
-        'flex bg-surface',
-        lead && inline && 'flex-row items-center justify-between gap-3 p-4 sm:flex-col sm:items-stretch sm:justify-start sm:gap-2 sm:p-5',
-        lead && !inline && 'flex-col gap-2 p-4 sm:p-5',
-        !lead && 'flex-col gap-1 p-3 sm:p-4',
-        to && 'transition-ui hover:bg-surface-2',
-        className,
-      )}
-    >
-      <span className="flex min-w-0 items-center gap-2 text-sm text-text-2">
-        <span className="min-w-0 flex-1">{label}</span>
-        {to && !lead && <ChevronRight aria-hidden="true" className="size-4 shrink-0" />}
-      </span>
-      <span className="flex items-center justify-between gap-2">
-        {loading ? (
-          <Skeleton className={lead ? 'h-10 w-16' : 'h-8 w-24'} />
-        ) : (
-          <span className={cx('tabular-nums', KPI_VALUE[size], emphasis ? 'text-warning' : 'text-text')}>
-            {failed ? (
-              <>
-                <span aria-hidden="true">{'\u2014'}</span>
-                <span className="sr-only">{t('ops.dashboard.unavailable')}</span>
-              </>
-            ) : (
-              children
-            )}
+    <StaggerItem className={className}>
+      <SoftCard bare lift={Boolean(to)} className="h-full">
+        <Panel
+          data-testid="kpi"
+          {...(to ? { to } : null)}
+          className={cx(
+            'flex h-full rounded-2xl bg-surface',
+            lead && inline && 'flex-row items-center justify-between gap-3 p-4 sm:flex-col sm:items-stretch sm:justify-start sm:gap-2 sm:p-5',
+            lead && !inline && 'flex-col gap-2 p-4 sm:p-5',
+            !lead && inline && 'flex-row items-center justify-between gap-3 p-4 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1 sm:p-4',
+            !lead && !inline && 'flex-col gap-1 p-3 sm:p-4',
+            to && 'transition-ui hover:bg-surface-2',
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-2 text-sm text-text-2">
+            {icon && <IconBadge icon={icon} tone={tone} size="sm" />}
+            <span className="min-w-0 flex-1">{label}</span>
+            {to && !lead && <ChevronRight aria-hidden="true" className="size-4 shrink-0" />}
           </span>
-        )}
-        {to && lead && <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-text-3" />}
-      </span>
-      {hint && <span className="text-caption text-text-2">{hint}</span>}
-    </Tag>
+          <span className="flex items-center justify-between gap-2">
+            {loading ? (
+              <Skeleton className={lead ? 'h-10 w-16' : 'h-8 w-24'} />
+            ) : (
+              <span className={cx('tabular-nums', KPI_VALUE[size], emphasis ? 'text-warning' : 'text-text')}>
+                {failed ? (
+                  <>
+                    <span aria-hidden="true">{'\u2014'}</span>
+                    <span className="sr-only">{t('ops.dashboard.unavailable')}</span>
+                  </>
+                ) : (
+                  children
+                )}
+              </span>
+            )}
+            {to && lead && <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-text-3" />}
+          </span>
+          {hint && <span className="text-caption text-text-2">{hint}</span>}
+        </Panel>
+      </SoftCard>
+    </StaggerItem>
   );
 }

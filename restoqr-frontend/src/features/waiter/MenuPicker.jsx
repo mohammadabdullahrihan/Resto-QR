@@ -3,6 +3,7 @@ import { Ban, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, Chip, EmptyState, IconTile, Illustration, Input, PriceTag } from '../../components/ui/index.js';
 import { localName } from '../../lib/format.js';
+import DishPhoto from '../../components/staff/DishPhoto.jsx';
 
 const unit = (item, variant) => Math.max(0, item.price + (variant?.priceDelta ?? 0));
 
@@ -48,36 +49,40 @@ export default function MenuPicker({ menu, onPick }) {
       {visible.length === 0 ? (
         <EmptyState icon={Search} illustration={<Illustration name="search" />} title={t('common.noResults')} className="py-8" />
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-2 gap-3">
           {visible.map((item) => (
-            <li key={item.id} className="surface-flat overflow-hidden">
+            <li key={item.id} className="surface-flat flex flex-col overflow-hidden">
               {item.variants.length === 0 ? (
                 <button
                   type="button"
                   disabled={!item.isAvailable}
                   onClick={() => onPick(item)}
-                  className="flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
+                  className="flex h-full w-full flex-col text-left transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block type-subheading text-text">{localName(item, lng)}</span>
+                  <DishPhoto src={item.image?.url} size="fill" className="rounded-none ring-0" />
+                  <span className="flex flex-1 flex-col gap-2 p-3">
+                    <span className="line-clamp-2 type-subheading text-text">{localName(item, lng)}</span>
                     {!item.isAvailable && <SoldOut />}
+                    <span className="mt-auto flex items-center justify-between gap-2">
+                      <PriceTag paisa={item.price} />
+                      <IconTile icon={Plus} />
+                    </span>
                   </span>
-                  <PriceTag paisa={item.price} />
-                  <IconTile icon={Plus} />
                 </button>
               ) : (
-                <div className="px-3 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="flex-1 type-subheading text-text">{localName(item, lng)}</span>
+                <div className="flex h-full flex-col">
+                  <DishPhoto src={item.image?.url} size="fill" className="rounded-none ring-0" />
+                  <div className="flex flex-1 flex-col gap-2 p-3">
+                    <span className="line-clamp-2 type-subheading text-text">{localName(item, lng)}</span>
                     {!item.isAvailable && <SoldOut />}
-                  </div>
-                  <div role="group" aria-label={localName(item, lng)} className="mt-2 flex flex-wrap gap-2">
-                    {item.variants.map((v) => (
-                      <Button key={v.id} variant="soft" size="lg" disabled={!item.isAvailable} onClick={() => onPick(item, v)}>
-                        {v.name}
-                        <PriceTag paisa={unit(item, v)} size="sm" />
-                      </Button>
-                    ))}
+                    <div role="group" aria-label={localName(item, lng)} className="mt-auto grid gap-2">
+                      {item.variants.map((v) => (
+                        <Button key={v.id} variant="soft" size="lg" className="w-full justify-between" disabled={!item.isAvailable} onClick={() => onPick(item, v)}>
+                          {v.name}
+                          <PriceTag paisa={unit(item, v)} size="sm" />
+                        </Button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}

@@ -14,7 +14,7 @@ import LanguageToggle from './LanguageToggle.jsx';
 import OfflineBadge from './OfflineBadge.jsx';
 import InstallAppButton from '../features/auth/InstallAppButton.jsx';
 import SocketStrip from './SocketStrip.jsx';
-import { MotionRoot, PageTransition, screenKey } from './motion/index.js';
+import { m, MotionRoot, PageTransition, screenKey, SPRING } from './motion/index.js';
 
 // The admin area has its own sidebar layout that animates its own content, so this shell must not replay the whole admin screen (sidebar included).
 const shellKey = (pathname) => (pathname.startsWith('/admin') ? '/admin' : screenKey(pathname));
@@ -107,13 +107,15 @@ function StaffShell() {
                     to={a.to}
                     className={({ isActive }) =>
                       cx(
-                        'inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-base font-medium transition-ui',
-                        isActive ? 'bg-surface-2 font-bold text-text' : 'text-text-2 hover:bg-surface-2 hover:text-text',
+                        'relative isolate inline-flex min-h-11 staff:min-h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-base font-medium transition-ui',
+                        isActive ? 'font-bold text-text' : 'text-text-2 hover:bg-surface-2 hover:text-text',
                       )
                     }
                   >
                     {({ isActive }) => (
                       <>
+                        {/* The active app's pill slides to the next one (shared layout id). */}
+                        {isActive && <m.span layoutId="staff-app-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-xl bg-surface-2 elevate-soft" />}
                         {Icon && <Icon aria-hidden="true" className="size-5" />}
                         {/* Phones: only the current app keeps its word (the other three stay icons + screen-reader names). */}
                         <span className={isActive ? undefined : 'sr-only md:not-sr-only'}>{t(a.labelKey)}</span>
@@ -147,7 +149,8 @@ function StaffShell() {
             </Button>
           </div>
         </div>
-        <SocketStrip />
+        {/* The super admin has no restaurant and so no live connection to lose: no "connection down" strip for that role. */}
+        {user?.role !== 'superadmin' && <SocketStrip />}
         <ConfirmDialog
           open={unsent > 0}
           tone="danger"

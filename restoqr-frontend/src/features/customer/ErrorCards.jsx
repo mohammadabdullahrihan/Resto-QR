@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '../../components/BrandLogo.jsx';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
-import { Button, Card, EmptyState, Illustration } from '../../components/ui/index.js';
+import { Button, EmptyState, Illustration } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
 
 /**
@@ -10,12 +11,13 @@ import { errorMessage } from '../../lib/errors.js';
 function ErrorCard({ scene, title, body, action }) {
   return (
     <main className="mx-auto w-full w-customer p-4">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        <BrandMark size="lg" className="rounded-2xl elevate-soft" />
         <LanguageToggle />
       </div>
-      <Card variant="flat" className="mt-4">
+      <div className="surface-soft mt-6">
         <EmptyState as="h1" illustration={<Illustration name={scene} />} title={title} body={body} action={action} />
-      </Card>
+      </div>
     </main>
   );
 }
@@ -23,7 +25,7 @@ function ErrorCard({ scene, title, body, action }) {
 /** C-ERR: the table token is wrong, expired, rotated or the table was switched off. There is no retry: it cannot heal itself. */
 export function InvalidQr() {
   const { t } = useTranslation();
-  return <ErrorCard scene="table" title={t('customer.invalidQr.title')} body={t('customer.invalidQr.body')} />;
+  return <ErrorCard scene="qr" title={t('customer.invalidQr.title')} body={t('customer.invalidQr.body')} />;
 }
 
 /** The restaurant is suspended: nothing can be ordered, and nothing about why is shown. */

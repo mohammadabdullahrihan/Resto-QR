@@ -1,29 +1,34 @@
 import { useState } from 'react';
+import { ConciergeBell, Percent, Receipt, TrendingUp, Undo2, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { dhakaDate } from '../../../lib/format.js';
 import { useNow } from '../../../lib/useNow.js';
-import { DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Skeleton, Tabs, TabPanel } from '../../../components/ui/index.js';
+import { Badge, DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Skeleton, SkeletonList, Tabs, TabPanel } from '../../../components/ui/index.js';
+import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { Stagger, StaggerItem } from '../../../components/motion/index.js';
+import DishPhoto, { useDishPhotos } from '../../../components/staff/DishPhoto.jsx';
 import { useSalesReport, useTopItems } from './api.js';
 import { dayLabel, presetRange, rangeProblem } from './helpers.js';
-import { Kpi, KpiGrid, QueryError, SignedMoney } from './parts.jsx';
+import { Count, Kpi, KpiGrid, MoneyCount, QueryError, SignedCount, SignedMoney } from './parts.jsx';
 
 const PRESETS = ['today', 'days7', 'days30', 'custom'];
 // Gross and net answer the page's question, so they lead; the rest of the sum sits beside them at a lower weight.
 const LEAD = [
-  ['gross', 'ops.reports.cards.gross', 'money'],
-  ['net', 'ops.reports.cards.net', 'signed'],
+  ['gross', 'ops.reports.cards.gross', 'money', TrendingUp, 'brand'],
+  ['net', 'ops.reports.cards.net', 'signed', Wallet, 'success'],
 ];
 const MORE = [
-  ['orders', 'ops.reports.cards.orders', 'count'],
-  ['vat', 'ops.reports.cards.vat', 'money'],
-  ['serviceCharge', 'ops.reports.cards.serviceCharge', 'money'],
-  ['refunds', 'ops.reports.cards.refunds', 'money'],
+  ['orders', 'ops.reports.cards.orders', 'count', Receipt, 'info'],
+  ['vat', 'ops.reports.cards.vat', 'money', Percent, 'warning'],
+  ['serviceCharge', 'ops.reports.cards.serviceCharge', 'money', ConciergeBell, 'violet'],
+  ['refunds', 'ops.reports.cards.refunds', 'money', Undo2, 'danger'],
 ];
+const RANK_TONE = ['brand', 'violet', 'teal']; // the podium; the rest are neutral
 
 function Figure({ value, kind }) {
-  if (kind === 'count') return <span className="tabular-nums">{value}</span>;
-  return kind === 'signed' ? <SignedMoney paisa={value} /> : <Money paisa={value} />;
+  if (kind === 'count') return <Count value={value} />;
+  return kind === 'signed' ? <SignedCount paisa={value} /> : <MoneyCount paisa={value} />;
 }
 
 export default function ReportsPage() {
@@ -51,21 +56,7 @@ export default function ReportsPage() {
     { key: 'net', header: t('ops.reports.byDay.net'), align: 'right', render: (r) => <SignedMoney paisa={r.net} /> },
   ];
   const topRows = top.data ?? [];
-  const topColumns = [
-    {
-      key: 'name',
-      header: t('ops.reports.top.name'),
-      render: (r) => (
-        <span className="flex items-center gap-3 py-1">
-          <span className="w-6 text-right tabular-nums text-text-2">{topRows.indexOf(r) + 1}.</span>
-          <span>{r.name}</span>
-        </span>
-      ),
-    },
-    { key: 'qty', header: t('ops.reports.top.qty'), align: 'right' },
-    { key: 'revenue', header: t('ops.reports.top.revenue'), align: 'right', render: (r) => <Money paisa={r.revenue} /> },
-  ];
-
+  const photos = useDishPhotos();
   return (
     <section>
       <PageHeader title={t('ops.reports.title')} subtitle={ready ? t('ops.reports.period', { from: dayLabel(range.from), to: dayLabel(range.to) }) : undefined} />
@@ -96,13 +87,13 @@ export default function ReportsPage() {
         {ready && data && (
           <>
             <KpiGrid className="grid-cols-2 sm:grid-cols-4">
-              {LEAD.map(([key, label, kind]) => (
-                <Kpi key={key} size="lead" label={t(label)} className="sm:col-span-2">
+              {LEAD.map(([key, label, kind, icon, tone]) => (
+                <Kpi key={key} size="lead" label={t(label)} icon={icon} tone={tone} className="sm:col-span-2">
                   <Figure value={data[key]} kind={kind} />
                 </Kpi>
               ))}
-              {MORE.map(([key, label, kind]) => (
-                <Kpi key={key} label={t(label)} hint={key === 'refunds' ? t('ops.reports.refundCount', { count: data.refundCount }) : undefined}>
+              {MORE.map(([key, label, kind, icon, tone]) => (
+                <Kpi key={key} label={t(label)} icon={icon} tone={tone} hint={key === 'refunds' ? t('ops.reports.refundCount', { count: data.refundCount }) : undefined}>
                   <Figure value={data[key]} kind={kind} />
                 </Kpi>
               ))}
@@ -123,16 +114,34 @@ export default function ReportsPage() {
           <>
             <SectionHeader className="mt-8" title={t('ops.reports.top.title')} />
             {top.isError && <QueryError error={top.error} onRetry={() => top.refetch()} />}
-            {!top.isError && (
-              <DataTable
-                caption={t('ops.reports.top.title')}
-                columns={topColumns}
-                rows={topRows}
-                rowKey={(r) => r.menuItemId}
-                loading={top.isPending}
-                empty={<EmptyState illustration={<Illustration name="plate" className="w-32" />} title={t('ops.reports.top.empty')} />}
-              />
-            )}
+            {!top.isError &&
+              (top.isPending ? (
+                <SkeletonList rows={3} rowClassName="h-20" />
+              ) : topRows.length === 0 ? (
+                <EmptyState illustration={<Illustration name="plate" className="w-32" />} title={t('ops.reports.top.empty')} />
+              ) : (
+                <Stagger as="ol" inView={false} gap={0.05} aria-label={t('ops.reports.top.title')} className="grid gap-3 md:grid-cols-2">
+                  {topRows.map((r, i) => (
+                    <StaggerItem as="li" key={r.menuItemId}>
+                      <SoftCard bare className="h-full">
+                        <div className="flex h-full items-center gap-3 rounded-2xl bg-surface p-3">
+                          <Badge tone={RANK_TONE[i] ?? 'neutral'} className="min-w-8 justify-center tabular-nums">
+                            {i + 1}
+                          </Badge>
+                          <DishPhoto id={r.menuItemId} photos={photos} size="lg" />
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-2 break-words type-subheading text-text">{r.name}</p>
+                            <p className="type-meta tabular-nums">{t('ops.dashboard.popular.sold', { count: r.qty })}</p>
+                          </div>
+                          <span className="type-heading tabular-nums">
+                            <Money paisa={r.revenue} />
+                          </span>
+                        </div>
+                      </SoftCard>
+                    </StaggerItem>
+                  ))}
+                </Stagger>
+              ))}
           </>
         )}
       </TabPanel>

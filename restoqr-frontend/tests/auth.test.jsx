@@ -1,4 +1,4 @@
-import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { Suspense } from 'react';
 import LoginPage from '../src/features/auth/LoginPage.jsx';
@@ -48,6 +48,15 @@ describe('lib/auth: two-factor login contract', () => {
 });
 
 describe('login screen', () => {
+  test('the brand panel carries an order-card picture that assistive tech skips', async () => {
+    renderScreen(<LoginPage />, { path: '/login', route: '/login' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'সাইন ইন' })).toBeInTheDocument();
+    const art = screen.getByText('অর্ডার #24').closest('[aria-hidden="true"]');
+    expect(art).not.toBeNull();
+    expect(art.querySelectorAll('img').length).toBeGreaterThanOrEqual(3); // round dish photos, all decorative
+    expect([...art.querySelectorAll('img')].every((i) => i.getAttribute('alt') === '')).toBe(true);
+  });
+
   test('email and PIN are two tabs; each form keeps its panel id and its hint; the brand panel states real product facts', async () => {
     const { container } = renderScreen(<LoginPage />, { path: '/login', route: '/login' });
     expect(await screen.findByRole('heading', { level: 1, name: 'সাইন ইন' })).toBeInTheDocument();
@@ -179,6 +188,16 @@ describe('forced password change', () => {
     expect(api.mock.calls[0][1].headers.Authorization).toBe('Bearer tmp-token');
     expect(useAuthStore.getState().limited).toBeNull();
     expect(useAuthStore.getState().accessToken).toBe('access-1');
+  });
+
+  test('a live checklist ticks off the rules as the new password is typed', async () => {
+    limited();
+    mockApi({ 'POST /auth/change-password': SESSION({ role: 'owner' }) });
+    mount();
+    const rules = within(screen.getByRole('list', { name: 'পাসওয়ার্ডের শর্ত' })).getAllByRole('listitem');
+    expect(rules.map((li) => li.textContent.includes('পূরণ হয়েছে'))).toEqual([false, false, false]);
+    fillAll();
+    expect(rules.map((li) => li.textContent.includes('পূরণ হয়েছে'))).toEqual([true, true, true]);
   });
 
   test('invalid input is stopped before the server is called', async () => {

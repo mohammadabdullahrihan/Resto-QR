@@ -63,10 +63,11 @@ describe('S1 restaurants list', () => {
     expect(screen.getByText('QR বেসিক')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'নতুন রেস্টুরেন্ট' })).toHaveAttribute('href', '/super/restaurants/new');
     // the summary cards count what is loaded: 2 restaurants, 1 active, 1 suspended
-    const card = (label) => screen.getByText(label).closest('div.surface-flat');
-    expect(card('মোট রেস্টুরেন্ট')).toHaveTextContent('2');
-    expect(card('চালু রেস্টুরেন্ট')).toHaveTextContent('1');
-    expect(card('স্থগিত রেস্টুরেন্ট')).toHaveTextContent('1');
+    // (the figures count up from 0, so the end value is awaited)
+    const card = (label) => screen.getByText(label).closest('div.rounded-2xl');
+    await waitFor(() => expect(card('মোট রেস্টুরেন্ট')).toHaveTextContent('2'));
+    await waitFor(() => expect(card('চালু রেস্টুরেন্ট')).toHaveTextContent('1'));
+    await waitFor(() => expect(card('স্থগিত রেস্টুরেন্ট')).toHaveTextContent('1'));
   });
 
   test('suspends after a confirmation dialog, then shows a toast', async () => {
@@ -228,7 +229,7 @@ describe('S3 restaurant detail', () => {
     });
     at();
     expect(await screen.findByRole('heading', { name: 'রুচি ঘর' })).toBeInTheDocument();
-    expect(screen.getByText('9')).toBeInTheDocument();
+    expect(await screen.findByText('9')).toBeInTheDocument(); // counts up from 0
     expect(screen.getByText('5%')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'স্থগিত করুন' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'স্থগিত করুন' }));

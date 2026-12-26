@@ -42,7 +42,14 @@
         "audit": "Who changed what",
         "staff": "Staff and PINs",
         "settings": "VAT, logo, taking orders"
-      }
+      },
+      "popular": {
+        "title": "Popular dishes",
+        "subtitle": "Best sellers over the last 7 days",
+        "sold": "{{count}} sold"
+      },
+      "avgBill": "Average bill",
+      "updatedAt": "Updated {{time}}"
     },
     "refunds": {
       "title": "Refund approvals",
@@ -292,7 +299,9 @@
       "ownerRoleFixed": "The owner's role cannot be changed",
       "roleHintPin": "You can switch between waiter and kitchen. To move someone to a role that signs in by email, add a new staff member.",
       "roleHintEmail": "You can switch between cashier and manager. To move someone to a role that signs in with a PIN, add a new staff member.",
-      "roleChangeWarning": "Changing the role signs them out right away. They must sign in again."
+      "roleChangeWarning": "Changing the role signs them out right away. They must sign in again.",
+      "lastLoginAt": "Last sign-in: {{when}}",
+      "neverLoggedIn": "Has not signed in yet"
     },
     "settings": {
       "title": "Restaurant settings",
@@ -340,7 +349,8 @@
       },
       "profileHint": "Your restaurant's name, phone and address",
       "ratesHint": "Added to every bill at these rates",
-      "orderingHint": "How guests' orders come in"
+      "orderingHint": "How guests' orders come in",
+      "code": "Restaurant code"
     }
   }
 }

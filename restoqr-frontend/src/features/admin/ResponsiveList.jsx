@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { Card, DataTable } from '../../components/ui/index.js';
+import { DataTable } from '../../components/ui/index.js';
+import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
+import FadeIn from '../../components/staff/FadeIn.jsx';
+import SoftCard from '../../components/staff/SoftCard.jsx';
 
 // Admin lists (03 §7.14): a real table from `md` (768 px) up, stacked cards below it. On a 390 px phone the
 // last "actions" column of a table sits off-screen, so each row becomes a card with its buttons underneath.
@@ -36,19 +39,21 @@ export default function ResponsiveList({ columns, rows, rowKey = (r) => r.id, lo
       ...columns,
       { key: 'actions', header: actionsHeader, render: (row) => <div className="flex gap-2 whitespace-nowrap py-1">{actions(row, {})}</div> },
     ];
-    return <DataTable caption={caption} columns={all} rows={rows} rowKey={rowKey} loading={loading} empty={empty} />;
+    const table = <DataTable caption={caption} columns={all} rows={rows} rowKey={rowKey} loading={loading} empty={empty} />;
+    // A table with data fades in once (dense rows stay calm and flat); the skeleton and the empty state appear as they are.
+    return loading || !rows.length ? table : <FadeIn>{table}</FadeIn>;
   }
 
   return (
-    <ul aria-label={caption} className={cardsOnly ? 'grid gap-3 md:grid-cols-2' : 'space-y-3'}>
-      {rows.map((row) => (
-        <li key={rowKey(row)}>
-          <Card className="h-full min-w-0 space-y-3 break-words">
+    <AnimatedList aria-label={caption} className={cardsOnly ? 'grid gap-4 md:grid-cols-2' : 'space-y-4'}>
+      {rows.map((row, i) => (
+        <ListItem key={rowKey(row)} index={i}>
+          <SoftCard lift className="h-full" innerClassName="min-w-0 space-y-3 break-words p-4">
             {card(row)}
             <div className="flex flex-wrap gap-2">{actions(row, STACKED_BUTTON)}</div>
-          </Card>
-        </li>
+          </SoftCard>
+        </ListItem>
       ))}
-    </ul>
+    </AnimatedList>
   );
 }

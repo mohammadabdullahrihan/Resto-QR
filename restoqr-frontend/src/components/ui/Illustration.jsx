@@ -91,9 +91,70 @@ const SCENES = {
       <ellipse cx="80" cy="61" rx="12" ry="3.5" className="fill-brand-soft-2" />
     </>
   ),
+  // An empty shopping bag with a smile: the empty cart.
+  basket: (
+    <>
+      <path d="M64 54v-8a16 16 0 0 1 32 0v8" className="fill-none stroke-primary-hover" strokeWidth="5" strokeLinecap="round" />
+      <ellipse cx="80" cy="103" rx="38" ry="4" className="fill-primary-hover" />
+      <rect x="44" y="52" width="72" height="50" rx="8" className="fill-primary" />
+      <path d="M102 52h6a8 8 0 0 1 8 8v34a8 8 0 0 1-8 8h-6z" className="fill-primary-hover" />
+      <path d="M44 62h72v-2a8 8 0 0 0-8-8H52a8 8 0 0 0-8 8z" className="fill-brand-soft-2" />
+      <circle cx="68" cy="78" r="2.5" className="fill-primary-text" />
+      <circle cx="88" cy="78" r="2.5" className="fill-primary-text" />
+      <path d="M70 88q9 7 18 0" className="fill-none stroke-primary-text" strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  // A plate with a red cross: the order could not be taken, or was cancelled.
+  sorry: (
+    <>
+      <path d="M32 54v34M28 54v10a4 4 0 0 0 8 0V54M132 54v34M128 54c0 14 8 14 8 14" className="fill-none stroke-primary opacity-60" strokeWidth="2.5" strokeLinecap="round" />
+      <ellipse cx="80" cy="76" rx="44" ry="13" className="fill-primary-hover" />
+      <ellipse cx="80" cy="71" rx="44" ry="13" className="fill-surface" />
+      <ellipse cx="80" cy="71" rx="30" ry="8" className="fill-brand-soft-2" />
+      <circle cx="104" cy="42" r="15" className="fill-danger-bg stroke-danger" strokeWidth="3" />
+      <path d="M98 36l12 12M110 36L98 48" className="fill-none stroke-danger" strokeWidth="3.5" strokeLinecap="round" />
+    </>
+  ),
+  // A QR code with a question mark: a QR that does not work.
+  qr: (
+    <>
+      <rect x="52" y="24" width="56" height="56" rx="8" className="fill-primary-hover" />
+      <rect x="48" y="20" width="56" height="56" rx="8" className="fill-surface" />
+      <rect x="55" y="27" width="16" height="16" rx="3" className="fill-primary" />
+      <rect x="81" y="27" width="16" height="16" rx="3" className="fill-primary" />
+      <rect x="55" y="53" width="16" height="16" rx="3" className="fill-primary" />
+      <rect x="59" y="31" width="8" height="8" rx="1.5" className="fill-surface" />
+      <rect x="85" y="31" width="8" height="8" rx="1.5" className="fill-surface" />
+      <rect x="59" y="57" width="8" height="8" rx="1.5" className="fill-surface" />
+      <path d="M78 55h6v6h-6zM90 62h6v6h-6zM78 67h6v4h-6z" className="fill-primary-hover" />
+      <circle cx="110" cy="72" r="15" className="fill-primary-hover" />
+      <circle cx="108" cy="70" r="15" className="fill-primary" />
+      <path d="M102.5 66a5.5 5.5 0 1 1 8 5c-1.5 1-2.5 2-2.5 3.5M108 80v.5" className="fill-none stroke-primary-text" strokeWidth="2.5" strokeLinecap="round" />
+    </>
+  ),
+  // A padlock: password and sign-in screens.
+  lock: (
+    <>
+      <path d="M62 56V46a18 18 0 0 1 36 0v10" className="fill-none stroke-primary-hover" strokeWidth="7" strokeLinecap="round" />
+      <rect x="53" y="55" width="60" height="46" rx="9" className="fill-primary-hover" />
+      <rect x="50" y="52" width="60" height="46" rx="9" className="fill-primary" />
+      <path d="M110 61a9 9 0 0 0-9-9h-1v46h1a9 9 0 0 0 9-9z" className="fill-primary-hover" />
+      <circle cx="80" cy="71" r="6" className="fill-primary-text" />
+      <path d="M80 75v10" className="fill-none stroke-primary-text" strokeWidth="4" strokeLinecap="round" />
+    </>
+  ),
+  // A shield with a tick: two-factor sign-in.
+  shield: (
+    <>
+      <path d="M83 22l32 10v26c0 22-14 36-32 44-18-8-32-22-32-44V32z" className="fill-primary-hover" />
+      <path d="M80 18l32 10v26c0 22-14 36-32 44-18-8-32-22-32-44V28z" className="fill-primary" />
+      <path d="M80 18l32 10v26c0 22-14 36-32 44z" className="fill-primary-hover" />
+      <path d="M65 56l11 11 19-21" className="fill-none stroke-primary-text" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
 };
 
-/** `name`: plate | receipt | bell | chart | search | table. Pass as `<EmptyState illustration={<Illustration name="receipt" />} />`. */
+/** `name`: plate | receipt | bell | chart | search | table | basket | sorry | qr | lock | shield. Pass as `<EmptyState illustration={<Illustration name="receipt" />} />`. */
 export default function Illustration({ name = 'plate', className }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 160 120" width="160" height="120" className={cx('h-auto max-w-full', className)}>

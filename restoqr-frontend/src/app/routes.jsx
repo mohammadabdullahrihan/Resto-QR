@@ -8,6 +8,7 @@ import { HOME_BY_ROLE } from '../lib/nav.js';
 import { Fallback, page } from './lazyPage.jsx';
 import { authRoutes } from '../features/auth/routes.jsx';
 import { customerRoutes } from '../features/customer/routes.jsx';
+import { marketingRoutes } from '../features/marketing/routes.jsx';
 
 // Each area owns its route list (features/<area>/routes.jsx: lazy imports + RequireRole only, nothing heavy),
 // so areas never edit this file. The staff, admin and super trees are not even listed here: they are patched in
@@ -16,18 +17,19 @@ import { customerRoutes } from '../features/customer/routes.jsx';
 // scripts/check-bundle.mjs enforces the customer budget.
 const LoginPage = lazy(() => import('../features/auth/LoginPage.jsx'));
 
-const HomePage = lazy(() => import('../features/marketing/HomePage.jsx'));
+const MarketingLayout = lazy(() => import('../features/marketing/MarketingLayout.jsx'));
 
 // A staff member who added RestoQR to the home screen opens it in standalone mode: that is a work tool, not a
 // brochure, so it goes straight to the login screen.
 const isInstalledApp = () => window.matchMedia?.('(display-mode: standalone)').matches === true || window.navigator.standalone === true;
 
-function RootRedirect() {
+// Every public page (/, /features, /how-it-works, /pricing, /about, /contact, /privacy, /terms) goes through this guard before anything of the site loads.
+function PublicGate() {
   const { user, status } = useAuthStore();
   if (status === 'loading') return <Fallback />;
   if (user) return <Navigate to={HOME_BY_ROLE[user.role]} replace />;
   if (isInstalledApp()) return <Navigate to="/login" replace />;
-  return page(<HomePage />);
+  return page(<MarketingLayout />);
 }
 
 function NotFound() {
@@ -52,7 +54,7 @@ const STAFF_PATH = /^\/(staff|admin|super)(\/|$)/;
 
 export const router = createBrowserRouter(
   [
-    { path: '/', element: <RootRedirect /> },
+    { element: <PublicGate />, children: marketingRoutes }, // the public site, eight pages in one layout (docs/02 §4.0)
     { path: '/login', element: page(<LoginPage />) },
     ...authRoutes, // forced password change, superadmin 2FA (limited sessions)
     ...customerRoutes, // no login: the table token is in the URL

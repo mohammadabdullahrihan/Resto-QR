@@ -3,7 +3,6 @@ import { Outlet, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BrandMark } from '../../components/BrandLogo.jsx';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
-import { Skeleton } from '../../components/ui/index.js';
 import { errorCode } from '../../lib/errors.js';
 import { useCartStore } from '../../stores/cartStore.js';
 import { useEntry } from './api.js';
@@ -21,7 +20,7 @@ function Header({ restaurant, table }) {
   const { t } = useTranslation();
   const logo = restaurant.logo;
   return (
-    <header className="border-b border-border-soft bg-surface px-4 pb-4 pt-3">
+    <header className="rounded-b-3xl bg-surface px-4 pb-5 pt-4 elevate-soft">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         {logo ? (
           <img
@@ -30,15 +29,15 @@ function Header({ restaurant, table }) {
             width={logo.width ?? 64}
             height={logo.height ?? 64}
             decoding="async"
-            className="size-16 shrink-0 rounded-2xl border border-border-soft bg-surface object-contain p-1"
+            className="size-16 shrink-0 rounded-2xl border border-border-soft bg-surface object-contain p-1 elevate-soft"
           />
         ) : (
-          <BrandMark size="lg" className="rounded-2xl" />
+          <BrandMark size="lg" className="rounded-2xl elevate-soft" />
         )}
         <div className="min-w-0 flex-1 basis-32 pt-1">
-          <p className="break-words type-heading">{restaurant.name}</p>
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium text-text">
-            <TableIcon className="size-4 text-primary" />
+          <p className="break-words type-title">{restaurant.name}</p>
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg ring-1 ring-brand-edge">
+            <TableIcon className="size-4" />
             {t('customer.table', { label: table.label })}
           </span>
         </div>
@@ -48,12 +47,15 @@ function Header({ restaurant, table }) {
   );
 }
 
+// A placeholder block. (Not the kit's Skeleton: its own rounded-xl would win over the shape wanted here.)
+const Skeleton = ({ className }) => <div aria-hidden="true" className={`bg-skeleton animate-shimmer ${className}`} />;
+
 function PageSkeleton() {
   const { t } = useTranslation();
   return (
     <main className="mx-auto w-full w-customer">
       <div role="status" aria-label={t('common.loading')}>
-        <Skeleton className="h-28 w-full rounded-none" />
+        <Skeleton className="h-28 w-full rounded-b-3xl" />
         <div className="flex gap-2 overflow-hidden p-4">
           <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
           <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
@@ -61,13 +63,13 @@ function PageSkeleton() {
         </div>
         <div className="space-y-3 px-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="surface-card flex gap-3 p-3">
+            <div key={i} className="surface-soft flex gap-3 p-3">
               <div className="min-w-0 flex-1 space-y-2 py-1">
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-5 w-16 max-w-full" />
+                <Skeleton className="h-5 w-3/4 rounded-xl" />
+                <Skeleton className="h-4 w-full rounded-xl" />
+                <Skeleton className="h-5 w-16 max-w-full rounded-xl" />
               </div>
-              <Skeleton className="size-28 shrink-0" />
+              <Skeleton className="size-28 shrink-0 rounded-full" />
             </div>
           ))}
         </div>

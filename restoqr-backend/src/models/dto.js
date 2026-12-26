@@ -238,7 +238,7 @@ export function toKitchenOrder(o, tableLabel) {
     tableId: idOf(o.tableId),
     ...(tableLabel !== undefined && { tableLabel }),
     status: o.status,
-    items: o.items.map((i) => ({ id: idOf(i), name: i.nameSnapshot, variant: i.variantSnapshot?.name ?? null, qty: i.qty, note: i.note ?? null, status: i.status })),
+    items: o.items.map((i) => ({ id: idOf(i), menuItemId: idOf(i.menuItemId), name: i.nameSnapshot, variant: i.variantSnapshot?.name ?? null, qty: i.qty, note: i.note ?? null, status: i.status })),
     tableNote: o.tableNote ?? null,
     placedAt: o.placedAt,
     confirmedAt: dateOrNull(o.confirmedAt),

@@ -67,7 +67,7 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
   }
 
   return (
-    <Card as="form" onSubmit={submit} noValidate aria-labelledby="pay-title" variant="flat" padding="lg" className="space-y-5">
+    <Card as="form" onSubmit={submit} noValidate aria-labelledby="pay-title" variant="raised" padding="lg" className="space-y-5 rounded-3xl elevate-lg">
       <h2 id="pay-title" className="type-heading">
         {t('cashier.pay.title')}
       </h2>

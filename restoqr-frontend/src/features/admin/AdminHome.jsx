@@ -7,13 +7,17 @@ import { useAuthStore } from '../../stores/authStore.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { EVENTS } from '../../lib/events.js';
 import { ORDER_STATUSES } from '../../lib/enums.js';
-import { dhakaDate } from '../../lib/format.js';
+import { dhakaDate, formatTime } from '../../lib/format.js';
 import { useNow } from '../../lib/useNow.js';
+import { Stagger, StaggerItem } from '../../components/motion/index.js';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Card, Money, Skeleton, StatusChip } from '../../components/ui/index.js';
-import { useOpenSessions, usePendingRefundCount, usePlacedOrders, useSalesReport, useTodayOrders } from './ops/api.js';
+import { Banner, Money, Skeleton, StatusChip } from '../../components/ui/index.js';
+import FadeIn from '../../components/staff/FadeIn.jsx';
+import SoftCard from '../../components/staff/SoftCard.jsx';
+import DishPhoto, { useDishPhotos } from '../../components/staff/DishPhoto.jsx';
+import { useOpenSessions, usePendingRefundCount, usePlacedOrders, useSalesReport, useTodayOrders, useTopItems } from './ops/api.js';
 import { dayLabel, presetRange } from './ops/helpers.js';
-import { Kpi, KpiGrid, QueryError, SignedMoney } from './ops/parts.jsx';
+import { Count, Kpi, KpiGrid, MoneyCount, QueryError, SignedCount } from './ops/parts.jsx';
 import SalesChart from './SalesChart.jsx';
 
 // Events that change today's numbers. The staff layout already refetches orders/sessions on these; the
@@ -36,8 +40,6 @@ function useLiveRefresh() {
   useSocketEvent(EVENTS.ORDER_REJECTED, refresh);
   useSocketEvent(EVENTS.ORDER_STATUS, refresh);
 }
-
-const countText = (count, more) => (more ? `${count}+` : String(count));
 
 // Quick links: the three everyday screens first, then the log and (owner only) staff and settings. A plain divided list: no icons.
 const QUICK = [
@@ -65,6 +67,9 @@ export default function AdminHome() {
   const refunds = usePendingRefundCount();
   // The last seven Dhaka days (today included) from the same reports endpoint the Reports screen uses.
   const week = useSalesReport(presetRange('days7', day));
+  const popular = useTopItems(presetRange('days7', day));
+  const photos = useDishPhotos();
+  const popularItems = (popular.data ?? []).slice(0, 6);
   const all = [sales, today, placed, sessions, refunds, week];
   const failed = all.filter((q) => q.isError);
 
@@ -84,28 +89,34 @@ export default function AdminHome() {
         <h2 className="type-subheading text-text">{t('ops.dashboard.attention')}</h2>
         <KpiGrid className="sm:grid-cols-3">
           <Kpi size="lead" inline label={t('ops.dashboard.pendingConfirm')} to="/staff/waiter" emphasis={Boolean(pending?.count)} {...state(placed)}>
-            {pending && countText(pending.count, pending.more)}
+            {pending && <Count value={pending.count} more={pending.more} />}
           </Kpi>
           <Kpi size="lead" inline label={t('ops.dashboard.pendingRefunds')} to="/admin/refunds" emphasis={Boolean(refundData?.count)} {...state(refunds)}>
-            {refundData && countText(refundData.count, refundData.more)}
+            {refundData && <Count value={refundData.count} more={refundData.more} />}
           </Kpi>
           <Kpi size="lead" inline label={t('ops.dashboard.openTables')} to="/staff/cashier" {...state(sessions)}>
-            {sessions.data}
+            {sessions.data !== undefined && <Count value={sessions.data} />}
           </Kpi>
         </KpiGrid>
 
         {/* Today's numbers: calmer, one container split by rules. Zeros are printed as zeros. */}
-        <KpiGrid className="grid-cols-3">
-          <Kpi label={t('ops.dashboard.orders')} {...state(today)}>
-            {today.data && countText(today.data.total, today.data.truncated)}
+        <KpiGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <Kpi inline label={t('ops.dashboard.orders')} {...state(today)}>
+            {today.data && <Count value={today.data.total} more={today.data.truncated} />}
           </Kpi>
-          <Kpi label={t('ops.dashboard.revenue')} {...state(sales)}>
-            {sales.data && <Money paisa={sales.data.gross} />}
+          <Kpi inline label={t('ops.dashboard.revenue')} {...state(sales)}>
+            {sales.data && <MoneyCount paisa={sales.data.gross} />}
           </Kpi>
-          <Kpi label={t('ops.dashboard.net')} {...state(sales)}>
-            {sales.data && <SignedMoney paisa={sales.data.net} />}
+          <Kpi inline label={t('ops.dashboard.net')} {...state(sales)}>
+            {sales.data && <SignedCount paisa={sales.data.net} />}
+          </Kpi>
+          <Kpi inline label={t('ops.dashboard.avgBill')} {...state(sales)}>
+            {sales.data && (sales.data.orders > 0 ? <MoneyCount paisa={Math.round(sales.data.gross / sales.data.orders)} /> : <span className="text-text-3">—</span>)}
           </Kpi>
         </KpiGrid>
+        {sales.dataUpdatedAt > 0 && (
+          <p className="text-sm text-text-3">{t('ops.dashboard.updatedAt', { time: formatTime(new Date(sales.dataUpdatedAt).toISOString()) })}</p>
+        )}
         {sales.data && sales.data.refunds > 0 && (
           <p className="text-sm text-text-2">
             {t('ops.dashboard.refundsToday', { count: sales.data.refundCount })} <Money paisa={sales.data.refunds} />
@@ -117,9 +128,11 @@ export default function AdminHome() {
         <div className="lg:col-span-2">
           <h2 className="type-subheading text-text">{t('ops.dashboard.chart.title')}</h2>
           <p className="mb-3 type-meta">{t('ops.dashboard.chart.subtitle')}</p>
-          <Card variant="flat" padding="lg">
-            <SalesChart days={week.data?.byDay ?? []} loading={week.isPending} unavailable={week.isError} />
-          </Card>
+          <FadeIn delay={0.2}>
+            <SoftCard elevate="lg" innerClassName="p-4 md:p-6">
+              <SalesChart days={week.data?.byDay ?? []} loading={week.isPending} unavailable={week.isError} />
+            </SoftCard>
+          </FadeIn>
         </div>
 
         <div>
@@ -129,36 +142,65 @@ export default function AdminHome() {
           ) : today.isError ? (
             <Banner tone="warning">{t('ops.dashboard.statusUnavailable')}</Banner>
           ) : (
-            <Card variant="flat" padding="none">
-              {today.data.total === 0 && <p className="border-b border-border-soft px-4 py-3 text-sm text-text-2">{t('ops.dashboard.noOrdersToday')}</p>}
-              <ul className="divide-y divide-border-soft">
-                {ORDER_STATUSES.map((s) => (
-                  <li key={s} className="flex items-center justify-between gap-2 px-4 py-2">
-                    <StatusChip status={s} />
-                    <span className="type-label tabular-nums">{today.data.counts[s] ?? 0}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <FadeIn delay={0.28}>
+              <SoftCard innerClassName="p-0">
+                {today.data.total === 0 && <p className="border-b border-border-soft px-4 py-3 text-sm text-text-2">{t('ops.dashboard.noOrdersToday')}</p>}
+                <ul className="divide-y divide-border-soft">
+                  {ORDER_STATUSES.map((s) => (
+                    <li key={s} className="flex min-h-12 items-center justify-between gap-2 px-4 py-2">
+                      <StatusChip status={s} />
+                      <span className="type-label tabular-nums">{today.data.counts[s] ?? 0}</span>
+                    </li>
+                  ))}
+                </ul>
+              </SoftCard>
+            </FadeIn>
           )}
         </div>
       </div>
 
+      {popularItems.length > 0 && (
+        <div>
+          <h2 className="type-subheading text-text">{t('ops.dashboard.popular.title')}</h2>
+          <p className="mb-3 type-meta">{t('ops.dashboard.popular.subtitle')}</p>
+          <Stagger as="ul" inView={false} delay={0.25} className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+            {popularItems.map((item, i) => (
+              <StaggerItem as="li" key={item.menuItemId}>
+                <SoftCard bare lift className="h-full">
+                  <div className="h-full overflow-hidden rounded-2xl bg-surface">
+                    <DishPhoto id={item.menuItemId} photos={photos} size="fill" className="rounded-none ring-0" />
+                    <div className="p-3">
+                      <p className="line-clamp-2 type-label text-text">
+                        <span className="tabular-nums text-text-2">{i + 1}. </span>
+                        {item.name}
+                      </p>
+                      <p className="mt-1 type-meta tabular-nums">{t('ops.dashboard.popular.sold', { count: item.qty })}</p>
+                    </div>
+                  </div>
+                </SoftCard>
+              </StaggerItem>
+            ))}
+          </Stagger>
+        </div>
+      )}
+
       <div>
         <h2 className={H2}>{t('ops.dashboard.quickLinks')}</h2>
-        <ul className="surface-flat divide-y divide-border-soft overflow-hidden">
+        <Stagger as="ul" inView={false} delay={0.3} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {quick.map(([to, name]) => (
-            <li key={to}>
-              <Link to={to} className="flex min-h-12 items-center gap-3 px-4 py-2 transition-ui hover:bg-surface-2">
-                <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
-                  <span className="block type-label text-text sm:w-1/3">{t(`adminNav.${name}`)}</span>
-                  <span className="block text-sm text-text-2">{t(`ops.dashboard.quick.${name}`)}</span>
-                </span>
-                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-text-3" />
-              </Link>
-            </li>
+            <StaggerItem as="li" key={to}>
+              <SoftCard bare lift className="h-full">
+                <Link to={to} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-4 py-3 transition-ui hover:bg-surface-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block type-label text-text">{t(`adminNav.${name}`)}</span>
+                    <span className="block text-sm text-text-2">{t(`ops.dashboard.quick.${name}`)}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-text-3" />
+                </Link>
+              </SoftCard>
+            </StaggerItem>
           ))}
-        </ul>
+        </Stagger>
       </div>
     </section>
   );

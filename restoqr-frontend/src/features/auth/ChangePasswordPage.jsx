@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check, KeyRound, Lock } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, buttonClass, Input, toast } from '../../components/ui/index.js';
@@ -8,6 +9,20 @@ import { errorMessage } from '../../lib/errors.js';
 import { useAuthStore, isSignedIn } from '../../stores/authStore.js';
 import AuthShell from './AuthShell.jsx';
 import { MIN_PASSWORD, validatePasswords } from './passwordRules.js';
+
+/** One line of the live checklist under the new-password field: a green tick once it holds, an empty ring until then (the words say the same). */
+function Rule({ ok, children }) {
+  const { t } = useTranslation();
+  return (
+    <li className={`flex items-center gap-2 text-sm ${ok ? 'text-text' : 'text-text-2'}`}>
+      <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-success-bg text-success' : 'border border-border-strong bg-surface'}`}>
+        {ok && <Check className="size-3" strokeWidth={3} />}
+      </span>
+      {children}
+      <span className="sr-only">{t(ok ? 'auth.changePassword.ruleMet' : 'auth.changePassword.ruleOpen')}</span>
+    </li>
+  );
+}
 
 /**
  * `/change-password`: the one screen a limited session (`limited: 'password'`, i.e. a temporary password) can reach.
@@ -52,9 +67,10 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <AuthShell title={t('auth.changePassword.title')} intro={t(forced ? 'auth.changePassword.introForced' : 'auth.changePassword.intro')}>
+    <AuthShell scene="lock" title={t('auth.changePassword.title')} intro={t(forced ? 'auth.changePassword.introForced' : 'auth.changePassword.intro')}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <Input
+          icon={Lock}
           label={t('auth.changePassword.current')}
           type="password"
           autoComplete="current-password"
@@ -65,8 +81,8 @@ export default function ChangePasswordPage() {
           size="lg"
         />
         <Input
+          icon={KeyRound}
           label={t('auth.changePassword.next')}
-          hint={t('auth.changePassword.rules', { count: MIN_PASSWORD })}
           type="password"
           autoComplete="new-password"
           required
@@ -76,6 +92,7 @@ export default function ChangePasswordPage() {
           size="lg"
         />
         <Input
+          icon={KeyRound}
           label={t('auth.changePassword.confirm')}
           type="password"
           autoComplete="new-password"
@@ -85,6 +102,11 @@ export default function ChangePasswordPage() {
           error={message('confirm')}
           size="lg"
         />
+        <ul aria-label={t('auth.changePassword.rulesList')} className="space-y-1 rounded-2xl bg-surface-2 p-3">
+          <Rule ok={form.next.length >= MIN_PASSWORD}>{t('auth.changePassword.ruleLength', { count: MIN_PASSWORD })}</Rule>
+          <Rule ok={form.next.length > 0 && form.next !== form.current}>{t('auth.changePassword.ruleDifferent')}</Rule>
+          <Rule ok={form.confirm.length > 0 && form.confirm === form.next}>{t('auth.changePassword.ruleMatch')}</Rule>
+        </ul>
 
         {error && <Banner tone="danger">{error}</Banner>}
 

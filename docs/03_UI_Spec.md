@@ -6,7 +6,7 @@
 > - **No gradients, no glow, no resting shadows.** `--brand-from/to` and `--brand-from-hover/to-hover` are now the same single colour (`primary` / `primary-hover`); `bg-gradient-*` utilities render flat; `--elevation-sm|md|raised|glow` are `none`. Only `--elevation-lg` stays, for what floats (dialogs, sheets, menus, the FAB). Surfaces are separated by a 1px `border-soft` and a tone step. The only gradient left is the loading skeleton shimmer.
 > - **Ground** is `--bg #f8f7f5` (near-neutral); `--bg-glow` equals `--bg` (kept so nothing breaks). `theme-color` and the PWA `background_color` match.
 > - **Icons are bare outline icons** (`IconTile` has no tinted square; only success/warning/danger/info glyphs take a colour). **KPIs are a label over a number**, no icon, no sparkline; `StatCard` is a flat card; dashboards group KPIs in one container divided by 1px rules and lead with the screen's one question.
-> - **Active nav** = neutral `surface-2` pill, no coloured bar. **Switch on** = ink fill, not brand orange. **Tables** = plain rows split by 1px rules, no zebra, no header band, right-aligned tabular figures.
+> - **Active nav** = neutral `surface-2` pill, no coloured bar. **Switch on** = brand fill with a check in the thumb (was ink fill until D46). **Tables** = rows split by 1px rules, no zebra, a tinted `surface-2` header band (D46), a warm `brand-soft` row hover, right-aligned tabular figures.
 > - Brand orange is for the one main action, prices and the data that matters (e.g. today's bar), not for chrome.
 > - Rows of identical icon-topped cards are not used on the marketing page or dashboards.
 > - **Hero cards (D41, replaces the D38 3D scene):** the owner rejected the 3D hero objects (burger, pizza, donut, bell) as poor. The home hero is three soft phone-sized cards (`features/marketing/HeroPhones.jsx`: the guest's menu, the kitchen ticket, the cashier's bill; a white ring, a soft panel, a wide soft shadow `elevate-lg`) with round, tilted photos of real dishes (CC0, `public/brand/dishes`) half outside their cards, after the owner's Foodpanda reference. It is flat tones from the tokens, no 3D, no gradient. Motion (Framer Motion, D40): the cards rise in one after another, lift on hover, the photos drift slowly; static under reduced motion. Decorative (`aria-hidden`), the text beside it says the same. The six empty-state objects in `ui/Illustration.jsx` (plate, receipt, bell, chart, search, table) keep their light extruded look and 3 px CSS float. The customer app has no hero cards (first-load budget).
@@ -137,6 +137,7 @@
 | `text-2xl` | 24 / 36 | 700 | page titles |
 | `text-3xl` | 30 / 42 | 700 | brand/hero, big status (customer tracking) |
 | `text-4xl` | 36 / 48 | 700 | public home hero headline only (from `md`; phones use `text-3xl`) |
+| `text-display` | 72 / 72 (from `md`: `text-display-lg` 208 / 208) | 700 | the public footer's oversized "RestoQR" name only (decorative, `aria-hidden`, 20% opacity of `primary-text`) |
 | `text-kds` | 28 / 40 (item lines), 40 / 52 (order no./timer) | 700 | No longer used by the kitchen board (D39: it uses `text-2xl` order no., `text-xl` item lines and timer); kept only for the home-page product preview |
 
 Weights allowed: 400, 500, 700 only.
@@ -213,16 +214,16 @@ Numeric fields: `inputMode="numeric"`, `pattern`. PIN input: masked dots, `autoc
 `role=tablist` on a `surface-2` track (radius `xl`); selected = `surface` bg + shadow-sm + `text` (`lg`); unselected = `text-2`. Count badges use the brand gradient. Min height 44. Arrow-key navigation.
 
 ### 7.6 Quantity stepper
-`− n +` with 44×44 buttons, `n` is `tabular-nums`, announces value via `aria-live=polite`. `−` at 1 on a cart line → becomes trash (remove) with 5 s undo toast. Max 20.
+`− n +` in one rounded pill (`surface-2`, hairline edge) with round 44×44 buttons (the minus on `surface`, the plus filled with the primary colour), `n` is `tabular-nums`, announces value via `aria-live=polite`. `−` at 1 on a cart line → becomes trash (remove) with 5 s undo toast. Max 20.
 
 ### 7.7 Bottom sheet / modal
 Scrim `--color-overlay` + `backdrop-blur-sm`, fades in; sheet `surface`, `radius 3xl` (top; dialog all corners), hairline border, `shadow-lg`, slides up / pops in (motion allowed only), drag handle (customer sheet), footer separated by `border-soft`, focus trapped, `Esc`/scrim closes unless a form is dirty (then confirm). Max-height 90 dvh, internal scroll. Modals announce via `role=dialog aria-modal aria-labelledby`.
 
 ### 7.8 Toast
-Bottom-center (phone) / top-right (desktop), 4 s (errors 6 s, actions with Undo 5 s), `role=status` (errors `role=alert`), max 3 stacked. Never the only place an error appears for form failures.
+Bottom-center (phone, lifted 6 rem so it never covers the customer's cart bar or the waiter's bottom bars; D46) / top-right (desktop), 4 s (errors 6 s, actions with Undo 5 s), `role=status` (errors `role=alert`), max 3 stacked. Never the only place an error appears for form failures.
 
 ### 7.9 Banner (inline)
-`info|warning|danger|success` → `-bg` fill, `-` text, 4 px left border, `radius xl`, `shadow-sm`, icon + text. Used for offline, sold-out, ordersDisabled, socket-down.
+`info|warning|danger|success` → `-bg` fill, a faint tone border, `radius 2xl`, the icon in a round `surface` tile with `shadow-sm`, text. (The 4 px left border went in D46.) Used for offline, sold-out, ordersDisabled, socket-down.
 
 ### 7.10 Badge (connectivity) — `OfflineBadge` ✔B; `warning` styling; text from `offline.*`.
 

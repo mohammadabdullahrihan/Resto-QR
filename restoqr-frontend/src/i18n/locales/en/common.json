@@ -55,7 +55,10 @@
     "on": "On",
     "off": "Off",
     "requiredLegend": "Fields marked * are required",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "showValue": "Show {{label}}",
+    "hideValue": "Hide {{label}}",
+    "capsLock": "Caps Lock is on"
   },
   "auth": {
     "signIn": "Sign in",

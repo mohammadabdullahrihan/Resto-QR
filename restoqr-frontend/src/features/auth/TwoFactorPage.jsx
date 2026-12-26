@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Copy, Printer } from 'lucide-react';
+import { Check, Copy, KeyRound, Printer, QrCode, Smartphone } from 'lucide-react';
 import { Banner, Button, buttonClass, Input, Spinner, toast } from '../../components/ui/index.js';
 import { Fallback } from '../../app/lazyPage.jsx';
 import { activateTwoFactor, startTwoFactorEnrolment, HOME_BY_ROLE } from '../../lib/auth.js';
@@ -62,12 +62,12 @@ function Scan({ enrolment, onActivated }) {
           {t('auth.enroll.step1')}
         </h2>
         <div className="flex min-h-12 justify-center">
-          {src && <img src={src} width={224} height={224} alt={t('auth.enroll.qrAlt')} className="rounded-md" />}
+          {src && <img src={src} width={224} height={224} alt={t('auth.enroll.qrAlt')} className="rounded-2xl border border-border-soft bg-surface p-1 elevate-soft" />}
           {!src && !failed && <Spinner />}
         </div>
         {failed && <Banner tone="warning">{t('auth.enroll.qrFailed')}</Banner>}
         <p className="text-sm text-text-2">{t('auth.enroll.manual')}</p>
-        <code dir="ltr" className="block select-all break-all rounded-md bg-surface-2 px-3 py-2 text-lg font-medium">
+        <code dir="ltr" className="block select-all break-all rounded-2xl bg-surface-2 px-4 py-3 text-lg font-medium">
           {group(enrolment.secret)}
         </code>
       </section>
@@ -118,11 +118,11 @@ function RecoveryCodes({ codes, onContinue }) {
         data-print-codes
         aria-label={t('auth.enroll.recoveryList')}
         dir="ltr"
-        className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface p-4 print:gap-4 print:p-0"
+        className="grid grid-cols-2 gap-2 rounded-3xl border border-border-soft bg-surface-2 p-3 print:gap-4 print:p-0"
       >
         {codes.map((c) => (
-          <li key={c} className="print:break-inside-avoid">
-            <code className="select-all text-lg font-medium print:text-2xl">{c}</code>
+          <li key={c} className="rounded-xl bg-surface px-2 py-2 text-center print:break-inside-avoid print:p-0 print:text-left">
+            <code className="select-all text-base font-medium print:text-2xl">{c}</code>
           </li>
         ))}
       </ul>
@@ -144,6 +144,34 @@ function RecoveryCodes({ codes, onContinue }) {
         {t('auth.enroll.continue')}
       </Button>
     </div>
+  );
+}
+
+const STEPS = [
+  ['start', Smartphone, 'auth.enroll.stepStart'],
+  ['scan', QrCode, 'auth.enroll.stepScan'],
+  ['codes', KeyRound, 'auth.enroll.stepSave'],
+];
+
+/** Where the setup stands: three round steps joined by a line (done = green tick, now = brand, later = grey). The words say the same. */
+function Steps({ stage }) {
+  const { t } = useTranslation();
+  const at = STEPS.findIndex(([key]) => key === stage);
+  return (
+    <ol aria-label={t('auth.enroll.stepsList')} className="mb-6 flex">
+      {STEPS.map(([key, Icon, label], i) => (
+        <li key={key} aria-current={i === at ? 'step' : undefined} className="relative flex flex-1 flex-col items-center gap-1 text-center">
+          {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-5 h-1 w-full -translate-y-1/2 rounded-full ${i <= at ? 'bg-success' : 'bg-border-soft'}`} />}
+          <span
+            aria-hidden="true"
+            className={`relative flex size-10 items-center justify-center rounded-full ring-4 ring-surface ${i === at ? 'bg-primary text-primary-text' : i < at ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
+          >
+            {i < at ? <Check className="size-5" /> : <Icon className="size-5" />}
+          </span>
+          <span className={`text-sm ${i === at ? 'font-bold text-text' : 'text-text-2'}`}>{t(label)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -191,7 +219,8 @@ export default function TwoFactorPage() {
   const title = stage === 'codes' ? t('auth.enroll.recoveryTitle') : t('auth.enroll.title');
 
   return (
-    <AuthShell title={title} intro={stage === 'start' ? t('auth.enroll.intro') : undefined} headingRef={heading}>
+    <AuthShell scene="shield" title={title} intro={stage === 'start' ? t('auth.enroll.intro') : undefined} headingRef={heading}>
+      <Steps stage={stage} />
       {stage === 'start' && (
         <div className="space-y-4">
           {error && <Banner tone="danger">{error}</Banner>}

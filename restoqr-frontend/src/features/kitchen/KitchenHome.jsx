@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
+import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
+import { m, SPRING } from '../../components/motion/index.js';
 import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Skeleton, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { EVENTS } from '../../lib/events.js';
@@ -113,16 +115,23 @@ export default function KitchenHome() {
           {COLUMNS.map((status) => {
             const list = byColumn(status);
                         return (
-              <section key={status} aria-labelledby={`kitchen-col-${status}`} className="space-y-3">
-                <h2 id={`kitchen-col-${status}`} className="flex items-center gap-2.5 rounded-xl bg-surface-2 px-4 py-2.5 text-xl font-bold">
+              <section key={status} aria-labelledby={`kitchen-col-${status}`} className="space-y-4">
+                <h2 id={`kitchen-col-${status}`} className="flex items-center gap-2.5 rounded-2xl border-2 border-surface bg-surface-2 px-4 py-2.5 text-xl font-bold elevate-soft">
                   <span aria-hidden="true" className={cx('size-3 shrink-0 rounded-full', COLUMN_DOT[status])} />
                   <span className="flex-1">{t(`kitchen.columns.${status}`)}</span>
-                  <span className="min-w-9 rounded-full bg-surface px-2.5 text-center text-lg tabular-nums">{list.length}</span>
+                  {/* The count pops when it changes (the key restarts the little scale-down). */}
+                  <m.span key={list.length} initial={{ scale: 1.3 }} animate={{ scale: 1 }} transition={SPRING} className="min-w-9 rounded-full bg-surface px-2.5 text-center text-lg tabular-nums">
+                    {list.length}
+                  </m.span>
                 </h2>
-                {list.length === 0 && <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-base text-text-2">{t('kitchen.columnEmpty')}</p>}
-                {list.map((order) => (
-                  <Ticket key={order.id} order={order} now={now} online={online} busy={busy[order.id]} onAdvance={advance} onItemReady={itemReady} />
-                ))}
+                {list.length === 0 && <p className="rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center text-base text-text-2">{t('kitchen.columnEmpty')}</p>}
+                <AnimatedList as="div" className="space-y-4">
+                  {list.map((order, i) => (
+                    <ListItem as="div" key={order.id} index={i}>
+                      <Ticket order={order} now={now} online={online} busy={busy[order.id]} onAdvance={advance} onItemReady={itemReady} />
+                    </ListItem>
+                  ))}
+                </AnimatedList>
               </section>
             );
           })}
@@ -138,8 +147,8 @@ function BoardSkeleton() {
     <LoadingStatus className="grid gap-4 lg:grid-cols-3">
       {COLUMNS.map((c) => (
         <div key={c} className="space-y-3">
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <div aria-hidden="true" className="space-y-3 rounded-xl border border-border bg-surface p-4">
+          <Skeleton className="h-12 w-full rounded-2xl" />
+          <div aria-hidden="true" className="space-y-3 rounded-2xl border border-border-soft bg-surface p-4 elevate-soft">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-3/4" />

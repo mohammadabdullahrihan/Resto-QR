@@ -8,6 +8,7 @@ import { elapsedSeconds, formatTime } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
 import { useConfirmOrder, useOrder, useRejectOrder, useStaffMenu, useTableLabels } from './api.js';
+import DishPhoto, { useDishPhotos } from '../../components/staff/DishPhoto.jsx';
 import MenuPicker from './MenuPicker.jsx';
 import OfflineNotice from './OfflineNotice.jsx';
 import OrderAge from './OrderAge.jsx';
@@ -73,6 +74,7 @@ function ReviewBody({ order, tableLabel }) {
   const online = useOnline();
   const now = useNow(1000);
   const menu = useStaffMenu();
+  const photos = useDishPhotos();
   const confirm = useConfirmOrder();
   const reject = useRejectOrder();
   const { serve, servingId } = useServeAction();
@@ -191,6 +193,7 @@ function ReviewBody({ order, tableLabel }) {
             <li key={line.key} data-line-key={line.key}>
               <Card className={cx(soldOut && 'outline outline-2 outline-danger')}>
                 <div className="flex items-start gap-3">
+                  <DishPhoto id={line.menuItemId} photos={photos} />
                   <div className="min-w-0 flex-1">
                     <p className="type-subheading text-text">{name}</p>
                     {line.variantName && <p className="type-meta">{line.variantName}</p>}

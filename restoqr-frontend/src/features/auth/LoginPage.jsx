@@ -9,8 +9,11 @@ import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import TwoFactorStep from './TwoFactorStep.jsx';
 import { Check } from 'lucide-react';
+import { KeyRound, Lock, Mail, Store } from 'lucide-react';
 import { Banner, Button, buttonClass, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
 import { BrandLogo } from '../../components/BrandLogo.jsx';
+import { MotionRoot, m } from '../../components/motion/index.js';
+import LoginArt from './LoginArt.jsx';
 
 const LAST_RESTAURANT = 'lastRestaurantCode'; // a restaurant code is not a secret
 
@@ -75,29 +78,34 @@ function LoginScreen() {
   }
 
   return (
+    <MotionRoot>
     <main className="min-h-screen-dvh lg:grid lg:grid-cols-2">
       {/* Brand panel: from lg a flat orange field beside the form; on phones the logo row above the form does the job. */}
-      <aside className="hidden bg-primary p-12 text-primary-text lg:flex lg:flex-col lg:justify-between">
+      <aside className="hidden bg-primary p-12 text-primary-text lg:flex lg:flex-col lg:justify-between lg:gap-8">
         <p>
-          <span className="inline-flex rounded-2xl bg-surface px-4 py-3">
+          <span className="inline-flex rounded-2xl bg-surface px-4 py-3 elevate-soft">
             <BrandLogo size="lg" />
           </span>
         </p>
-        <div className="space-y-8">
-          <p className="max-w-md text-4xl font-bold leading-normal">{t('auth.login.panelTitle')}</p>
-          <ul className="space-y-4 text-lg">
+        <div aria-hidden="true">
+          <LoginArt />
+        </div>
+        <div className="space-y-6">
+          <p className="max-w-md text-3xl font-bold leading-normal">{t('auth.login.panelTitle')}</p>
+          <ul className="space-y-3 text-base">
             {['p1', 'p2', 'p3'].map((k) => (
-              <li key={k} className="flex gap-3">
-                <Check aria-hidden="true" className="mt-1 size-6 shrink-0" />
-                {t(`auth.login.${k}`)}
+              <li key={k} className="flex items-start gap-3">
+                <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-text/15">
+                  <Check className="size-4" />
+                </span>
+                <span className="pt-1">{t(`auth.login.${k}`)}</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-base">{t('app.tagline')}</p>
       </aside>
 
-      <div className="flex flex-col px-5 py-6 lg:px-12">
+      <div className="flex min-h-screen-dvh flex-col px-5 py-6 lg:px-12">
         <div className="mx-auto flex w-full w-customer items-center gap-3 lg:mx-0 lg:max-w-none lg:justify-end">
           <span className="mr-auto lg:hidden">
             <BrandLogo size="md" />
@@ -107,7 +115,20 @@ function LoginScreen() {
           <LanguageToggle />
         </div>
         <div className="mx-auto flex w-full w-customer flex-1 flex-col justify-center py-8">
-          <div className="rounded-3xl bg-surface p-5 md:p-6 lg:bg-transparent lg:p-0">
+          <m.div
+            className="surface-soft relative mt-8 p-5 pt-10 md:p-6 md:pt-10 lg:mt-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}
+          >
+            <img
+              src="/brand/dishes/kacchi-biryani.webp"
+              width={320}
+              height={320}
+              alt=""
+              decoding="async"
+              className="absolute -top-8 right-6 size-16 rounded-full border-4 border-surface bg-surface object-cover elevate-soft lg:hidden"
+            />
             <h1 className="type-title text-text">{t('auth.signIn')}</h1>
             <p className="mb-5 mt-1 text-text-2">{t('auth.login.welcome')}</p>
 
@@ -147,14 +168,15 @@ function LoginScreen() {
               <form id={panelId(mode)} role="tabpanel" aria-labelledby={`tab-${mode}`} onSubmit={submit} noValidate className="space-y-4">
                 {mode === 'email' ? (
                   <>
-                    <Input name="email" label={t('auth.email')} type="email" autoComplete="username" required value={form.email} onChange={set('email')} error={fieldErrors.email} size="lg" />
-                    <Input name="password" label={t('auth.password')} type="password" autoComplete="current-password" required value={form.password} onChange={set('password')} error={fieldErrors.password} size="lg" />
+                    <Input name="email" icon={Mail} label={t('auth.email')} type="email" autoComplete="username" required value={form.email} onChange={set('email')} error={fieldErrors.email} size="lg" />
+                    <Input name="password" icon={Lock} label={t('auth.password')} type="password" autoComplete="current-password" required value={form.password} onChange={set('password')} error={fieldErrors.password} size="lg" />
                   </>
                 ) : (
                   <>
-                    <Input name="restaurantSlug" label={t('auth.restaurantCode')} autoCapitalize="none" autoCorrect="off" required value={form.restaurantSlug} onChange={set('restaurantSlug')} error={fieldErrors.restaurantSlug} size="lg" />
+                    <Input name="restaurantSlug" icon={Store} label={t('auth.restaurantCode')} autoCapitalize="none" autoCorrect="off" required value={form.restaurantSlug} onChange={set('restaurantSlug')} error={fieldErrors.restaurantSlug} size="lg" />
                     <Input
                       name="pin"
+                      icon={KeyRound}
                       label={t('auth.pin')}
                       type="password"
                       inputMode="numeric"
@@ -179,7 +201,7 @@ function LoginScreen() {
               </form>
             </>
           )}
-          </div>
+          </m.div>
           <p className="mt-4 text-center text-sm text-text-2">{t('auth.login.noAccount')}</p>
           <div className="mt-2 flex justify-center">
             <Link to="/" className={buttonClass({ variant: 'ghost' })}>
@@ -189,6 +211,7 @@ function LoginScreen() {
         </div>
       </div>
     </main>
+    </MotionRoot>
   );
 }
 

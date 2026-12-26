@@ -1,5 +1,7 @@
 import { Bell, BellOff, Check, Receipt } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
+import SoftCard from '../../components/staff/SoftCard.jsx';
 import { Button, EmptyState, Illustration, toast } from '../../components/ui/index.js';
 import { elapsedSeconds } from '../../lib/format.js';
 import { errorMessage } from '../../lib/errors.js';
@@ -29,12 +31,12 @@ export default function CallList({ query, now }) {
       actions={false}
     >
       {(calls) => (
-        <ul className="space-y-3">
-          {calls.map((call) => {
+        <AnimatedList className="space-y-4">
+          {calls.map((call, i) => {
             const { Icon, tone } = KINDS[call.type] ?? KINDS.waiter;
             return (
-              <li key={call.id}>
-                <div className="surface-flat flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+              <ListItem key={call.id} index={i}>
+                <SoftCard innerClassName="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                   <div className="min-w-0 flex-1">
                     <p className="type-heading text-text">{t('waiter.order.table', { label: call.tableLabel ?? '—' })}</p>
                     <p className={`flex items-center gap-2 text-base font-medium ${tone}`}>
@@ -47,11 +49,11 @@ export default function CallList({ query, now }) {
                     <Check aria-hidden="true" className="size-5" />
                     {t('waiter.calls.handled')}
                   </Button>
-                </div>
-              </li>
+                </SoftCard>
+              </ListItem>
             );
           })}
-        </ul>
+        </AnimatedList>
       )}
     </QueryBoundary>
   );

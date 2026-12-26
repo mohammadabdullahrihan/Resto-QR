@@ -29,5 +29,6 @@ export { default as Chip, ChipRow } from './Chip.jsx';
 export { default as Avatar, Initials } from './Avatar.jsx';
 export { initialsOf } from './initials.js';
 export { default as PriceTag } from './PriceTag.jsx';
+export { default as WhatsAppIcon } from './WhatsAppIcon.jsx';
 export { default as Illustration } from './Illustration.jsx';
 export { TONES, TONE_NAMES } from './tones.js';

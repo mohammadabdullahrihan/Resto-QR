@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BadgeCheck, BellRing, Ban, ChefHat, Check, ClipboardCheck, Clock, Utensils, WifiOff, XCircle } from 'lucide-react';
-import { Banner, Button, Card, ConfirmDialog, EmptyState, IconTile, Illustration, LoadingStatus, Money, Skeleton, StatusChip, buttonClass, toast } from '../../components/ui/index.js';
+import { ArrowLeft, BadgeCheck, BellRing, ChefHat, Check, ClipboardCheck, Clock, Utensils, WifiOff } from 'lucide-react';
+import { Banner, Button, ConfirmDialog, EmptyState, Illustration, LoadingStatus, Money, StatusChip, buttonClass, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { formatTime } from '../../lib/format.js';
 import { useCartStore } from '../../stores/cartStore.js';
@@ -11,11 +11,16 @@ import { useCancelOrder, useOrder } from './api.js';
 import CallButton from './CallButton.jsx';
 import { useCustomer } from './context.js';
 import { getSessionToken } from './session.js';
+import Plate from './Plate.jsx';
+
+// A placeholder block. (Not the kit's Skeleton: its own rounded-xl would win over the shape wanted here.)
+const Skeleton = ({ className }) => <div aria-hidden="true" className={`bg-skeleton animate-shimmer ${className}`} />;
 
 const FLOW = ['placed', 'confirmed', 'preparing', 'ready', 'served'];
 const AT = { placed: 'placedAt', confirmed: 'confirmedAt', preparing: 'preparingAt', ready: 'readyAt', served: 'servedAt' };
 // One icon per stage: the hero tile and the timeline use the same picture, so the eye links them.
-const ICON = { placed: Clock, confirmed: ClipboardCheck, preparing: ChefHat, ready: BellRing, served: Utensils, paid: BadgeCheck, rejected: XCircle, cancelled: Ban };
+const ICON = { placed: Clock, confirmed: ClipboardCheck, preparing: ChefHat, ready: BellRing, served: Utensils, paid: BadgeCheck };
+const MAX_STACK = 4; // dish photos in the status card
 const REASONS = ['out_of_stock', 'wrong_table', 'duplicate', 'kitchen_closed', 'other'];
 
 /** Live link to this table's room (socket.io is a separate chunk, loaded only here). 'connecting' | 'live' | 'down'. */
@@ -52,23 +57,23 @@ function Timeline({ order }) {
     <ol aria-label={t('customer.order.progress')}>
       {FLOW.map((step, i) => {
         const done = i <= reached;
-        const now = i === reached;
+        const now = i === reached && order.status !== 'served' && order.status !== 'paid'; // a finished meal ends on a tick, not a pulse
         const last = i === FLOW.length - 1;
         const at = order[AT[step]];
         const Icon = ICON[step];
         return (
-          <li key={step} aria-current={now ? 'step' : undefined} className="flex gap-3">
+          <li key={step} aria-current={now ? 'step' : undefined} className="flex gap-4">
             <span className="flex flex-col items-center">
               <span
                 aria-hidden="true"
-                className={`flex size-10 shrink-0 items-center justify-center rounded-full ${now ? 'bg-primary text-primary-text' : done ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
+                className={`flex size-10 shrink-0 items-center justify-center rounded-full ${now ? 'bg-primary text-primary-text elevate-soft animate-ring' : done ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
               >
                 {done && !now ? <Check className="size-5" /> : <Icon className="size-5" />}
               </span>
               {!last && <span aria-hidden="true" className={`my-1 min-h-4 w-1 flex-1 rounded-full ${i < reached ? 'bg-success' : 'bg-border-soft'}`} />}
             </span>
             <span className={`flex min-w-0 flex-1 items-start gap-2 pt-2 ${last ? '' : 'pb-3'}`}>
-              <span className={`flex-1 text-base ${now ? 'font-bold text-text' : done ? 'text-text' : 'text-text-3'}`}>
+              <span className={`flex-1 ${now ? 'text-lg font-bold text-text' : done ? 'text-base text-text' : 'text-base text-text-3'}`}>
                 {t(`customer.order.step.${step}`)}
                 <span className="sr-only"> {t(done ? 'customer.order.stepDone' : 'customer.order.stepPending')}</span>
               </span>
@@ -93,6 +98,8 @@ export default function OrderPage() {
   const cancel = useCancelOrder(orderId);
   const [asking, setAsking] = useState(false);
   const order = orderQuery.data;
+  // The customer's view of an order carries dish names only: matching them to the live menu gives each line its photo (or the plate tile).
+  const byName = useMemo(() => new Map([...byId.values()].map((it) => [it.nameBn, it])), [byId]);
 
   const menuLink = (
     <Link to={base} className={buttonClass({ variant: 'ghost', className: 'self-start' })}>
@@ -104,9 +111,9 @@ export default function OrderPage() {
   if (!order && orderQuery.isPending) {
     return (
       <LoadingStatus className="space-y-3 p-4">
-        <Skeleton className="h-8 w-1/2" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-8 w-1/2 rounded-xl" />
+        <Skeleton className="h-40 w-full rounded-3xl" />
+        <Skeleton className="h-64 w-full rounded-3xl" />
       </LoadingStatus>
     );
   }
@@ -136,6 +143,8 @@ export default function OrderPage() {
   const failed = order.status === 'rejected' || order.status === 'cancelled';
   const active = !failed && order.status !== 'paid';
   const cooking = ['placed', 'confirmed', 'preparing'].includes(order.status);
+  const done = order.status === 'served' || order.status === 'paid';
+  const HeroIcon = ICON[order.status] ?? Clock;
 
   function doCancel() {
     cancel.mutate(undefined, {
@@ -189,44 +198,66 @@ export default function OrderPage() {
         <StatusChip status={order.status} />
       </div>
 
-      <Card variant="flat" className="flex items-center gap-4">
-        <IconTile icon={ICON[order.status] ?? Clock} size="lg" solid={!failed} tone={failed ? 'danger' : 'brand'} className={cooking ? 'motion-safe:animate-pulse' : undefined} />
-        <div className="min-w-0 flex-1">
-          <p role="status" aria-live="polite" className="type-heading">
+      <section className="surface-soft flex flex-col items-center gap-3 p-6 text-center motion-safe:animate-pop-in">
+        {failed ? (
+          <Illustration name="sorry" />
+        ) : (
+          <>
+            {order.items.length > 0 && (
+              <span aria-hidden="true" className="flex -space-x-4">
+                {order.items.slice(0, MAX_STACK).map((line, i) => (
+                  <Plate key={i} item={byName.get(line.name)} eager className="size-16" />
+                ))}
+                {order.items.length > MAX_STACK && (
+                  <span className="flex size-16 items-center justify-center rounded-full border-4 border-surface bg-surface-2 text-base font-bold text-text-2 elevate-soft">+{order.items.length - MAX_STACK}</span>
+                )}
+              </span>
+            )}
+            <span
+              aria-hidden="true"
+              className={`-mt-6 flex size-12 items-center justify-center rounded-full ring-4 ring-surface elevate-soft ${done ? 'bg-success-bg text-success' : 'bg-primary text-primary-text'} ${cooking ? 'animate-ring' : ''}`}
+            >
+              <HeroIcon className="size-6" />
+            </span>
+          </>
+        )}
+        <div className="min-w-0">
+          <p role="status" aria-live="polite" className="text-2xl font-bold">
             {t(`customer.order.headline.${order.status}`)}
           </p>
-          {!failed && <p className="type-meta">{t(`customer.order.hint.${order.status}`)}</p>}
+          {!failed && <p className="mt-1 type-meta">{t(`customer.order.hint.${order.status}`)}</p>}
         </div>
-      </Card>
+      </section>
 
       {order.status === 'rejected' && (
-        <Card className="border-danger bg-danger-bg">
+        <div className="rounded-3xl border border-danger bg-danger-bg p-5">
           <p className="text-lg font-bold text-danger">{t('customer.order.rejectedTitle')}</p>
           <p className="mt-1 text-base text-text">{t(`customer.order.reason.${REASONS.includes(order.rejectionReasonCode) ? order.rejectionReasonCode : 'other'}`)}</p>
           {order.rejectionNote && <p className="mt-1 text-base text-text">{order.rejectionNote}</p>}
-          <Button className="mt-3 w-full" size="lg" onClick={orderAgain}>
-            {t('customer.order.orderAgain')}
-          </Button>
-        </Card>
-      )}
-      {order.status === 'cancelled' && (
-        <Card>
-          <p className="text-lg font-medium">{t('customer.order.cancelledTitle')}</p>
-        </Card>
+          <div className="mt-4 flex flex-col gap-2">
+            <Button className="w-full" size="lg" onClick={orderAgain}>
+              {t('customer.order.orderAgain')}
+            </Button>
+            <CallButton type="waiter" size="lg" className="w-full" />
+          </div>
+        </div>
       )}
       {!failed && (
-        <Card variant="flat">
+        <div className="surface-soft p-5">
           <Timeline order={order} />
-        </Card>
+        </div>
       )}
 
-      <Card>
-        <h2 className="mb-2 type-subheading">{t('customer.order.items')}</h2>
+      <section className="surface-soft p-5">
+        <h2 className="mb-2 type-heading">{t('customer.order.items')}</h2>
         <ul className="divide-y divide-border-soft">
           {order.items.map((line, i) => (
             <li key={i} className="flex items-start gap-3 py-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-sm font-bold tabular-nums text-text">{line.qty}×</span>
-              <span className="min-w-0 flex-1">
+              <span className="relative block size-12 shrink-0">
+                <Plate item={byName.get(line.name)} edge="border-2" className="size-full" />
+                <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 text-sm font-bold tabular-nums text-primary-text ring-2 ring-surface">{line.qty}×</span>
+              </span>
+              <span className="min-w-0 flex-1 pt-1">
                 <span className="block break-words text-base font-medium">{line.name}</span>
                 {line.variant && <span className="block text-sm text-text-2">{line.variant}</span>}
                 {line.note && <span className="block break-words text-sm text-text-2">{line.note}</span>}
@@ -258,7 +289,7 @@ export default function OrderPage() {
               </dd>
             </div>
           )}
-          <div className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-xl font-bold">
+          <div className="flex items-center justify-between rounded-2xl bg-brand-soft px-4 py-3 text-xl font-bold ring-1 ring-brand-edge">
             <dt>{t('common.total')}</dt>
             <dd className="text-brand-soft-fg">
               <Money paisa={order.total} />
@@ -266,7 +297,7 @@ export default function OrderPage() {
           </div>
         </dl>
         {order.tableNote && <p className="mt-2 break-words text-sm text-text-2">{order.tableNote}</p>}
-      </Card>
+      </section>
 
       <div className="flex flex-col gap-2">
         <Link to={base} className={buttonClass({ variant: 'soft', size: 'lg' })}>

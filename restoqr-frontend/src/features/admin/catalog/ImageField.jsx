@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus, X } from 'lucide-react';
-import { Banner, Button } from '../../../components/ui/index.js';
+import { Banner, Button, cx } from '../../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../../lib/errors.js';
 import { ACCEPT_ATTR, UploadError, uploadMenuImage } from './upload.js';
 import Thumb from './Thumb.jsx';
@@ -69,6 +69,12 @@ export default function ImageField({
   }
 
   const working = phase !== null;
+  const empty = !value && !working;
+  // The empty frame keeps the preview's size but draws its own radius and border.
+  const frameClass = previewClassName
+    .split(' ')
+    .filter((c) => !/^(border|rounded)/.test(c))
+    .join(' ');
   const label = t(`${i18nKey}.label`);
   return (
     <div role="group" aria-label={label} className="space-y-3">
@@ -78,13 +84,31 @@ export default function ImageField({
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
-            <Thumb image={value} size={480} fit={fit} alt={value ? t(`${i18nKey}.previewAlt`) : ''} className={previewClassName} />
+            <input ref={picker} type="file" accept={ACCEPT_ATTR} hidden data-testid="image-input" onChange={picked} />
+            {empty ? (
+              // No photo yet: the empty frame is itself the button, so adding one is the obvious thing to do.
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => picker.current?.click()}
+                className={cx(
+                  'flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-edge bg-brand-soft p-4 text-center text-brand-soft-fg transition-ui hover:bg-brand-soft-2 disabled:cursor-not-allowed disabled:opacity-50',
+                  frameClass,
+                )}
+              >
+                <ImagePlus aria-hidden="true" className="size-8" strokeWidth={1.75} />
+                <span className="type-label">{t(`${i18nKey}.choose`)}</span>
+              </button>
+            ) : (
+              <Thumb image={value} size={480} fit={fit} alt={value ? t(`${i18nKey}.previewAlt`) : ''} className={previewClassName} />
+            )}
             <div className="flex flex-wrap gap-2">
-              <input ref={picker} type="file" accept={ACCEPT_ATTR} hidden data-testid="image-input" onChange={picked} />
-              <Button variant="secondary" disabled={disabled || working} onClick={() => picker.current?.click()}>
-                <ImagePlus aria-hidden="true" className="size-5" />
-                {value ? t(`${i18nKey}.replace`) : t(`${i18nKey}.choose`)}
-              </Button>
+              {!empty && (
+                <Button variant="secondary" disabled={disabled || working} onClick={() => picker.current?.click()}>
+                  <ImagePlus aria-hidden="true" className="size-5" />
+                  {value ? t(`${i18nKey}.replace`) : t(`${i18nKey}.choose`)}
+                </Button>
+              )}
               {value && !working && (
                 <Button variant="ghost" disabled={disabled} onClick={() => onChange(null)}>
                   <X aria-hidden="true" className="size-5" />

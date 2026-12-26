@@ -144,7 +144,9 @@
         "call": "Calling waiter",
         "bill": "Bill requested",
         "unknown": "Status unknown"
-      }
+      },
+      "age": "for {{minutes}} min",
+      "ageHours": "for {{hours}} h {{minutes}} min"
     }
   }
 }

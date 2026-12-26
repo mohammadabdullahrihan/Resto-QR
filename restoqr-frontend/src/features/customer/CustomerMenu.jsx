@@ -4,9 +4,10 @@ import { Chip, ChipRow, PriceTag, toast } from '../../components/ui/index.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, useCartStore } from '../../stores/cartStore.js';
 import { useCustomer } from './context.js';
-import { DishIcon, PlusIcon } from './icons.jsx';
+import { PlusIcon } from './icons.jsx';
 import { getLastOrderId } from './session.js';
-import { descriptionLang, localDescription, localName, nameLang, thumbUrl, useOnline } from './util.js';
+import Plate from './Plate.jsx';
+import { descriptionLang, localDescription, localName, nameLang, useOnline } from './util.js';
 
 // The sheet is only needed after the first tap, so it is its own chunk (loaded in the background once the menu is up).
 const loadSheet = () => import('./ItemSheet.jsx');
@@ -20,68 +21,50 @@ const ItemSheet = lazy(loadSheet);
 const EmptyMenu = lazy(() => import('./EmptyMenu.jsx'));
 
 const EAGER_IMAGES = 4; // the first rows load at once (LCP); the rest wait until they are near the screen
-const MAX_TAGS = 2; // the owner's free-text tags ("ঝাল", "নিরামিষ"): the first two fit on a phone row
 
-function ItemRow({ item, index, inCart, onOpen }) {
+// Photo-led card (the home hero's language): a round dish photo breaks out over the top edge, then name, price and the round add button.
+// Two cards per row; a sold-out dish keeps its photo (dimmed, with the "শেষ" tag over it) so the customer still sees what it was.
+function ItemCard({ item, index, inCart, onOpen }) {
   const { t, i18n } = useTranslation();
-  const name = localName(item, i18n.language);
-  const description = localDescription(item);
   const soldOut = !item.isAvailable;
-  const tags = item.tags.slice(0, MAX_TAGS);
+  const description = localDescription(item);
+  const tags = item.tags.slice(0, 2); // the owner's free-text tags ("ঝাল", "নিরামিষ"): the first two fit on a card
   return (
-    <li className="scroll-mb-strip">
+    <li className="scroll-mb-strip flex">
       <button
         type="button"
         disabled={soldOut}
         onClick={() => onOpen(item)}
-        className="surface-card surface-interactive flex w-full items-start gap-3 p-3 text-left disabled:cursor-not-allowed"
+        className={`dish-card ${inCart > 0 ? 'border-primary ring-2 ring-primary' : ''}`}
       >
-        <span className="flex min-h-28 min-w-0 flex-1 flex-col gap-1 py-1">
-          <span lang={nameLang(item, i18n.language)} className={`break-words text-lg font-bold ${soldOut ? 'text-text-2' : 'text-text'}`}>
-            {name}
-          </span>
-          {description && (
-            <span lang={descriptionLang(i18n.language)} className="line-clamp-2 break-words text-sm text-text-2">
-              {description}
-            </span>
-          )}
-          {tags.length > 0 && (
-            <span className="flex flex-wrap gap-1">
-              {tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-surface-2 px-2 text-caption font-medium text-text-2">
-                  {tag}
-                </span>
-              ))}
-            </span>
-          )}
-          <span className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-            <PriceTag paisa={item.price} tone={soldOut ? undefined : 'brand'} suffix={item.variants.length > 0 ? t('customer.menu.fromPrice') : undefined} />
-            {soldOut && <span className="rounded-full bg-danger-bg px-2 text-sm font-medium text-danger">{t('customer.menu.soldOut')}</span>}
-            {inCart > 0 && <span className="rounded-full bg-primary px-2 text-sm font-medium text-primary-text">{t('customer.menu.inCart', { count: inCart })}</span>}
-          </span>
+        <Plate item={item} w={400} h={300} eager={index < EAGER_IMAGES} dim={soldOut} className="absolute -top-10 left-1/2 size-24 -translate-x-1/2" />
+        {soldOut && <span className="dish-soldout">{t('customer.menu.soldOut')}</span>}
+        <span lang={nameLang(item, i18n.language)} className={`line-clamp-2 break-words text-base font-bold ${soldOut ? 'text-text-2' : 'text-text'}`}>
+          {localName(item, i18n.language)}
         </span>
-        <span className="relative mb-3 block size-28 shrink-0">
-          <span className={`block size-full overflow-hidden rounded-xl bg-surface-2 ${soldOut ? 'opacity-60 grayscale' : ''}`}>
-            {item.image ? (
-              <img
-                src={thumbUrl(item.image.url)}
-                alt=""
-                width={400}
-                height={300}
-                loading={index < EAGER_IMAGES ? 'eager' : 'lazy'}
-                decoding="async"
-                className="size-full object-cover"
-              />
-            ) : (
-              <span aria-hidden="true" className="flex size-full items-center justify-center text-text-3">
-                <DishIcon className="size-10" />
-              </span>
-            )}
+        {description && (
+          <span lang={descriptionLang(i18n.language)} className="line-clamp-2 break-words text-sm text-text-2">
+            {description}
           </span>
+        )}
+        {tags.length > 0 && (
+          <span className="flex flex-wrap justify-center gap-1">
+            {tags.map((tag) => (
+              <span key={tag} className="dish-tag">
+                {tag}
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="mt-auto flex w-full items-end justify-between gap-1 pt-2 text-left">
+          <PriceTag paisa={item.price} tone={soldOut ? undefined : 'brand'} suffix={item.variants.length > 0 ? t('customer.menu.fromPrice') : undefined} />
           {!soldOut && (
-            <span aria-hidden="true" className="absolute -bottom-3 left-1/2 flex size-11 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-text ring-4 ring-surface">
-              <PlusIcon className="size-6" />
-            </span>
+            <>
+              {inCart > 0 && <span className="sr-only">{t('customer.menu.inCart', { count: inCart })}</span>}
+              <span aria-hidden="true" className="dish-add">
+                {inCart || <PlusIcon className="size-6" />}
+              </span>
+            </>
           )}
         </span>
       </button>
@@ -161,10 +144,11 @@ export default function CustomerMenu() {
   return (
     <div className="flex flex-1 flex-col">
       {categories.length > 0 && (
-        <nav aria-label={t('customer.menu.categories')} className="sticky top-0 z-header border-b border-border-soft bg-surface px-4 py-1">
+        <nav aria-label={t('customer.menu.categories')} className="sticky top-0 z-header bg-bg px-4 py-2">
           <ChipRow>
             {categories.map((c) => (
-              <Chip key={c.id} id={`chip-${c.id}`} active={currentCat === c.id} aria-pressed={undefined} aria-current={currentCat === c.id ? 'true' : undefined} onClick={() => jump(c.id)}>
+              <Chip key={c.id} id={`chip-${c.id}`} active={currentCat === c.id} aria-pressed={undefined} aria-current={currentCat === c.id ? 'true' : undefined} className="pl-1" onClick={() => jump(c.id)}>
+                <Plate item={c.items.find((i) => i.image)} w={80} h={80} edge="border-2" className="size-8" />
                 {localName(c, i18n.language)}
               </Chip>
             ))}
@@ -194,12 +178,13 @@ export default function CustomerMenu() {
         ) : (
           categories.map((c) => (
             <section key={c.id} id={`cat-${c.id}`} aria-labelledby={`cat-h-${c.id}`} className="scroll-mt-0">
-              <h2 id={`cat-h-${c.id}`} className="mb-3 type-heading">
+              <h2 id={`cat-h-${c.id}`} className="mb-3 flex items-center gap-2 type-heading">
+                <span aria-hidden="true" className="h-6 w-1 rounded-full bg-primary" />
                 {localName(c, i18n.language)}
               </h2>
-              <ul className="space-y-4">
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-3">
                 {c.items.map((item, i) => (
-                  <ItemRow key={item.id} item={item} index={firstIndex[c.id] + i} inCart={perItem.get(item.id) ?? 0} onOpen={setSelected} />
+                  <ItemCard key={item.id} item={item} index={firstIndex[c.id] + i} inCart={perItem.get(item.id) ?? 0} onOpen={setSelected} />
                 ))}
               </ul>
             </section>
@@ -211,7 +196,7 @@ export default function CustomerMenu() {
       <div className="pointer-events-none sticky bottom-0 z-sticky pb-safe">
         <div className="flex flex-col items-end gap-3 p-4">
           <Suspense fallback={null}>
-            <CallButton type="waiter" className="pointer-events-auto rounded-full! shadow-lg" />
+            <CallButton type="waiter" className="pointer-events-auto rounded-full! elevate-lg" />
           </Suspense>
           {itemCount > 0 && (
             <Suspense fallback={null}>

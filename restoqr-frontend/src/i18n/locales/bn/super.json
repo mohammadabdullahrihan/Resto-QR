@@ -100,6 +100,59 @@
       "total": "মোট রেস্টুরেন্ট",
       "active": "চালু রেস্টুরেন্ট",
       "suspended": "স্থগিত রেস্টুরেন্ট"
+    },
+    "nav": {
+      "label": "সুপার অ্যাডমিন মেনু",
+      "restaurants": "রেস্টুরেন্ট",
+      "inquiries": "যোগাযোগের বার্তা",
+      "newCount": "{{count}}টি নতুন বার্তা"
+    },
+    "inquiries": {
+      "title": "যোগাযোগের বার্তা",
+      "subtitle": "ওয়েবসাইটের যোগাযোগ ফর্ম থেকে আসা বার্তা",
+      "tabsLabel": "বার্তার অবস্থা",
+      "tab": {
+        "new": "নতুন",
+        "read": "পড়া হয়েছে",
+        "handled": "সম্পন্ন",
+        "all": "সব"
+      },
+      "status": {
+        "new": "নতুন",
+        "read": "পড়া হয়েছে",
+        "handled": "সম্পন্ন"
+      },
+      "listLabel": "বার্তার তালিকা",
+      "empty": "কোনো বার্তা নেই",
+      "emptyBody": "নতুন বার্তা এলে এখানে দেখা যাবে।",
+      "errorTitle": "বার্তা আনা যায়নি",
+      "stale": "নতুন তথ্য আনা যায়নি, আগের তালিকা দেখানো হচ্ছে।",
+      "more": "আরও দেখান",
+      "open": "বার্তা খুলুন: {{name}}",
+      "restaurant": "রেস্টুরেন্ট",
+      "phone": "ফোন",
+      "email": "ইমেইল",
+      "received": "এসেছে",
+      "message": "বার্তা",
+      "call": "ফোন করুন",
+      "whatsapp": "WhatsApp",
+      "markRead": "পড়া হয়েছে",
+      "markHandled": "সম্পন্ন",
+      "updateFailed": "অবস্থা বদলানো যায়নি",
+      "ago": {
+        "now": "এইমাত্র",
+        "minutes_one": "{{count}} মিনিট আগে",
+        "minutes_other": "{{count}} মিনিট আগে",
+        "hours_one": "{{count}} ঘণ্টা আগে",
+        "hours_other": "{{count}} ঘণ্টা আগে",
+        "days_one": "{{count}} দিন আগে",
+        "days_other": "{{count}} দিন আগে"
+      },
+      "callFor": "কল করুন: {{name}}",
+      "whatsappFor": "WhatsApp: {{name}}"
+    },
+    "card": {
+      "created": "যোগ হয়েছে {{date}}"
     }
   }
 }

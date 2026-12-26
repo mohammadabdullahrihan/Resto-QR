@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Armchair, Banknote, Eye, LayoutGrid, QrCode, Receipt, ScrollText, Settings2, ShieldCheck, Store, Undo2, UserCog, Utensils } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { AUDIT_ACTIONS } from '../../../lib/enums.js';
 import { formatDateTime } from '../../../lib/format.js';
-import { Avatar, Badge, Button, Card, EmptyState, Illustration, Input, Money, Select, Sheet } from '../../../components/ui/index.js';
+import { Avatar, Badge, Button, EmptyState, Illustration, Input, Money, Select, Sheet } from '../../../components/ui/index.js';
+import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { IconBadge } from '../tiles.jsx';
 import { itemsOf, useAudit, useUserDirectory } from './api.js';
 import { rangeProblem } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
@@ -17,9 +20,29 @@ const RISKY = new Set(['refund.deny', 'order.reject', 'order.cancel', 'session.c
 const MONEY_AREAS = new Set(['refund', 'payment']);
 const actionTone = (action) => (RISKY.has(action) ? 'danger' : MONEY_AREAS.has(action.split('.')[0]) ? 'warning' : 'neutral');
 
+// One icon per area of the app, so a long log can be scanned by shape as well as by word.
+const AREA_ICON = {
+  restaurant: Store,
+  user: UserCog,
+  'menu.item': Utensils,
+  'menu.category': LayoutGrid,
+  table: QrCode,
+  order: Receipt,
+  payment: Banknote,
+  refund: Undo2,
+  settings: Settings2,
+  auth: ShieldCheck,
+  session: Armchair,
+};
+const actionIcon = (action) => AREA_ICON[action.split('.').slice(0, 2).join('.')] ?? AREA_ICON[action.split('.')[0]] ?? ScrollText;
+
 function ActionBadge({ action }) {
   const { t } = useTranslation();
-  return <Badge tone={actionTone(action)}>{t(`ops.audit.actions.${action}`, { defaultValue: action })}</Badge>;
+  return (
+    <Badge tone={actionTone(action)} icon={actionIcon(action)}>
+      {t(`ops.audit.actions.${action}`, { defaultValue: action })}
+    </Badge>
+  );
 }
 
 /** Who did it: avatar + "Name (Role)", or "System". */
@@ -103,25 +126,29 @@ export default function AuditPage() {
 
   const viewLabel = (r) => t('ops.audit.viewLabel', { action: t(`ops.audit.actions.${r.action}`, { defaultValue: r.action }), time: formatDateTime(r.createdAt) });
   const rowActions = (r, btn) => (
-    <Button {...btn} variant="ghost" aria-label={viewLabel(r)} onClick={() => setOpen(r)}>
+    <Button {...btn} variant="secondary" aria-label={viewLabel(r)} onClick={() => setOpen(r)}>
+      <Eye aria-hidden="true" className="size-4" />
       {t('ops.audit.view')}
     </Button>
   );
 
-  // A phone gets a timeline-style card: who and when on top, what they did, what changed.
+  // A phone gets a timeline-style card: the action's icon tile, what happened and to what, who did it and when.
   const logCard = (r) => (
-    <div className="space-y-2">
-      <div className="flex items-start justify-between gap-3">
-        <Actor row={r} />
-        <span className="shrink-0 pt-1 text-caption tabular-nums text-text-2">{formatDateTime(r.createdAt)}</span>
+    <div className="flex items-start gap-3">
+      <IconBadge icon={actionIcon(r.action)} tone={actionTone(r.action) === 'neutral' ? 'brand' : actionTone(r.action)} size="sm" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="flex flex-wrap items-center gap-2">
+          <ActionBadge action={r.action} />
+          {r.entity && <span className="text-sm text-text-2">{t(`ops.audit.entities.${r.entity}`, { defaultValue: r.entity })}</span>}
+        </p>
+        <p className="text-sm">
+          <Summary row={r} />
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-border-soft pt-2">
+          <Actor row={r} />
+          <span className="text-caption tabular-nums text-text-2">{formatDateTime(r.createdAt)}</span>
+        </div>
       </div>
-      <p className="flex flex-wrap items-center gap-2">
-        <ActionBadge action={r.action} />
-        {r.entity && <span className="text-sm text-text-2">{t(`ops.audit.entities.${r.entity}`, { defaultValue: r.entity })}</span>}
-      </p>
-      <p className="text-sm">
-        <Summary row={r} />
-      </p>
     </div>
   );
 
@@ -129,7 +156,7 @@ export default function AuditPage() {
     <section>
       <PageHeader title={t('ops.audit.title')} subtitle={t('ops.audit.subtitle')} />
 
-      <Card variant="flat" className="mb-4">
+      <SoftCard className="mb-4">
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label={t('ops.audit.filters')}>
           <Select label={t('ops.audit.filter.action')} value={filters.action} onChange={set('action')}>
             <option value="">{t('ops.audit.filter.all')}</option>
@@ -163,7 +190,7 @@ export default function AuditPage() {
             </div>
           )}
         </form>
-      </Card>
+      </SoftCard>
 
       {query.isError && <QueryError className="mb-4" error={query.error} onRetry={() => query.refetch()} />}
 

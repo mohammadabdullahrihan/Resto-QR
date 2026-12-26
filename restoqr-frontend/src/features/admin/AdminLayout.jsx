@@ -5,7 +5,7 @@ import { BarChart3, LayoutDashboard, QrCode, ScrollText, Settings, UtensilsCross
 import { useAuthStore } from '../../stores/authStore.js';
 import { useRestaurantBrand } from '../../lib/restaurantBrand.js';
 import { cx } from '../../components/ui/index.js';
-import { PageTransition } from '../../components/motion/index.js';
+import { m, PageTransition, SPRING } from '../../components/motion/index.js';
 
 // Admin sub-navigation (02 §1): owner-only entries are hidden from managers; the server enforces it anyway.
 const LINKS = [
@@ -22,7 +22,7 @@ const LINKS = [
 /**
  * Phones: a row of pills that scrolls sideways inside its own box (the page never overflows) and keeps the active page in
  * view. md+: a labelled sidebar on the page ground (no card), the restaurant's name as its scope, and the active entry
- * marked by a neutral grey pill: no accent colour, no bar, no tinted icon.
+ * marked by one white pill with a soft shadow that slides between the entries (Framer Motion shared layout id).
  */
 export default function AdminLayout() {
   const { t } = useTranslation();
@@ -54,13 +54,19 @@ export default function AdminLayout() {
                   end={end}
                   className={({ isActive }) =>
                     cx(
-                      'flex min-h-12 items-center gap-3 whitespace-nowrap rounded-full border px-4 text-base transition-ui md:min-h-11 md:staff:min-h-12 md:rounded-lg md:border-transparent md:px-3',
-                      isActive ? 'border-border bg-surface-2 font-medium text-text' : 'border-border-soft text-text-2 hover:bg-surface-2 hover:text-text md:border-transparent',
+                      'relative isolate flex min-h-12 items-center gap-3 whitespace-nowrap rounded-full border px-4 text-base transition-ui md:min-h-11 md:staff:min-h-12 md:rounded-xl md:border-transparent md:px-3',
+                      isActive ? 'border-transparent font-medium text-text' : 'border-border-soft text-text-2 hover:bg-surface-2 hover:text-text md:border-transparent',
                     )
                   }
                 >
-                  <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />
-                  {t(`adminNav.${key}`)}
+                  {({ isActive }) => (
+                    <>
+                      {/* One pill that slides from the old entry to the new one (shared layout id), instead of each entry painting its own. */}
+                      {isActive && <m.span layoutId="admin-nav-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-full border-2 border-surface bg-surface elevate-soft md:rounded-xl" />}
+                      <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />
+                      {t(`adminNav.${key}`)}
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}

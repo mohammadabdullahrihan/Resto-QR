@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, UserPlus } from 'lucide-react';
+import { Clock, Copy, KeyRound, Pencil, UserCheck, UserPlus, UserX } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { useAuthStore } from '../../../stores/authStore.js';
 import { useOnline } from '../../../lib/syncQueue.js';
@@ -9,6 +9,7 @@ import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { Avatar, Badge, Banner, Button, ConfirmDialog, EmptyState, Illustration, Input, Select, Sheet, toast } from '../../../components/ui/index.js';
 import ResponsiveList from '../ResponsiveList.jsx';
+import { ROLE_LOOK } from '../tiles.jsx';
 import { itemsOf, useCreateUser, useResetPin, useSetUserActive, useUpdateUser, useUsers } from './api.js';
 import { isPin, randomPin } from './helpers.js';
 import { LoadMore, QueryError } from './parts.jsx';
@@ -206,7 +207,9 @@ function CreateSheet({ onClose, onCreated }) {
             </option>
           ))}
         </Select>
-        {needsEmail && <Input label={t('ops.staff.email')} type="email" autoComplete="off" dir="ltr" value={form.email} onChange={(e) => set('email')(e.target.value)} error={errors.email} />}
+        {needsEmail && (
+          <Input label={t('ops.staff.email')} type="email" autoComplete="off" dir="ltr" value={form.email} onChange={(e) => set('email')(e.target.value)} error={errors.email} />
+        )}
         {hasPin && <PinField role={form.role} value={form.pin} onChange={set('pin')} error={errors.pin} optional={!pinRequired} />}
         {formError && <Banner tone="danger">{formError}</Banner>}
         <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true" />
@@ -361,11 +364,18 @@ function ActiveChip({ active }) {
   );
 }
 
-// One neutral chip for every role: the word says it, and a hue per role is noise.
+// A tone and an icon per role (the same ones colour the avatar): the word always says it too.
 function RoleBadge({ role }) {
   const { t } = useTranslation();
-  return <Badge tone="neutral">{t(`roles.${role}`)}</Badge>;
+  const look = ROLE_LOOK[role];
+  return (
+    <Badge tone={look?.tone ?? 'neutral'} icon={look?.icon}>
+      {t(`roles.${role}`)}
+    </Badge>
+  );
 }
+
+const lastLogin = (t, u) => (u.lastLoginAt ? t('ops.staff.lastLoginAt', { when: formatDateTime(u.lastLoginAt) }) : t('ops.staff.neverLoggedIn'));
 
 export default function StaffPage() {
   const { t } = useTranslation();
@@ -413,7 +423,7 @@ export default function StaffPage() {
       header: t('ops.staff.col.name'),
       render: (u) => (
         <div className="flex items-center gap-3 py-2">
-          <Avatar name={u.name} />
+          <Avatar name={u.name} tone={ROLE_LOOK[u.role]?.tone} />
           <div className="min-w-0">
             <p>{u.name}</p>
             {u.email && (
@@ -439,19 +449,23 @@ export default function StaffPage() {
   const rowActions = (u, btn) => (
     <>
       <Button {...btn} variant="secondary" disabled={!online} onClick={() => setEditing(u)} aria-label={`${t('common.edit')}: ${u.name}`}>
+        <Pencil aria-hidden="true" className="size-4" />
         {t('common.edit')}
       </Button>
       {usesPin(u.role) && u.isActive && (
-        <Button {...btn} variant="ghost" disabled={!online} onClick={() => setResetting(u)}>
+        <Button {...btn} variant="soft" disabled={!online} onClick={() => setResetting(u)}>
+          <KeyRound aria-hidden="true" className="size-4" />
           {PIN_ROLES.includes(u.role) ? t('ops.staff.resetPin') : t('ops.staff.setApprovalPin')}
         </Button>
       )}
       {u.isActive ? (
-        <Button {...btn} variant="ghost" disabled={!online} onClick={() => setDeactivating(u)} aria-label={`${t('ops.staff.deactivate')}: ${u.name}`}>
+        <Button {...btn} variant="secondary" disabled={!online} onClick={() => setDeactivating(u)} aria-label={`${t('ops.staff.deactivate')}: ${u.name}`}>
+          <UserX aria-hidden="true" className="size-4" />
           {t('ops.staff.deactivate')}
         </Button>
       ) : (
-        <Button {...btn} variant="ghost" disabled={!online} onClick={() => toggle(u, true)} aria-label={`${t('ops.staff.reactivate')}: ${u.name}`}>
+        <Button {...btn} variant="soft" disabled={!online} onClick={() => toggle(u, true)} aria-label={`${t('ops.staff.reactivate')}: ${u.name}`}>
+          <UserCheck aria-hidden="true" className="size-4" />
           {t('ops.staff.reactivate')}
         </Button>
       )}
@@ -462,7 +476,7 @@ export default function StaffPage() {
   const staffCard = (u) => (
     <div className="space-y-3">
       <div className="flex items-start gap-3">
-        <Avatar name={u.name} size="lg" />
+        <Avatar name={u.name} size="lg" tone={ROLE_LOOK[u.role]?.tone} className={u.isActive ? undefined : 'opacity-60'} />
         <div className="min-w-0 flex-1">
           <p className="type-subheading">{u.name}</p>
           {u.email && (
@@ -476,16 +490,18 @@ export default function StaffPage() {
           </p>
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-surface-2 p-3 text-sm">
+      <div className="space-y-1 rounded-xl bg-surface-2 p-3 text-sm text-text-2">
+        <p className="flex items-center gap-2">
+          <Clock aria-hidden="true" className="size-4 shrink-0" />
+          <span>{lastLogin(t, u)}</span>
+        </p>
         {usesPin(u.role) && (
-          <>
-            <dt className="text-text-2">{t('ops.staff.col.pin')}</dt>
-            <dd>{u.hasPin ? t('ops.staff.pinSet') : t('ops.staff.pinNotSet')}</dd>
-          </>
+          <p className="flex items-center gap-2">
+            <KeyRound aria-hidden="true" className="size-4 shrink-0" />
+            <span>{u.hasPin ? t('ops.staff.pinSet') : t('ops.staff.pinNotSet')}</span>
+          </p>
         )}
-        <dt className="text-text-2">{t('ops.staff.col.lastLogin')}</dt>
-        <dd>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : t('ops.staff.never')}</dd>
-      </dl>
+      </div>
     </div>
   );
 

@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { Badge, PriceTag, StatusChip, cx } from '../../components/ui/index.js';
 import { m } from '../../components/motion/index.js';
 import { Line } from './ProductPreview.jsx';
+import { photo } from './site.js';
 
 // The hero picture: three soft phone-sized cards that show the real product (the guest's menu, the kitchen ticket, the cashier's bill)
 // with a round photo of a real dish breaking out of each card. Flat tones from the tokens, a wide soft shadow under each card, no 3D.
@@ -10,10 +11,8 @@ import { Line } from './ProductPreview.jsx';
 // Motion (Framer Motion, D40): the cards rise in one after another, lift on hover, and each photo drifts slowly. Reduced motion: still.
 // On phones only the guest's menu is drawn.
 
-const photo = (name) => `/brand/dishes/${name}.webp`;
-
 /** A round dish photo, tilted, that sits half outside its card. `drift` is how far it floats (rem steps, see the keyframes below). */
-function Plate({ name, className, delay = 0, tilt = 0 }) {
+export function Plate({ name, className, delay = 0, tilt = 0 }) {
   return (
     <m.img
       src={photo(name)}

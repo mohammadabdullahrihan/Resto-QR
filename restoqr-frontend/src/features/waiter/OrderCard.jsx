@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { CheckCheck, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, cx, PriceTag, StatusChip } from '../../components/ui/index.js';
+import SoftCard from '../../components/staff/SoftCard.jsx';
 import { elapsedSeconds } from '../../lib/format.js';
+import { DishStack, useDishPhotos } from '../../components/staff/DishPhoto.jsx';
 import OrderAge from './OrderAge.jsx';
 import { itemCount } from './orderUtils.js';
 
@@ -14,13 +16,15 @@ import { itemCount } from './orderUtils.js';
 export default function OrderCard({ order, tableLabel, now, fresh = false, showStatus = false, onServe, serving = false }) {
   const { t } = useTranslation();
   const seconds = elapsedSeconds(order.placedAt, now);
+  const photos = useDishPhotos();
   return (
-    <div className={cx('surface-flat overflow-hidden', fresh && 'animate-new-order')}>
+    <SoftCard bare lift className={cx(fresh && 'animate-new-order')}>
+      <div className="overflow-hidden rounded-2xl bg-surface">
       <Link to={`/staff/waiter/orders/${order.id}`} className="block p-4 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="type-heading text-text">{t('waiter.order.table', { label: tableLabel ?? '—' })}</span>
           {fresh && (
-            <span data-testid="fresh-chip" className="rounded-full bg-info-bg px-3 py-1 text-sm font-medium text-info">
+            <span data-testid="fresh-chip" className="rounded-full bg-info-bg px-3 py-1 text-sm font-bold text-info">
               {t('waiter.order.new')}
             </span>
           )}
@@ -29,7 +33,8 @@ export default function OrderCard({ order, tableLabel, now, fresh = false, showS
             <OrderAge seconds={seconds} plain={showStatus} />
           </span>
         </div>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3">
+          <DishStack items={order.items} photos={photos} />
           <span className="min-w-0 flex-1 text-base text-text-2">
             <span className="tabular-nums">{t('waiter.order.no', { no: order.orderNo })}</span>
             {' · '}
@@ -49,6 +54,7 @@ export default function OrderCard({ order, tableLabel, now, fresh = false, showS
           </Button>
         </div>
       )}
-    </div>
+      </div>
+    </SoftCard>
   );
 }

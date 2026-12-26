@@ -1,15 +1,18 @@
 {
   "marketing": {
-    "docTitle": "RestoQR · QR ordering for restaurants",
     "skip": "Skip to main content",
     "nav": {
       "login": "Log in",
+      "home": "Home",
       "how": "How it works",
-      "roles": "Who gets what",
       "features": "Features",
       "pricing": "Pricing",
-      "faq": "FAQ",
-      "contact": "Contact"
+      "contact": "Contact",
+      "about": "About",
+      "menu": "Menu",
+      "menuOpen": "Open the menu",
+      "menuClose": "Close the menu",
+      "aria": "Main menu"
     },
     "hero": {
       "eyebrow": "Made for restaurants in Bangladesh",
@@ -174,7 +177,12 @@
       "tagline": "QR ordering for restaurants",
       "login": "Log in",
       "product": "Product",
-      "account": "Account"
+      "account": "Account",
+      "photos": "Dish photos on this site are samples, public domain (CC0), from the WordPress Photo Directory.",
+      "talk": "Talk to us",
+      "legal": "Legal",
+      "privacy": "Privacy Policy",
+      "terms": "Terms and Conditions"
     },
     "pricing": {
       "title": "Pricing",
@@ -187,7 +195,16 @@
         "We help you set up your menu and tables",
         "First 30 days free"
       ],
-      "note": "We confirm the price with you directly when the account is opened."
+      "note": "We confirm the price with you directly when the account is opened.",
+      "h1": "One price, no hidden costs",
+      "includesTitle": "What is included",
+      "notTitle": "What we do not do",
+      "not": [
+        "We take no commission on your sales.",
+        "We never hold your money. Guests pay you directly.",
+        "There is no online payment gateway yet. The cashier records bKash and Nagad payments with the TrxID."
+      ],
+      "pageLead": "Every table, every staff member, every screen, for one monthly price."
     },
     "faq": {
       "title": "Common questions",
@@ -215,6 +232,319 @@
       "q6": {
         "q": "How are refunds kept under control?",
         "a": "The cashier requests a refund, and a manager or the owner approves it with their own PIN. Every step is written to the audit log."
+      }
+    },
+    "meta": {
+      "home": {
+        "title": "RestoQR · QR ordering for restaurants",
+        "description": "Scan the table QR, the waiter checks it, then the kitchen cooks. Billing, cash and refunds in one place, in Bangla, and the waiter keeps working offline. No commission."
+      },
+      "features": {
+        "title": "Features · RestoQR",
+        "description": "What is really in RestoQR: waiter check, taking orders offline, money worked out on the server, refunds with a PIN, an audit log and every restaurant kept separate."
+      },
+      "how": {
+        "title": "How it works · RestoQR",
+        "description": "How one order travels from the table to the till: the guest scans, the waiter checks, the kitchen cooks and the cashier bills."
+      },
+      "pricing": {
+        "title": "Pricing · RestoQR",
+        "description": "One price for RestoQR: ৳999 per month per restaurant, no setup fee, no commission, first 30 days free. The questions owners ask are answered here too."
+      },
+      "about": {
+        "title": "About · RestoQR",
+        "description": "What RestoQR is and is not: table ordering and billing software for restaurants that never holds your money. The limits are written plainly."
+      },
+      "contact": {
+        "title": "Contact · RestoQR",
+        "description": "Want RestoQR in your restaurant? Write to us or call. We open the account and help set up your menu and tables."
+      },
+      "privacy": {
+        "title": "Privacy Policy · RestoQR",
+        "description": "What RestoQR keeps, why, for how long and how it is protected, in plain language."
+      },
+      "terms": {
+        "title": "Terms and Conditions · RestoQR",
+        "description": "The rules for using RestoQR: the service, accounts, price, your data, limits of liability and closing an account."
+      }
+    },
+    "home": {
+      "howMore": "See the whole path",
+      "rolesMore": "Everyone's screen in detail",
+      "featuresMore": "See every feature",
+      "priceMore": "Price and common questions",
+      "s1": "Scanning the table QR opens the menu in Bangla.",
+      "s2": "The order reaches the kitchen only after a waiter confirms it.",
+      "s3": "A confirmed order appears on the big kitchen board.",
+      "s4": "The server works out the bill and the cashier records the payment."
+    },
+    "about": {
+      "title": "What RestoQR is, and what it is not",
+      "lead": "RestoQR is software for table orders, the kitchen and the bill in restaurants in Bangladesh. Everything written here is really in the product today.",
+      "is": {
+        "title": "What RestoQR is",
+        "p1": "A guest scans the table QR, reads the menu in the browser and orders. When a waiter has checked and confirmed it, the order goes to the kitchen board, the cashier records the bill and payment, and the owner sees sales reports and approves refunds.",
+        "p2": "All of it is in Bangla, with English one tap away. The waiter's app can take orders without internet and sends them by itself when the connection returns."
+      },
+      "isNot": {
+        "title": "What RestoQR is not",
+        "items": [
+          "Not a food delivery marketplace. Today's product is for table orders in the restaurant; there is no delivery or takeaway link yet.",
+          "Not software for several branches. One restaurant means one address.",
+          "Not inventory or full accounting software. It has bills, payments, refunds and sales reports, and nothing beyond.",
+          "There are no discounts, coupons, customer accounts or points yet."
+        ]
+      },
+      "who": {
+        "title": "Who it is for",
+        "items": [
+          "Small and mid-size restaurants, cafés and food courts where guests sit and eat.",
+          "Owners who want to keep their own orders in their own hands, without commission.",
+          "Places where the internet goes down now and then but the waiter cannot stop."
+        ]
+      },
+      "limitsLead": "We do not hide these limits."
+    },
+    "contact": {
+      "title": "Talk to the RestoQR team",
+      "lead": "Tell us if you want it in your restaurant. Our team opens the account and helps you set up your menu and tables.",
+      "noPhone": "No phone number is listed yet, so write to us in the form.",
+      "haveAccount": "Already have an account?",
+      "nextTitle": "What happens after you get in touch",
+      "next": [
+        "We open an account for your restaurant.",
+        "We help you set up your menu and tables.",
+        "You try it free for the first 30 days."
+      ],
+      "form": {
+        "title": "Write to us",
+        "lead": "A short message is enough. We will get back to you soon.",
+        "name": "Your name",
+        "phone": "Phone number",
+        "phoneHint": "The number we can reach you on",
+        "email": "Email",
+        "restaurantName": "Restaurant name",
+        "message": "Message",
+        "optional": "(optional)",
+        "count": "{{count}}/1000",
+        "submit": "Send message",
+        "keepText": "What you wrote is kept, please try again.",
+        "successTitle": "Thank you, we will be in touch soon",
+        "successBody": "Your message has reached our team.",
+        "again": "Write another message",
+        "errors": {
+          "name": "Enter your name, at least 2 characters",
+          "nameLong": "Keep the name within 80 characters",
+          "phone": "That phone number does not look right, use 8 to 15 digits",
+          "email": "That email does not look right",
+          "emailLong": "Keep the email within 120 characters",
+          "restaurantLong": "Keep the restaurant name within 80 characters",
+          "messageShort": "The message must be at least 10 characters",
+          "messageLong": "Keep the message within 1000 characters",
+          "server": "Please check this field and try again"
+        },
+        "retention": "Only we read your message; once handled it is deleted after 12 months."
+      }
+    },
+    "scene": {
+      "inbox": "New orders",
+      "items": "{{count}} items",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "table7": "Table 7",
+      "howTitle": "Four screens, one order",
+      "howSubtitle": "What each person sees along the way, drawn with sample data.",
+      "contactTitle": "Your menu, with photos",
+      "contactBody": "Each dish can carry its own photo, so guests choose with their eyes."
+    },
+    "legal": {
+      "updatedLabel": "Last updated",
+      "updated": "26 December 2026",
+      "contents": "On this page",
+      "questions": "Questions?",
+      "contactButton": "Contact us",
+      "privacy": {
+        "title": "Privacy Policy",
+        "lead": "What RestoQR keeps about you, why it keeps it, and how it is protected, written in plain language.",
+        "sections": [
+          {
+            "title": "What we keep",
+            "paragraphs": [
+              "We keep only what the service needs."
+            ],
+            "items": [
+              "Restaurant accounts: the restaurant name, the names, emails and roles of the owner and staff. We do not keep passwords or PINs themselves, only an encrypted (hashed) form.",
+              "The restaurant’s working data: menu, prices, tables, orders, bills, payment records (amount, method, the bKash or Nagad TrxID), refunds and the audit log.",
+              "Customers: ordering by QR needs no name, phone or account. An order holds the table, the items and any short note the customer writes (for example \"less spicy\").",
+              "Contact form: your name, phone number, message and, if you choose, your email and restaurant name. We do not store IP addresses."
+            ]
+          },
+          {
+            "title": "Why we use it",
+            "paragraphs": [
+              "We do not use your data for advertising and we do not sell it. It is used only to:"
+            ],
+            "items": [
+              "Take orders, send them to the kitchen and keep the bill and payment records.",
+              "Check logins and keep accounts safe.",
+              "Show reports and the audit log, so it is clear who changed what.",
+              "Answer messages from the contact form."
+            ]
+          },
+          {
+            "title": "Cookies and browser storage",
+            "paragraphs": [
+              "We do not use advertising or tracking cookies. We keep only what is needed to run the service:"
+            ],
+            "items": [
+              "A secure cookie that keeps you signed in and that the browser’s own code cannot read. It is removed when you sign out or it expires.",
+              "Your language and theme (light or dark) choice, on your own device.",
+              "Orders and actions a staff member took while offline. They wait in the browser until the internet returns, then are sent."
+            ]
+          },
+          {
+            "title": "Services we rely on",
+            "paragraphs": [
+              "To run the service we rely on a few trusted providers. Your data may be on their servers. They are:"
+            ],
+            "items": [
+              "A hosting provider that runs the servers and the website.",
+              "A database provider, where your data is stored.",
+              "A provider that stores menu and logo pictures.",
+              "An error-monitoring service: when switched on, reports of app errors are sent. Emails, phone numbers, tokens and cookies are removed from them."
+            ]
+          },
+          {
+            "title": "Security",
+            "paragraphs": [
+              "Passwords and PINs are stored hashed. All traffic uses HTTPS. Each restaurant’s data is kept apart from every other restaurant’s, so one cannot see another’s. Super admin accounts need two-step verification (2FA).",
+              "Still, no system is perfectly secure. If you see anything suspicious, tell us."
+            ]
+          },
+          {
+            "title": "How long we keep it",
+            "paragraphs": [
+              "A restaurant’s orders, bills and accounts data stays while the account is open, so you can see reports and the audit log.",
+              "Contact form messages are deleted automatically 12 months after they are handled."
+            ]
+          },
+          {
+            "title": "Your rights",
+            "paragraphs": [
+              "If you want to see your data, correct it or have it deleted, tell us. We will answer as quickly as we can. Data the law requires us to keep may not be deleted."
+            ]
+          },
+          {
+            "title": "If this policy changes",
+            "paragraphs": [
+              "When it changes, this page will show a new date. For a big change we will try to tell restaurant owners directly."
+            ]
+          },
+          {
+            "title": "Contact",
+            "paragraphs": [
+              "If you have questions, write in the form on the contact page or call us."
+            ]
+          }
+        ]
+      },
+      "terms": {
+        "title": "Terms and Conditions",
+        "lead": "The rules for using RestoQR, in plain language. Please read them before opening an account.",
+        "sections": [
+          {
+            "title": "The service",
+            "paragraphs": [
+              "RestoQR is software for restaurants: customer orders from the table QR, waiter review, the kitchen board, the cashier’s bills and payment records, and the owner’s reports.",
+              "RestoQR does not hold your money. Customers pay you directly in cash, bKash or Nagad, and we only keep the records. There is no online payment gateway yet."
+            ]
+          },
+          {
+            "title": "Accounts",
+            "paragraphs": [
+              "For now the RestoQR team opens new restaurant accounts."
+            ],
+            "items": [
+              "The owner is responsible for all staff accounts and PINs of their restaurant.",
+              "Keep your password and PIN secret and do not share them.",
+              "Keep your account details true and up to date.",
+              "If you think someone is using your account, tell us at once."
+            ]
+          },
+          {
+            "title": "Price and payment",
+            "paragraphs": [
+              "The price is ৳999 a month per restaurant, with the first 30 days free. There is no setup fee and no commission on your sales.",
+              "When a new account is opened we confirm the price by talking to you directly. If the price has to change, we will tell you before it takes effect."
+            ]
+          },
+          {
+            "title": "Your data and content",
+            "paragraphs": [
+              "The menu, pictures, prices, orders and records are yours. We use them only to run the service.",
+              "What you upload is assumed to be yours to use.",
+              "How we keep data is described in the Privacy Policy."
+            ]
+          },
+          {
+            "title": "Rules of use",
+            "paragraphs": [
+              "You must not:"
+            ],
+            "items": [
+              "Use the service for anything unlawful.",
+              "Try to see another restaurant’s data or break the system’s security.",
+              "Disrupt the service with fake orders or excessive requests.",
+              "Run an account in someone else’s name or give false information."
+            ]
+          },
+          {
+            "title": "Prices, VAT and tax",
+            "paragraphs": [
+              "The restaurant sets its menu prices and its VAT and service charge percentages. The server uses those percentages to work out the bill.",
+              "All tax and legal duties belong to the restaurant. RestoQR does not give tax or legal advice."
+            ]
+          },
+          {
+            "title": "Availability",
+            "paragraphs": [
+              "We try to keep the service running at all times, but we cannot promise it will never stop. Problems with the internet, hosting or other companies can interrupt it.",
+              "When the internet is down a waiter can still take orders offline, but billing and payments need the internet. Keep a way to write them down by hand."
+            ]
+          },
+          {
+            "title": "Limits of liability",
+            "paragraphs": [
+              "The service is provided as it is. As far as the law allows, RestoQR is not liable for lost business or indirect loss caused by the service being down or by a wrong calculation.",
+              "Checking the order and the amounts before giving the customer the bill is the restaurant’s responsibility."
+            ]
+          },
+          {
+            "title": "Closing an account",
+            "paragraphs": [
+              "You can close your account at any time by telling us.",
+              "If these terms are broken or the service is abused, we may suspend or close the account. Where we can, we will tell you first."
+            ]
+          },
+          {
+            "title": "If these terms change",
+            "paragraphs": [
+              "When they change, this page will show a new date. Using the service after a change means you accept the new terms."
+            ]
+          },
+          {
+            "title": "Governing law",
+            "paragraphs": [
+              "These terms are governed by the laws in force in Bangladesh."
+            ]
+          },
+          {
+            "title": "Contact",
+            "paragraphs": [
+              "If you have questions, write in the form on the contact page or call us."
+            ]
+          }
+        ]
       }
     }
   }

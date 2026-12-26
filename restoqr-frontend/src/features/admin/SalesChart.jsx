@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { formatTaka } from '../../lib/money.js';
 import { PriceTag, Skeleton } from '../../components/ui/index.js';
+import { EASE, m } from '../../components/motion/index.js';
 import { dayLabel } from './ops/helpers.js';
 
 // One drawing, no chart library: seven bars on a 560 x 150 canvas, a slot of 80 per day. One hue: today in the brand colour,
@@ -92,7 +93,19 @@ export default function SalesChart({ days, loading = false, unavailable = false 
           {days.map((d, i) => {
             const h = d.gross > 0 ? Math.max(4, Math.round((d.gross / max) * PLOT)) : 2;
             const today = i === days.length - 1;
-            return <rect key={d.date} x={i * SLOT + (SLOT - BAR) / 2} y={BASE - h} width={BAR} height={h} rx={2} className={today ? 'fill-primary' : 'fill-border'} />;
+            // The bars grow up from the baseline one after another (an SVG attribute tween on seven shapes, once on arrival and when a figure changes).
+            return (
+              <m.rect
+                key={d.date}
+                x={i * SLOT + (SLOT - BAR) / 2}
+                width={BAR}
+                rx={6}
+                className={today ? 'fill-primary' : 'fill-border'}
+                initial={{ y: BASE, height: 0 }}
+                animate={{ y: BASE - h, height: h }}
+                transition={{ duration: 0.6, ease: EASE, delay: 0.25 + i * 0.05 }}
+              />
+            );
           })}
         </Frame>
         {labels}

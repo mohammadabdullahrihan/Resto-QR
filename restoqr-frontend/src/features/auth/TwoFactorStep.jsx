@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Input } from '../../components/ui/index.js';
+import { Banner, Button, Illustration, Input } from '../../components/ui/index.js';
 import { verifyTwoFactor } from '../../lib/auth.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 
@@ -51,6 +51,9 @@ export default function TwoFactorStep({ challengeToken, onDone, onBack }) {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4" aria-labelledby="twofactor-title">
+      <div className="flex justify-center">
+        <Illustration name="shield" />
+      </div>
       <h2 id="twofactor-title" className="text-2xl font-bold">
         {t('auth.twoFactor.title')}
       </h2>

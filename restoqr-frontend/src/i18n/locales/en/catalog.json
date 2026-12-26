@@ -27,7 +27,10 @@
       "deleteTitle": "Delete this item?",
       "deleteBody": "\"{{name}}\" will leave the menu. If it was ordered before it is only hidden, not deleted.",
       "deleted": "Item deleted",
-      "deletedHidden": "This item is in earlier orders, so it was hidden instead of deleted"
+      "deletedHidden": "This item is in earlier orders, so it was hidden instead of deleted",
+      "addPhoto": "Add a photo",
+      "addPhotoFor": "Add a photo for {{name}}",
+      "editFor": "Edit {{name}}"
     },
     "category": {
       "newTitle": "New category",
@@ -146,7 +149,20 @@
       "tooLong": "At most {{max}} characters",
       "capacityInvalid": "Enter a number from 1 to 50",
       "duplicate": "This label already exists",
-      "saved": "Table saved"
+      "saved": "Table saved",
+      "subtitle": "{{count}} tables · {{active}} active · {{seats}} seats",
+      "qrOff": "QR off",
+      "previewOpen": "Customer preview",
+      "previewTitle": "What your customer sees after scanning",
+      "previewLead": "Drawn from your real menu, photos and prices. This is how it opens on a customer's phone when they scan the QR on a table.",
+      "previewPhoneLabel": "Sample of the menu on a customer's phone",
+      "previewTable": "Table {{label}}",
+      "previewSoldOut": "Sold out",
+      "previewFrom": "from",
+      "previewEmpty": "No active items yet. Add items to the menu and they will show here.",
+      "previewNeedsTable": "You need at least one active table to see the preview.",
+      "previewNote": "This is a picture for looking only, nothing here places an order. To test a real order, open the real page with the button below; an order placed there is a real order.",
+      "previewOpenReal": "Open the real page in a new tab"
     },
     "print": {
       "title": "QR sheet",

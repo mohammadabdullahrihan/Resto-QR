@@ -55,7 +55,10 @@
     "on": "চালু",
     "off": "বন্ধ",
     "requiredLegend": "* চিহ্নিত ঘর পূরণ করা আবশ্যক",
-    "skipToContent": "মূল অংশে যান"
+    "skipToContent": "মূল অংশে যান",
+    "showValue": "{{label}} দেখান",
+    "hideValue": "{{label}} লুকান",
+    "capsLock": "ক্যাপস লক চালু আছে"
   },
   "auth": {
     "signIn": "সাইন ইন",

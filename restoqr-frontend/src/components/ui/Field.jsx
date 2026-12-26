@@ -1,5 +1,6 @@
-import { forwardRef, useId } from 'react';
-import { AlertCircle, ChevronDown } from 'lucide-react';
+import { forwardRef, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AlertCircle, ArrowBigUp, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { cx } from './cx.js';
 
 const CONTROL =
@@ -39,21 +40,70 @@ export function FieldShell({ id, label, hint, error, required = false, children 
 
 const describe = (id, hint, error) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-export const Input = forwardRef(function Input({ label, hint, error, required = false, size = 'md', className, id: idProp, ...rest }, ref) {
+/**
+ * A text input. Extras: `icon` (a lucide component shown inside the field, on the left) and, for type="password", a show/hide button on the
+ * right (so a typed password or PIN can be checked) and a Caps Lock warning below. The button is a real 44 px target and a toggle button
+ * (aria-pressed, named "<label> show/hide").
+ */
+export const Input = forwardRef(function Input(
+  { label, hint, error, required = false, size = 'md', className, id: idProp, icon: Icon, type, onKeyDown, onKeyUp, onBlur, ...rest },
+  ref,
+) {
+  const { t } = useTranslation();
   const auto = useId();
   const id = idProp ?? auto;
+  const isPassword = type === 'password';
+  const [shown, setShown] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const trackCaps = (e) => {
+    if (isPassword && typeof e.getModifierState === 'function') setCaps(e.getModifierState('CapsLock'));
+  };
+  const what = label ?? '';
   return (
     <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
-      <input
-        ref={ref}
-        id={id}
-        required={required || undefined}
-        aria-required={required || undefined}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describe(id, hint, error)}
-        className={cx(CONTROL, HEIGHT[size], className)}
-        {...rest}
-      />
+      <div className="relative">
+        {Icon && <Icon aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-text-3" />}
+        <input
+          ref={ref}
+          id={id}
+          type={isPassword && shown ? 'text' : type}
+          required={required || undefined}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describe(id, hint, error)}
+          className={cx(CONTROL, HEIGHT[size], Icon && 'pl-10', isPassword && 'pr-12', className)}
+          onKeyDown={(e) => {
+            trackCaps(e);
+            onKeyDown?.(e);
+          }}
+          onKeyUp={(e) => {
+            trackCaps(e);
+            onKeyUp?.(e);
+          }}
+          onBlur={(e) => {
+            setCaps(false);
+            onBlur?.(e);
+          }}
+          {...rest}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            aria-label={t(shown ? 'common.hideValue' : 'common.showValue', { label: what }).trim()}
+            aria-pressed={shown}
+            onClick={() => setShown((v) => !v)}
+            className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-text-2 transition-ui hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
+          >
+            {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+          </button>
+        )}
+      </div>
+      {isPassword && caps && (
+        <p role="status" className="mt-1 flex items-center gap-1 text-sm text-warning">
+          <ArrowBigUp aria-hidden="true" className="size-4 shrink-0" />
+          <span>{t('common.capsLock')}</span>
+        </p>
+      )}
     </FieldShell>
   );
 });
