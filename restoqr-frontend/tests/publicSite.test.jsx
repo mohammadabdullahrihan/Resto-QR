@@ -8,8 +8,8 @@ vi.setConfig({ testTimeout: 30000 });
 
 const PAGES = [
   { path: '/', bn: /ওয়েটারের যাচাই/, en: /waiter checks it/, title: /QR অর্ডারিং/, titleEn: /QR ordering/ },
-  { path: '/features', bn: 'রেস্টুরেন্টের জন্য যা ভেবে বানানো', en: 'Built around how a restaurant works', title: /^ফিচার/, titleEn: /^Features/ },
-  { path: '/how-it-works', bn: 'একটা অর্ডার কীভাবে চলে', en: 'How one order travels', title: /^কীভাবে কাজ করে/, titleEn: /^How it works/ },
+  { path: '/features', bn: 'রেস্টুরেন্টের ভেতরের কথা ভেবে বানানো', en: 'Built around how a restaurant really works', title: /^ফিচার/, titleEn: /^Features/ },
+  { path: '/how-it-works', bn: 'একটা অর্ডারের পুরো সফর', en: 'The whole journey of one order', title: /^কীভাবে কাজ করে/, titleEn: /^How it works/ },
   { path: '/pricing', bn: 'একটাই দাম, লুকানো খরচ নেই', en: 'One price, no hidden costs', title: /^দাম/, titleEn: /^Pricing/ },
   { path: '/about', bn: 'RestoQR কী, আর কী নয়', en: 'What RestoQR is, and what it is not', title: /^আমাদের সম্পর্কে/, titleEn: /^About/ },
   { path: '/contact', bn: 'RestoQR টিমের সঙ্গে কথা বলুন', en: 'Talk to the RestoQR team', title: /^যোগাযোগ/, titleEn: /^Contact/ },
@@ -51,12 +51,14 @@ describe('each page', () => {
     const desc = document.head.querySelector('meta[name="description"]').getAttribute('content');
     expect(desc.length).toBeGreaterThan(60);
     expect(desc.length).toBeLessThanOrEqual(200);
-    // Header: Home and the five pages, theme, language, Login. Footer: the talk-to-us button, the same six pages, the two legal pages and Login.
+    // Header: Home and the five pages, theme, language, Sign up, Login. Footer: the talk-to-us button, the same six pages, the two legal pages, open-a-restaurant and Login.
     const nav = screen.getByRole('navigation', { name: 'মূল মেনু' });
     expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/', '/features', '/how-it-works', '/pricing', '/about', '/contact']);
     expect(screen.getByRole('banner')).toContainElement(screen.getAllByRole('link', { name: 'লগইন' })[0]);
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'সাইন আপ' })).toHaveAttribute('href', '/register'); // owners can open a restaurant themselves
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/contact', '/', '/features', '/how-it-works', '/pricing', '/about', '/contact', '/privacy', '/terms', '/login']);
+    expect(within(footer).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/contact', '/', '/features', '/how-it-works', '/pricing', '/about', '/contact', '/privacy', '/terms', '/register', '/login']);
+    expect(within(footer).getByRole('link', { name: 'নতুন রেস্টুরেন্ট খুলুন' })).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: /মূল অংশে যান/ })).toHaveAttribute('href', '#main'); // the skip link
     // Headings never skip a level (h1 -> h2 -> h3).
     const levels = [...container.querySelectorAll('h1, h2, h3, h4')].map((h) => +h.tagName[1]);
@@ -166,24 +168,27 @@ describe('what each page says', () => {
     expect(stages.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'true']);
     expect(within(ticket()).getAllByText('পরিশোধিত').length).toBeGreaterThan(0);
     expect(screen.getByText('৳792', { selector: '#how span' })).toBeInTheDocument();
-    const roles = screen.getByRole('heading', { level: 2, name: 'প্রত্যেকে নিজের কাজের স্ক্রিন পান' }).closest('section');
+    const roles = screen.getByRole('heading', { level: 2, name: 'প্রত্যেকের নিজের স্ক্রিন, নিজের কাজ' }).closest('section');
     expect(within(roles).getAllByRole('heading', { level: 3 })).toHaveLength(5);
   });
 
-  test('/pricing: exactly one price and one plan, what is and is not included, the FAQ as running text (no accordion)', async () => {
+  test('/pricing: exactly one price and one plan, what is and is not included, the FAQ always open (no accordion)', async () => {
     const { router } = await open('/pricing');
     const { container } = view(router);
     await h1();
     expect(screen.getAllByText('৳999')).toHaveLength(1);
     expect(screen.getByText('প্রথম ৩০ দিন বিনামূল্যে')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'এর মধ্যে যা আছে' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'এর মধ্যে যা পাচ্ছেন' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'যা আমরা করি না' })).toBeInTheDocument();
     expect(screen.getAllByText(/আপনার টাকা ধরি না/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/এন্টারপ্রাইজ|বেসিক|স্ট্যান্ডার্ড/)).toBeNull(); // no plan table (NG-17)
     expect(container.querySelectorAll('details')).toHaveLength(0);
-    const paragraphs = container.querySelectorAll('#faq p.break-inside-avoid');
-    expect(paragraphs).toHaveLength(6);
-    for (const p of paragraphs) expect(p.querySelector(':scope > span.font-medium')).toBeTruthy();
+    // Ten questions, each an h3 with its answer right under it, all in the page (nothing hidden behind a click).
+    const faq = container.querySelector('#faq');
+    const questions = within(faq).getAllByRole('heading', { level: 3 });
+    expect(questions).toHaveLength(10);
+    for (const q of questions) expect(q.nextElementSibling?.tagName).toBe('P');
+    expect(within(faq).getByText(/কমিশন নেই, সেটআপ ফিও নেই/)).toBeVisible();
     expect(screen.getByRole('heading', { level: 2, name: 'সাধারণ প্রশ্ন' })).toBeInTheDocument();
   });
 
@@ -194,7 +199,8 @@ describe('what each page says', () => {
     for (const name of ['RestoQR কী', 'RestoQR যা নয়', 'কাদের জন্য', 'সোজা কথা']) expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     expect(screen.getByText(/ইন্টারনেট \(ক্লাউড\) দিয়ে আসে/)).toBeInTheDocument();
     expect(screen.getByText(/অনলাইন পেমেন্ট গেটওয়ে এখনও নেই/)).toBeInTheDocument();
-    expect(screen.getByText(/নিজে নিজে সাইন-আপ এখনও নেই/)).toBeInTheDocument();
+    expect(screen.getByText(/রেস্টুরেন্টের মালিক Google দিয়ে নিজেই সাইন আপ করে অ্যাকাউন্ট খুলতে পারেন/)).toBeInTheDocument(); // owners can sign up at /register
+    expect(screen.queryByText(/সাইন-আপ এখনও নেই/)).toBeNull(); // the old limitation is gone
     expect(container.querySelector('blockquote')).toBeNull();
     expect(screen.queryByText(/১০০|হাজার|\d{2,}\+|★/)).toBeNull();
   });
@@ -213,8 +219,13 @@ describe('what each page says', () => {
     ({ router } = await open('/contact', { phone: '+880 1700-000000' }));
     view(router);
     await h1();
-    expect(screen.getByRole('link', { name: /ফোন করুন/ })).toHaveAttribute('href', 'tel:+8801700000000');
-    expect(screen.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/8801700000000');
+    // The closing call to action and the footer both carry the buttons, so there are several; every one points at the configured number.
+    const calls = screen.getAllByRole('link', { name: /ফোন করুন/ });
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    for (const a of calls) expect(a).toHaveAttribute('href', 'tel:+8801700000000');
+    const chats = screen.getAllByRole('link', { name: /WhatsApp/ });
+    expect(chats.length).toBeGreaterThanOrEqual(2);
+    for (const a of chats) expect(a).toHaveAttribute('href', 'https://wa.me/8801700000000');
     expect(screen.queryByText(/ফোন নম্বর এখনও দেওয়া নেই/)).toBeNull();
   });
 });
@@ -298,7 +309,7 @@ describe('language and raw keys', () => {
     const { router } = await open('/', { lng: 'en' });
     view(router);
     expect(await screen.findByRole('heading', { level: 1, name: /waiter checks it/ })).toBeInTheDocument();
-    const how = screen.getByRole('heading', { level: 2, name: /How one order travels/ });
+    const how = screen.getByRole('heading', { level: 2, name: /The whole journey of one order/ });
     expect(within(how.closest('section')).getAllByRole('heading', { level: 3 })).toHaveLength(4);
   });
 });

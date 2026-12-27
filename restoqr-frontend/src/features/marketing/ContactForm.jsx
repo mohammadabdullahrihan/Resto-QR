@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2 } from 'lucide-react';
 import { Banner, Button, Input, Textarea, cx } from '../../components/ui/index.js';
+import { DUR, EASE, SPRING, m } from '../../components/motion/index.js';
 import { publicApi } from '../../lib/api.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { ContactButtons, Rise, SOFT_CARD } from './blocks.jsx';
@@ -21,7 +22,9 @@ function Sent({ onAgain }) {
   useEffect(() => heading.current?.focus(), []);
   return (
     <div className="space-y-4 py-4 text-center md:py-8">
-      <CheckCircle2 aria-hidden="true" className="mx-auto size-16 text-success" />
+      <m.div data-motion initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING}>
+        <CheckCircle2 aria-hidden="true" className="mx-auto size-16 text-success" />
+      </m.div>
       <h2 ref={heading} tabIndex={-1} className="text-2xl font-bold leading-normal text-text focus:outline-none">
         {t('marketing.contact.form.successTitle')}
       </h2>
@@ -141,10 +144,12 @@ export default function ContactForm() {
               <input type="text" name="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={change('website')} />
             </div>
             {failure && (
-              <Banner tone="danger">
-                <p>{failure.text}</p>
-                {failure.keep && <p className="text-text-2">{t('marketing.contact.form.keepText')}</p>}
-              </Banner>
+              <m.div data-motion initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
+                <Banner tone="danger">
+                  <p>{failure.text}</p>
+                  {failure.keep && <p className="text-text-2">{t('marketing.contact.form.keepText')}</p>}
+                </Banner>
+              </m.div>
             )}
             <Button type="submit" size="lg" className="w-full" loading={status === 'sending'}>
               {status === 'sending' ? t('common.loading') : t('marketing.contact.form.submit')}

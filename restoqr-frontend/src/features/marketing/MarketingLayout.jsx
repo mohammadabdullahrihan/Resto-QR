@@ -1,13 +1,13 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Menu, X } from 'lucide-react';
+import { ArrowUp, Menu, X } from 'lucide-react';
 import Area from '../../components/Area.jsx';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
 import { BrandLogo } from '../../components/BrandLogo.jsx';
 import { Button, buttonClass, cx, ThemeToggle } from '../../components/ui/index.js';
-import { MotionRoot, PageTransition } from '../../components/motion/index.js';
-import { Fallback } from '../../app/lazyPage.jsx';
+import { AnimatePresence, DUR, EASE, m, MotionRoot, PageTransition } from '../../components/motion/index.js';
+import { PageSkeleton } from './PageSkeleton.jsx';
 import { ContactButtons } from './blocks.jsx';
 import { PhotoStack } from './Photos.jsx';
 import { LEGAL, PAGES } from './site.js';
@@ -44,7 +44,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-header border-b border-border-soft bg-bg">
       <div className="mx-auto flex w-site items-center gap-1 px-4 py-2 md:gap-2 md:px-6">
-        <Link to="/" className="mr-auto flex items-center rounded-lg" aria-label={t('app.name')}>
+        <Link to="/" className="mr-auto flex items-center rounded-lg" aria-label={t('marketing.nav.homeAria')}>
           <BrandLogo size="md" />
         </Link>
         <nav aria-label={t('marketing.nav.aria')} className="hidden items-center gap-1 lg:flex">
@@ -56,6 +56,9 @@ function Header() {
         </nav>
         <ThemeToggle />
         <LanguageToggle />
+        <Link to="/register" className={buttonClass({ variant: 'secondary', className: 'max-sm:hidden' })}>
+          {t('marketing.nav.register')}
+        </Link>
         <Link to="/login" className={buttonClass({ variant: 'primary' })}>
           {t('marketing.nav.login')}
         </Link>
@@ -72,19 +75,37 @@ function Header() {
           {open ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
         </Button>
       </div>
-      {open && (
-        <nav id="site-menu" aria-label={t('marketing.nav.aria')} className="absolute inset-x-0 top-full border-b border-border-soft bg-bg pb-4 elevate-lg lg:hidden">
-          <ul className="mx-auto w-site space-y-1 px-4 pt-2 md:px-6">
-            {PAGES.map(([to, key]) => (
-              <li key={key}>
-                <NavLink to={to} end={to === '/'} className={menuLinkClass}>
-                  {t(`marketing.nav.${key}`)}
+      <AnimatePresence>
+        {open && (
+          <m.nav
+            key="menu"
+            data-motion
+            id="site-menu"
+            aria-label={t('marketing.nav.aria')}
+            className="absolute inset-x-0 top-full border-b border-border-soft bg-bg pb-4 elevate-lg lg:hidden"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: { duration: DUR.fast } }}
+            transition={{ duration: DUR.base, ease: EASE }}
+          >
+            <ul className="mx-auto w-site space-y-1 px-4 pt-2 md:px-6">
+              {PAGES.map(([to, key]) => (
+                <li key={key}>
+                  <NavLink to={to} end={to === '/'} className={menuLinkClass}>
+                    {t(`marketing.nav.${key}`)}
+                  </NavLink>
+                </li>
+              ))}
+              {/* The header hides "Sign up" on phones (no room), so the menu has to carry it. */}
+              <li className="sm:hidden">
+                <NavLink to="/register" className={menuLinkClass}>
+                  {t('marketing.nav.register')}
                 </NavLink>
               </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+            </ul>
+          </m.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
@@ -138,26 +159,41 @@ function Footer() {
             ))}
           </ul>
         </nav>
-        <div className="lg:col-span-2">
+        <nav aria-label={t('marketing.footer.account')} className="lg:col-span-2">
           <p className={head}>{t('marketing.footer.account')}</p>
-          <Link to="/login" className={link}>
-            {t('marketing.footer.login')}
-          </Link>
+          <ul>
+            <li>
+              <Link to="/register" className={link}>
+                {t('marketing.footer.register')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/login" className={link}>
+                {t('marketing.footer.login')}
+              </Link>
+            </li>
+          </ul>
           <div className="mt-3">
             <LanguageToggle variant="secondary" />
           </div>
-        </div>
+        </nav>
       </div>
       <div className="mx-auto w-site px-4 md:px-6">
         <div className="flex flex-col gap-2 border-t border-primary-text/40 py-6 text-base text-primary-text md:flex-row md:items-start md:justify-between md:gap-8">
           <p className="w-readable">{t('marketing.footer.photos')}</p>
-          <p className="shrink-0">
-            {t('marketing.footer.rights')} {new Date().getFullYear()}
-          </p>
+          <div className="flex shrink-0 flex-wrap items-center gap-x-6">
+            <a href="#main" className={link}>
+              <ArrowUp aria-hidden="true" className="mr-1 size-5" />
+              {t('marketing.footer.top')}
+            </a>
+            <p>
+              {t('marketing.footer.rights')} {new Date().getFullYear()}
+            </p>
+          </div>
         </div>
       </div>
       <p aria-hidden="true" className="mx-auto h-20 w-site select-none overflow-hidden px-4 text-display font-bold text-primary-text/20 md:h-40 md:px-6 md:text-display-lg lg:h-52">
-        RestoQR
+        {'RestoQR'}
       </p>
     </footer>
   );
@@ -167,14 +203,13 @@ function Frame() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const main = useRef(null);
-  const first = useRef(true);
+  const last = useRef(pathname);
 
   // A new page starts at the top, and keyboard and screen-reader users land on its content (not left on the link they used).
+  // It compares paths (not "first run"), so the first paint, React's dev double-run and #section links never steal focus.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (last.current === pathname) return;
+    last.current = pathname;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
@@ -186,7 +221,7 @@ function Frame() {
       </a>
       <Header />
       <main id="main" ref={main} tabIndex={-1} className="focus:outline-none">
-        <Suspense fallback={<Fallback />}>
+        <Suspense fallback={<PageSkeleton />}>
           <PageTransition routeKey={(p) => p}>
             <Outlet />
           </PageTransition>

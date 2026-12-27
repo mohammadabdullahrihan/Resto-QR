@@ -62,6 +62,7 @@ export default function CategorySheet({ category, online, onClose, onSaved, onDe
       {/* While the delete question is up the form hides (its state is kept), so only one dialog traps focus. */}
       <Sheet
         open={!confirmDelete}
+        exit
         variant="dialog"
         dirty={dirty}
         onClose={onClose}

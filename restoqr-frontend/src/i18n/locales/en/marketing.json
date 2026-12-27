@@ -12,17 +12,17 @@
       "menu": "Menu",
       "menuOpen": "Open the menu",
       "menuClose": "Close the menu",
-      "aria": "Main menu"
+      "homeAria": "RestoQR, home page",
+      "aria": "Main menu",
+      "register": "Sign up"
     },
     "hero": {
       "eyebrow": "Made for restaurants in Bangladesh",
       "title": "Scan the table QR, the waiter checks it, then the kitchen cooks",
-      "body": "Guests scan the QR on their table and order. An order reaches the kitchen only after a waiter has checked and confirmed it, so wrong or prank orders never get cooked. Billing, cash and refunds live in one place, and the waiter keeps working when the internet drops.",
+      "body": "QR ordering built in Bangla. Guests need no app or login, there is no commission, and the waiter keeps working when the internet drops.",
       "login": "Log in",
       "how": "How it works",
-      "contact": "Contact us",
-      "note": "Guests need no app and no login.",
-      "noCommission": "No commission"
+      "contact": "Contact us"
     },
     "preview": {
       "label": "Three RestoQR screens: the guest's menu, the kitchen board and the cashier's bill",
@@ -44,7 +44,6 @@
       "service": "Service charge (5%)",
       "total": "Total",
       "cash": "Cash",
-      "caption": "Illustration drawn with sample data",
       "cat1": "Rice & biryani",
       "cat2": "Fish",
       "cat3": "Drinks",
@@ -55,118 +54,119 @@
       "nagad": "Nagad"
     },
     "how": {
-      "title": "How one order travels",
-      "subtitle": "Four steps from the table to the till, each with one person responsible.",
+      "title": "The whole journey of one order",
+      "subtitle": "Four steps from the guest at the table to the till. One person owns each step, so you can always tell where an order is stuck.",
       "stepLabel": "Step {{n}}",
       "s1": {
         "title": "The guest scans",
-        "body": "Scanning the table QR opens the menu in Bangla. Pick, send the order. Nothing to download, no login."
+        "body": "Scanning the table QR opens the menu on the phone in Bangla, with dish photos and prices. Pick and send the order. Nothing to download, no login, and a button to call the waiter if needed."
       },
       "s2": {
         "title": "The waiter checks",
-        "body": "The order lands on the waiter's phone at once. They change it if needed and confirm, or reject it with a reason that the guest can see."
+        "body": "The order lands on the waiter's phone at once, with a sound. The waiter checks it is right, changes it if needed, then confirms. If it is not right they reject it with a reason, and the guest sees that on their own phone."
       },
       "s3": {
         "title": "The kitchen cooks",
-        "body": "A confirmed order appears on the big kitchen board. Start and ready taps tell the waiter and the guest."
+        "body": "Only a confirmed order reaches the big kitchen board: new, cooking and ready, in three columns. How long each has waited shows in colour and text. Start and ready taps tell the waiter and the guest."
       },
       "s4": {
         "title": "The cashier bills",
-        "body": "The server works out prices, VAT and service charge. Cash, bKash, Nagad or card is recorded and the table is free again."
+        "body": "The server works out prices, VAT and service charge, so there is no hand-calculation to get wrong. Cash (with change), bKash, Nagad or card is recorded, the bill can be printed, and the table is free again."
       },
       "pick": "Pick a stage"
     },
     "roles": {
-      "title": "Everyone gets their own screen",
-      "subtitle": "One system, but each person sees only what their job needs.",
+      "title": "Everyone gets their own screen, for their own job",
+      "subtitle": "One system, but each person sees only what their job needs, so nobody gets lost.",
       "customer": {
         "title": "Guest",
-        "p1": "Scan the QR and read the menu",
-        "p2": "Track the order and call the waiter",
-        "p3": "Ask for the bill"
+        "p1": "Scan the QR and read the menu with photos",
+        "p2": "Follow the order: confirmed, cooking, ready",
+        "p3": "Call the waiter and ask for the bill"
       },
       "waiter": {
         "title": "Waiter",
-        "p1": "Inbox of new orders with a sound alert",
+        "p1": "Inbox of new orders, with a sound alert",
         "p2": "Take orders yourself, even offline",
-        "p3": "Tables and calls"
+        "p3": "Tables, guest calls and a list to serve"
       },
       "kitchen": {
         "title": "Kitchen",
-        "p1": "Dark board with large type, readable from afar",
+        "p1": "Dark board with large type, readable from across the kitchen",
         "p2": "New, cooking and ready columns",
-        "p3": "How long each order has waited, in colour and text"
+        "p3": "How long each order has waited, in colour and text, with a sound for new ones"
       },
       "cashier": {
         "title": "Cashier",
-        "p1": "Bill and payment per table",
-        "p2": "Change for cash, TrxID for bKash and Nagad",
-        "p3": "Refund requests"
+        "p1": "Bill and payment per table, in one place",
+        "p2": "Change for cash, TrxID for bKash and Nagad, card",
+        "p3": "Refund requests, approved by a manager"
       },
       "owner": {
         "title": "Owner and manager",
-        "p1": "Menu, prices and table QR codes",
-        "p2": "Daily sales and best-seller reports",
+        "p1": "Menu, prices, photos and table QR codes",
+        "p2": "Daily sales, best sellers and a 7-day report",
         "p3": "Refund approval and a log of who changed what"
       }
     },
     "features": {
-      "title": "Built around how a restaurant works",
+      "title": "Built around how a restaurant really works",
       "bangla": {
-        "title": "Bangla first",
-        "body": "The whole product is in Bangla, English is one tap away, with type and sizes chosen so Bangla reads cleanly.",
+        "title": "Bangla first, English one tap away",
+        "body": "Menu, bill, board and buttons, all in Bangla. Fonts and sizes were chosen so Bangla reads cleanly. If you have foreign guests or staff, English is one tap away.",
         "demoBn": "বাংলা",
         "demoEn": "English"
       },
       "offline": {
         "title": "The waiter keeps going offline",
-        "body": "Without internet, the orders a waiter takes are kept on the phone and sent once, by themselves, when the connection returns."
+        "body": "Without internet, the orders a waiter takes are kept on the phone. When the connection returns they are sent by themselves, once, and never twice. A dropped connection on a busy evening does not hold up the tables."
       },
       "verify": {
         "title": "Waiter check is required",
-        "body": "A QR order does not reach the kitchen until a waiter confirms it."
+        "body": "A QR order does not reach the kitchen until a waiter confirms it. A wrong table, a prank or a fake order never makes it to the kitchen board."
       },
       "money": {
         "title": "Money is worked out on the server",
-        "body": "Prices, VAT, service charge and totals are calculated by the server and cannot be changed from a phone. The same order never goes in twice."
+        "body": "Prices, VAT, service charge and totals are worked out by the server and cannot be changed from a phone or a browser. The same order or the same TrxID never goes in twice, so the books are easy to match."
       },
       "refund": {
         "title": "Refunds need a manager's PIN",
-        "body": "The cashier asks, a manager or owner approves with their own PIN. Repeated wrong PINs lock the approval.",
+        "body": "The cashier asks, but only a manager or the owner can approve the refund, with their own secret PIN. Repeated wrong PINs lock the approval for a while.",
         "demoAsk": "Refund request",
         "demoPin": "Manager's PIN"
       },
       "audit": {
         "title": "Who did what is on record",
-        "body": "Price changes, cancellations and refunds, among others, go into an audit log that cannot be erased.",
+        "body": "Price changes, cancellations and refunds, every important action, with who did it and when, goes into the audit log. It cannot be erased or edited.",
         "demo1": "Price change",
         "demo2": "Refund approved"
       },
       "separate": {
         "title": "Every restaurant is separate",
-        "body": "One restaurant's menu, orders and staff are invisible to everyone else, separated in the database itself.",
+        "body": "One restaurant's menu, orders, sales and staff are invisible to everyone else. The separation is built into the database itself, not just hidden on screen.",
         "demoA": "Restaurant A",
         "demoB": "Restaurant B",
         "demoRows": "Menu, orders, staff"
       },
       "pwa": {
         "title": "No app store",
-        "body": "Open it in the browser and add it to the phone's home screen; it behaves like an app.",
+        "body": "Open it in the browser and add it to the phone's home screen, and it runs like an app. No separate app to download, no store to deal with.",
         "demo": "Add to home screen",
         "demoAction": "Add"
       },
-      "subtitle": "A list of what is really in the product today."
+      "subtitle": "What is truly in the product today, and nothing more."
     },
     "honest": {
       "title": "Plainly",
       "money": "RestoQR does not hold your money. Guests pay you directly in cash, bKash or Nagad; we only keep the books.",
-      "accounts": "For now the RestoQR team opens accounts for new restaurants. There is no self sign-up yet.",
+      "accounts": "A restaurant owner can sign up with Google and open the account themselves, no password needed. If you prefer, our team opens it for you.",
       "cloud": "A guest's QR order travels over the internet (the cloud). If your broadband is down but the guest has mobile data, it still works. If nobody has a connection, the waiter takes the order by hand on the app, which keeps working offline.",
       "payments": "Payments by bKash and Nagad are entered by the cashier with the TrxID. There is no online payment gateway yet."
     },
     "cta": {
-      "title": "Want it in your restaurant?",
-      "body": "Get in touch and we will open the account and help set up your menu and tables.",
+      "newTab": "(opens in a new tab)",
+      "title": "Want RestoQR in your restaurant?",
+      "body": "Get in touch. We will open your account, stand beside you while you set up your menu and tables, and let you try it free for the first 30 days.",
       "noContact": "Talk to the RestoQR team to open an account. If you already have one, log in below.",
       "call": "Call us",
       "whatsapp": "Message on WhatsApp",
@@ -174,37 +174,46 @@
     },
     "footer": {
       "rights": "© RestoQR",
+      "top": "Back to top",
       "tagline": "QR ordering for restaurants",
       "login": "Log in",
       "product": "Product",
       "account": "Account",
-      "photos": "Dish photos on this site are samples, public domain (CC0), from the WordPress Photo Directory.",
+      "photos": "Dish photos on this site are samples, public domain (CC0), from the WordPress Photo Directory. The orders and prices on the screens are examples.",
       "talk": "Talk to us",
       "legal": "Legal",
       "privacy": "Privacy Policy",
-      "terms": "Terms and Conditions"
+      "terms": "Terms and Conditions",
+      "register": "Open a restaurant"
     },
     "pricing": {
       "title": "Pricing",
-      "lead": "One plan, no hidden costs.",
+      "lead": "One plan. Every table, every staff member, every screen, with no hidden costs.",
       "price": "৳999",
       "per": "per month, per restaurant",
       "items": [
-        "Every table, every staff member, every screen (guest, waiter, kitchen, cashier, owner)",
-        "No setup fee, no commission",
-        "We help you set up your menu and tables",
-        "First 30 days free"
+        "Every table, every staff member, every screen: guest, waiter, kitchen, cashier and owner",
+        "No setup fee, no commission, not one taka taken from your sales",
+        "Our direct help setting up your menu, photos and table QR codes",
+        "Try it free for the first 30 days"
       ],
       "note": "We confirm the price with you directly when the account is opened.",
       "h1": "One price, no hidden costs",
-      "includesTitle": "What is included",
+      "includesTitle": "What you get",
       "notTitle": "What we do not do",
       "not": [
         "We take no commission on your sales.",
         "We never hold your money. Guests pay you directly.",
         "There is no online payment gateway yet. The cashier records bKash and Nagad payments with the TrxID."
       ],
-      "pageLead": "Every table, every staff member, every screen, for one monthly price."
+      "pageLead": "Every table, every staff member, every screen, for one monthly price.",
+      "facts": [
+        "No commission",
+        "No setup fee",
+        "First 30 days free"
+      ],
+      "screensTitle": "Five screens for the one price",
+      "screensLead": "Everyone gets the screen for their own job. No screen costs extra."
     },
     "faq": {
       "title": "Common questions",
@@ -219,25 +228,41 @@
       },
       "q3": {
         "q": "What happens when the internet goes down?",
-        "a": "The orders a waiter takes are kept on the phone and sent once, by themselves, when the connection returns. A guest's QR order travels over the internet, so if nobody has a connection the waiter takes the order by hand."
+        "a": "The orders a waiter takes are kept on the phone and sent once, by themselves, when the connection returns. A guest's QR order travels over the internet, so if nobody has a connection the waiter takes the order by hand and the work does not stop."
       },
       "q4": {
         "q": "Is there a commission? Does my money pass through you?",
-        "a": "No commission and no setup fee. Guests pay you directly, and we never hold your money."
+        "a": "No commission and no setup fee. Guests pay you directly (cash, bKash or Nagad), and we never hold your money. We only charge the monthly price."
       },
       "q5": {
         "q": "How do I get an account?",
-        "a": "For now our team opens the account for your restaurant and helps you set up the menu and tables. Get in touch from the contact section below."
+        "a": "You can sign up with Google and open the account yourself, no password needed. Or tell our team and we will open it and help you set up the menu and tables."
       },
       "q6": {
         "q": "How are refunds kept under control?",
-        "a": "The cashier requests a refund, and a manager or the owner approves it with their own PIN. Every step is written to the audit log."
+        "a": "The cashier requests a refund, and only a manager or the owner can approve it, with their own secret PIN. Repeated wrong PINs lock the approval for a while. Every step is written to the audit log."
+      },
+      "q7": {
+        "q": "Can the menu have food photos?",
+        "a": "Yes. Each dish can have its own uploaded photo, and guests choose by looking. The menu works without photos too. When a dish runs out, switch it to sold out in one tap and guests can no longer order it."
+      },
+      "q8": {
+        "q": "Can I set the VAT and service charge myself?",
+        "a": "Yes. Enter your restaurant's VAT and service charge percentages in Settings, and the server works them out on every bill. What you charge is your decision."
+      },
+      "q9": {
+        "q": "How do I print the table QR codes?",
+        "a": "From the Tables and QR page in the owner's dashboard you can print an A4 sheet with six tables per page. If a QR is lost or someone kept a photo of it, you can make a new one and the old one stops working."
+      },
+      "q10": {
+        "q": "Can another restaurant see my data?",
+        "a": "No. Each restaurant's data is kept apart in the database itself. What we keep and why is written in plain language in the privacy policy."
       }
     },
     "meta": {
       "home": {
         "title": "RestoQR · QR ordering for restaurants",
-        "description": "Scan the table QR, the waiter checks it, then the kitchen cooks. Billing, cash and refunds in one place, in Bangla, and the waiter keeps working offline. No commission."
+        "description": "Table QR scan, the waiter's check, a kitchen board, billing and refunds, all in Bangla. The waiter keeps working when the internet drops. No commission."
       },
       "features": {
         "title": "Features · RestoQR",
@@ -273,14 +298,14 @@
       "rolesMore": "Everyone's screen in detail",
       "featuresMore": "See every feature",
       "priceMore": "Price and common questions",
-      "s1": "Scanning the table QR opens the menu in Bangla.",
-      "s2": "The order reaches the kitchen only after a waiter confirms it.",
-      "s3": "A confirmed order appears on the big kitchen board.",
-      "s4": "The server works out the bill and the cashier records the payment."
+      "s1": "Scanning the table QR opens the menu in Bangla on the guest's phone.",
+      "s2": "The order reaches the kitchen only after the waiter checks and confirms it.",
+      "s3": "A confirmed order lands on the big kitchen board, with how long it has waited.",
+      "s4": "The server works out the bill, the cashier records payment, the table frees up."
     },
     "about": {
       "title": "What RestoQR is, and what it is not",
-      "lead": "RestoQR is software for table orders, the kitchen and the bill in restaurants in Bangladesh. Everything written here is really in the product today.",
+      "lead": "RestoQR is software for table orders, the kitchen and the bill in restaurants in Bangladesh. Everything written here is really in the product today, and we do not claim what is not there yet.",
       "is": {
         "title": "What RestoQR is",
         "p1": "A guest scans the table QR, reads the menu in the browser and orders. When a waiter has checked and confirmed it, the order goes to the kitchen board, the cashier records the bill and payment, and the owner sees sales reports and approves refunds.",
@@ -299,7 +324,7 @@
         "title": "Who it is for",
         "items": [
           "Small and mid-size restaurants, cafés and food courts where guests sit and eat.",
-          "Owners who want to keep their own orders in their own hands, without commission.",
+          "Owners who want their orders and their books in their own hands, without commission.",
           "Places where the internet goes down now and then but the waiter cannot stop."
         ]
       },
@@ -307,13 +332,13 @@
     },
     "contact": {
       "title": "Talk to the RestoQR team",
-      "lead": "Tell us if you want it in your restaurant. Our team opens the account and helps you set up your menu and tables.",
+      "lead": "Tell us if you want RestoQR in your restaurant. Our team opens the account and stands beside you while you set up your menu and tables.",
       "noPhone": "No phone number is listed yet, so write to us in the form.",
       "haveAccount": "Already have an account?",
       "nextTitle": "What happens after you get in touch",
       "next": [
-        "We open an account for your restaurant.",
-        "We help you set up your menu and tables.",
+        "We talk with you and open an account for your restaurant.",
+        "We help you set up your menu, prices, photos and table QR codes.",
         "You try it free for the first 30 days."
       ],
       "form": {
@@ -376,7 +401,8 @@
               "Restaurant accounts: the restaurant name, the names, emails and roles of the owner and staff. We do not keep passwords or PINs themselves, only an encrypted (hashed) form.",
               "The restaurant’s working data: menu, prices, tables, orders, bills, payment records (amount, method, the bKash or Nagad TrxID), refunds and the audit log.",
               "Customers: ordering by QR needs no name, phone or account. An order holds the table, the items and any short note the customer writes (for example \"less spicy\").",
-              "Contact form: your name, phone number, message and, if you choose, your email and restaurant name. We do not store IP addresses."
+              "Contact form: your name, phone number, message and, if you choose, your email and restaurant name. We do not store IP addresses.",
+              "If you sign in with Google we keep the name, email and profile photo of your Google account. We never receive your Google password."
             ]
           },
           {
@@ -411,7 +437,8 @@
               "A hosting provider that runs the servers and the website.",
               "A database provider, where your data is stored.",
               "A provider that stores menu and logo pictures.",
-              "An error-monitoring service: when switched on, reports of app errors are sent. Emails, phone numbers, tokens and cookies are removed from them."
+              "An error-monitoring service: when switched on, reports of app errors are sent. Emails, phone numbers, tokens and cookies are removed from them.",
+              "Sign-in and verification services: Google (Firebase Authentication) confirms your Google identity, and Cloudflare (Turnstile) checks that a sign-in or sign-up is not made by a robot."
             ]
           },
           {
@@ -462,7 +489,7 @@
           {
             "title": "Accounts",
             "paragraphs": [
-              "For now the RestoQR team opens new restaurant accounts."
+              "A restaurant owner can sign up with Google to open a new restaurant account. If you prefer, the RestoQR team opens it for you."
             ],
             "items": [
               "The owner is responsible for all staff accounts and PINs of their restaurant.",
@@ -545,6 +572,86 @@
             ]
           }
         ]
+      }
+    },
+    "tour": {
+      "title": "Every screen, in one place",
+      "subtitle": "From the guest's phone to the owner's dashboard, all of it. Drawn with sample data.",
+      "dashboard": {
+        "title": "The owner's dashboard",
+        "body": "Today's orders, sales and how many tables are open, on one page.",
+        "orders": "Orders today",
+        "sales": "Sales today",
+        "open": "Open tables"
+      },
+      "tracker": {
+        "title": "Guests see where their order is",
+        "body": "After sending, the phone shows whether the waiter confirmed it and how far the cooking is.",
+        "sent": "Order sent",
+        "confirmed": "The waiter confirmed it",
+        "cooking": "Cooking now",
+        "ready": "The waiter brings it when ready"
+      },
+      "waiter": {
+        "title": "The waiter's tables and calls",
+        "body": "Which table has a new order, who is calling, who asked for the bill, in one list.",
+        "t2": "Table 2",
+        "t5": "Table 5",
+        "free": "Free",
+        "call": "Calling",
+        "bill": "Asked for bill"
+      },
+      "tables": {
+        "title": "Tables and QR",
+        "body": "Each table gets its own QR, with a sheet to print on A4.",
+        "table": "Table {{n}}",
+        "print": "Print QR sheet"
+      },
+      "menu": {
+        "title": "Menu, photos and prices",
+        "body": "Photos, prices and what is sold out: the owner changes it all, and the guest's menu follows at once.",
+        "soldOut": "Sold out"
+      },
+      "report": {
+        "title": "Sales report",
+        "body": "Sales by day and week, and which dishes sell most.",
+        "week": "Sales, last 7 days",
+        "top": "Top dishes",
+        "d1": "Sat",
+        "d2": "Sun",
+        "d3": "Mon",
+        "d4": "Tue",
+        "d5": "Wed",
+        "d6": "Thu",
+        "d7": "Fri",
+        "x1": "32",
+        "x2": "24"
+      },
+      "refund": {
+        "title": "Refunds, with the manager's PIN",
+        "body": "The cashier asks. Money goes back only when a manager or owner enters their own PIN."
+      },
+      "audit": {
+        "title": "Audit log",
+        "body": "Price changes, refunds, cancellations: who did what and when, all written down.",
+        "a3": "Order cancelled",
+        "a4": "Table closed without a bill"
+      },
+      "staff": {
+        "title": "Staff and roles",
+        "body": "Waiter, kitchen, cashier, manager: each sees only their own screen.",
+        "waiter": "Rahim",
+        "kitchen": "Sumi",
+        "cashier": "Zahid",
+        "manager": "Nasrin"
+      },
+      "settings": {
+        "title": "Restaurant settings",
+        "body": "VAT, service charge, and switching waiter confirmation and order taking on or off.",
+        "vat": "VAT",
+        "service": "Service charge",
+        "confirm": "Waiter confirmation required",
+        "orders": "Taking orders"
       }
     }
   }

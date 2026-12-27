@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { login, pinLogin, HOME_BY_ROLE } from '../../lib/auth.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useAuthStore, isSignedIn } from '../../stores/authStore.js';
-import LanguageToggle from '../../components/LanguageToggle.jsx';
 import Area from '../../components/Area.jsx';
 import { page } from '../../app/lazyPage.jsx';
 import TwoFactorStep from './TwoFactorStep.jsx';
+import GoogleSignIn from './GoogleSignIn.jsx';
+import EmailLinkForm from './EmailLinkForm.jsx';
+import useGoogleConfig from './useGoogleConfig.js';
 import { Check } from 'lucide-react';
 import { KeyRound, Lock, Mail, Store } from 'lucide-react';
-import { Banner, Button, buttonClass, Input, Tabs, ThemeToggle, panelId } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, Input, Tabs, panelId } from '../../components/ui/index.js';
 import { BrandLogo } from '../../components/BrandLogo.jsx';
 import { MotionRoot, m } from '../../components/motion/index.js';
 import LoginArt from './LoginArt.jsx';
+import AuthSkeleton, { FormSkeleton } from './AuthSkeleton.jsx';
+import AuthTopBar, { SkipLink } from './AuthTopBar.jsx';
+import Enter from './Enter.jsx';
+import useArrivalFocus from './useArrivalFocus.js';
+import useDocTitle from './useDocTitle.js';
 
 const LAST_RESTAURANT = 'lastRestaurantCode'; // a restaurant code is not a secret
 
@@ -23,13 +30,21 @@ function LoginScreen() {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const signedIn = useAuthStore(isSignedIn);
+  const status = useAuthStore((s) => s.status);
+  const heading = useRef(null);
   const [mode, setMode] = useState('email');
   const [form, setForm] = useState({ email: '', password: '', restaurantSlug: localStorage.getItem(LAST_RESTAURANT) ?? '', pin: '' });
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({}); // per-input messages, in the app language (the browser's own are off: noValidate)
   const [busy, setBusy] = useState(false);
+  const [switched, setSwitched] = useState(false); // the form fades in after a tab change, never on first paint
   const [challenge, setChallenge] = useState(null); // set when the password was right but a second factor is owed
+  const google = useGoogleConfig();
+  useDocTitle(t('auth.signIn'));
+  useArrivalFocus(heading);
 
+  // The session is still being restored: a skeleton (not the form for a moment and then a jump to the home screen).
+  if (status === 'loading') return <AuthSkeleton />;
   if (signedIn && user && !challenge) return <Navigate to={HOME_BY_ROLE[user.role]} replace />;
 
   const set = (k) => (e) => {
@@ -79,13 +94,14 @@ function LoginScreen() {
 
   return (
     <MotionRoot>
+    <SkipLink target="auth-title" />
     <main className="min-h-screen-dvh lg:grid lg:grid-cols-2">
       {/* Brand panel: from lg a flat orange field beside the form; on phones the logo row above the form does the job. */}
       <aside className="hidden bg-primary p-12 text-primary-text lg:flex lg:flex-col lg:justify-between lg:gap-8">
         <p>
-          <span className="inline-flex rounded-2xl bg-surface px-4 py-3 elevate-soft">
+          <Link to="/" aria-label={t('auth.topBar.homeAria')} className="inline-flex rounded-2xl bg-surface px-4 py-3 elevate-soft">
             <BrandLogo size="lg" />
-          </span>
+          </Link>
         </p>
         <div aria-hidden="true">
           <LoginArt />
@@ -106,14 +122,7 @@ function LoginScreen() {
       </aside>
 
       <div className="flex min-h-screen-dvh flex-col px-5 py-6 lg:px-12">
-        <div className="mx-auto flex w-full w-customer items-center gap-3 lg:mx-0 lg:max-w-none lg:justify-end">
-          <span className="mr-auto lg:hidden">
-            <BrandLogo size="md" />
-          </span>
-          <span className="mr-auto hidden lg:block" />
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
+        <AuthTopBar panel className="mx-auto w-full w-customer lg:mx-0 lg:max-w-none" />
         <div className="mx-auto flex w-full w-customer flex-1 flex-col justify-center py-8">
           <m.div
             className="surface-soft relative mt-8 p-5 pt-10 md:p-6 md:pt-10 lg:mt-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
@@ -129,7 +138,9 @@ function LoginScreen() {
               decoding="async"
               className="absolute -top-8 right-6 size-16 rounded-full border-4 border-surface bg-surface object-cover elevate-soft lg:hidden"
             />
-            <h1 className="type-title text-text">{t('auth.signIn')}</h1>
+            <h1 id="auth-title" ref={heading} tabIndex={-1} className="type-title text-text focus:outline-none">
+              {t('auth.signIn')}
+            </h1>
             <p className="mb-5 mt-1 text-text-2">{t('auth.login.welcome')}</p>
 
           {challenge ? (
@@ -154,6 +165,7 @@ function LoginScreen() {
                 value={mode}
                 onChange={(m) => {
                   setMode(m);
+                  setSwitched(true);
                   setError(null);
                   setFieldErrors({});
                 }}
@@ -165,7 +177,19 @@ function LoginScreen() {
 
               <p className="mb-4 text-sm text-text-2">{t(mode === 'email' ? 'auth.login.emailHint' : 'auth.login.pinHint')}</p>
 
-              <form id={panelId(mode)} role="tabpanel" aria-labelledby={`tab-${mode}`} onSubmit={submit} noValidate className="space-y-4">
+              <m.form
+                key={mode}
+                data-motion
+                initial={switched ? { opacity: 0, y: 6 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                id={panelId(mode)}
+                role="tabpanel"
+                aria-labelledby={`tab-${mode}`}
+                onSubmit={submit}
+                noValidate
+                className="space-y-4"
+              >
                 {mode === 'email' ? (
                   <>
                     <Input name="email" icon={Mail} label={t('auth.email')} type="email" autoComplete="username" required value={form.email} onChange={set('email')} error={fieldErrors.email} size="lg" />
@@ -173,7 +197,7 @@ function LoginScreen() {
                   </>
                 ) : (
                   <>
-                    <Input name="restaurantSlug" icon={Store} label={t('auth.restaurantCode')} autoCapitalize="none" autoCorrect="off" required value={form.restaurantSlug} onChange={set('restaurantSlug')} error={fieldErrors.restaurantSlug} size="lg" />
+                    <Input name="restaurantSlug" icon={Store} label={t('auth.restaurantCode')} autoComplete="off" autoCapitalize="none" autoCorrect="off" required value={form.restaurantSlug} onChange={set('restaurantSlug')} error={fieldErrors.restaurantSlug} size="lg" />
                     <Input
                       name="pin"
                       icon={KeyRound}
@@ -193,16 +217,49 @@ function LoginScreen() {
 
                 <p className="text-sm text-text-2">{t('common.requiredLegend')}</p>
 
-                {error && <Banner tone="danger">{error}</Banner>}
+                {error && (
+                  <Enter>
+                    <Banner tone="danger">{error}</Banner>
+                  </Enter>
+                )}
 
                 <Button type="submit" size="lg" className="w-full" loading={busy}>
                   {busy ? t('common.loading') : t('auth.submit')}
                 </Button>
-              </form>
+              </m.form>
+
+              {google === undefined && (
+                <div className="mt-5">
+                  <FormSkeleton fields={0} />
+                </div>
+              )}
+              {google?.enabled && (
+                <>
+                  <p aria-hidden="true" className="my-5 flex items-center gap-3 text-sm text-text-2 before:h-px before:flex-1 before:bg-surface-2 after:h-px after:flex-1 after:bg-surface-2">
+                    {t('auth.google.or')}
+                  </p>
+                  <div className="space-y-4">
+                    <GoogleSignIn mode="login" config={google} onSuccess={(u) => navigate(location.state?.from ?? HOME_BY_ROLE[u.role], { replace: true })} />
+                    <EmailLinkForm mode="login" config={google} />
+                  </div>
+                </>
+              )}
             </>
           )}
           </m.div>
-          <p className="mt-4 text-center text-sm text-text-2">{t('auth.login.noAccount')}</p>
+          <p className="mt-4 text-center text-sm text-text-2">
+            {google?.enabled ? t('auth.login.noAccountSelf') : t('auth.login.noAccount')}{' '}
+            {google?.enabled && (
+              <Link to="/register" className="font-medium text-text underline underline-offset-4">
+                {t('auth.login.register')}
+              </Link>
+            )}
+            {google !== undefined && !google?.enabled && (
+              <Link to="/contact" className="font-medium text-text underline underline-offset-4">
+                {t('auth.register.contact')}
+              </Link>
+            )}
+          </p>
           <div className="mt-2 flex justify-center">
             <Link to="/" className={buttonClass({ variant: 'ghost' })}>
               {t('auth.login.back')}

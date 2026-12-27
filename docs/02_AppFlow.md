@@ -35,7 +35,7 @@
 | `/admin/settings` | owner | **A9** Restaurant settings | `admin` | todo |
 | `/super` | superadmin | **S1** Restaurants list | `super` | stub |
 | `/super/restaurants/new` | superadmin | **S2** Onboard restaurant | `super` | todo |
-| `/super/restaurants/:id` | superadmin | **S3** Restaurant detail (suspend/unsuspend) | `super` | todo |
+| `/super/restaurants/:id[/:tab]` | superadmin | **S3** Restaurant detail (suspend/unsuspend) and read-only look inside: overview, menu, tables, staff, refunds, reports, audit | `super`, `ops`, `catalog` | todo |
 | `/super/inquiries` | superadmin | **S4** Inquiries (contact-form inbox, D43) | `super` | todo |
 | `*` | any | 404 (`pages.notFound`) | no | ✔B |
 
@@ -125,6 +125,12 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 | `SELF_APPROVAL` | 403 | Approval modal: "নিজের অনুরোধ নিজে অনুমোদন করা যায় না" — pick another approver (not counted as a wrong PIN) |
 | `ORDERS_DISABLED` | 409 | Customer: disabled order button + message |
 | `ITEM_UNAVAILABLE` | 409 | Customer: highlight the sold-out lines, ask to remove. `error.details.itemIds` lists the menu item ids (sold out or hidden) |
+| `GOOGLE_NOT_REGISTERED` | 404 | `/login` Google button: "এই Google অ্যাকাউন্টে কোনো রেস্টুরেন্ট নেই" with a link to `/register` |
+| `GOOGLE_TOKEN_INVALID` | 401 | "Google দিয়ে ঢোকা যায়নি, আবার চেষ্টা করুন" (bad, expired or foreign token; unverified email; not a Google sign-in) |
+| `ALREADY_REGISTERED` | 409 | `/register`: "এই Google অ্যাকাউন্টে আগেই অ্যাকাউন্ট আছে" with a link to `/login` |
+| `CAPTCHA_FAILED` | 400 | "আপনি রোবট নন তা যাচাই হয়নি, আবার চেষ্টা করুন" (the widget is reset) |
+| `CAPTCHA_UNAVAILABLE` | 503 | "যাচাই এখন কাজ করছে না, একটু পরে চেষ্টা করুন" |
+| `GOOGLE_DISABLED` | 503 | `/register` and the Google button are hidden or disabled; the page offers contact instead |
 | `RATE_LIMITED` | 429 | "কিছুক্ষণ পরে আবার চেষ্টা করুন" |
 | `BAD_JSON` | 400 | Not shown to people: a client bug (the body was not valid JSON). Generic "কিছু ভুল হয়েছে" |
 | `BAD_REQUEST` | 400 | Not shown to people: the request body could not be read (aborted upload). Generic error |
@@ -231,7 +237,7 @@ Public, signed-out, browser tab. **Data:** none (static copy; `VITE_CONTACT_PHON
 
 | Route | Page | Content |
 |---|---|---|
-| `/` **H1** | Home (short) | hero (promise, **লগইন**, *কীভাবে কাজ করে*, three product cards with real dish photos) · the four steps in one line each · who gets what in one line each · three feature highlights · the price line · closing call to action. Every block links to its full page. |
+| `/` **H1** | Home (short) | hero (promise, **লগইন**, *কীভাবে কাজ করে*, three product cards with real dish photos) · the four steps in one line each · who gets what in one line each · **every screen** (ten sample-data cards: dashboard, order tracker, waiter's tables, tables and QR, menu, report, refunds, audit log, staff, settings) · three feature highlights · the price line · closing call to action. Every block links to its full page. |
 | `/features` **H2** | Features | every feature as its own row with a true-size interface fragment (offline, money, refund, audit, separate screens, Bangla, install as an app) |
 | `/how-it-works` **H3** | How it works | the pinned four-stage walk-through with the live order ticket; the five roles and what each one gets |
 | `/pricing` **H4** | Pricing | the one price line the owner approved (D29), what it includes, what it does not (no commission, RestoQR never holds money), and the questions people ask (FAQ) |
@@ -251,7 +257,20 @@ Public, signed-out, browser tab. **Data:** none (static copy; `VITE_CONTACT_PHON
 - **Actions:** `Submit` → `POST /auth/login` (email tab) or `POST /auth/pin-login` (`restaurantSlug`, `pin`). Success → role home / `state.from`. Tab switch clears error. Language toggle persists `localStorage.lang`.
 - **States:** idle · submitting (button disabled, label `common.loading`) · error (red `role=alert` banner).
 - **Errors:** per §2.5. Authenticated user visiting `/login` → redirected to home.
+- **Google (D54):** under the form, after a divider, *Google দিয়ে চালিয়ে যান* (only when `GET /auth/google/config` says `enabled`). The Firebase popup returns an ID token; the screen sends it with the Turnstile token to `POST /auth/google`. `GOOGLE_NOT_REGISTERED` → message with a link to `/register`. A superadmin cannot use it (password + 2FA only).
+- **Email link (D55):** below Google, *ইমেইলে লগইন লিংক পাঠান*: an email field and *লিংক পাঠান*. Firebase mails a one-time link to `/auth/email`; the screen then says *ইমেইল দেখুন*. Nothing is stored except the address in `localStorage` (`restoqr.emailLink`, never a token), so the link can be completed on the same browser.
 - **Planned:** remember last restaurant code on PIN tab (localStorage, not secret).
+
+#### L6 `/auth/email` (D55)
+- **When:** the visitor opens the link from the email. **Actions:** the Turnstile widget (when configured), then *চালিয়ে যান*: Firebase completes the link, the screen sends the ID token to `POST /auth/google` (or `/auth/google/register` when the link was asked for on `/register`; the restaurant name and code come back from `localStorage`), and the visitor lands home. If the link is opened on another device the address is asked for first and the flow is a sign-in.
+- **States:** needs captcha · ready · signing in · *link expired or used* (message + link back to `/login`) · error per §2.5. A signed-in user is redirected home.
+
+#### L5 `/register` (D54)
+- **Data:** `GET /auth/google/config` → `{ enabled, firebase: {apiKey, authDomain, projectId, appId}, turnstileSiteKey }`. **Layout:** the login screen's shell: title *আপনার রেস্টুরেন্ট খুলুন*, *রেস্টুরেন্টের নাম* (required, 2–80), *রেস্টুরেন্টের কোড* (optional, 3–40 of a–z 0–9 `-`; left empty it is made from the name; never changes), the Turnstile widget, *Google দিয়ে সাইন আপ*, and a link to `/login`.
+- **Actions:** the button opens the Google popup, then `POST /auth/google/register {idToken, captchaToken, restaurantName, restaurantSlug?}` → `201`, the same session as a login, user lands on `/admin` as the owner of an empty restaurant (the empty states guide the first menu and tables). Errors per §2.5 (`ALREADY_REGISTERED`, `DUPLICATE` for a taken code, `CAPTCHA_FAILED`).
+- **States:** idle · popup open · submitting · error banner · *not configured* (`enabled:false`: a banner and the contact button instead of the form).
+- **Email link (D55):** the same form can send a sign-up link instead (*ইমেইলে সাইন আপ লিংক পাঠান*); the name and code are kept for `/auth/email`.
+- **Rules:** no password is ever set; the owner's name and photo come from the Google profile (the photo is shown in the staff header); an email-link account has no photo; a signed-in user is redirected home.
 
 ### 4.2 Customer (no login; table token in URL)
 
@@ -351,9 +370,9 @@ Card: "এই QR কোডটি কাজ করছে না" + "টেবি�
 **Logo:** choose JPG/PNG/WebP → shrunk in the browser to 512 px → signed upload (`POST /uploads/sign {kind:'logo'}`, owner only) → saved at once with `PATCH /restaurant {logo}`; Remove sends `logo:null`. Progress, retry and a "not configured" note follow the menu-image field (A2).
 
 ### 4.7 Super admin
-- **S1** list restaurants (name, slug, plan, status, created); `+ নতুন`.
+- **S1** list restaurants (name, slug, plan, status, created); `+ নতুন`. A brand-tint hero band (3D icon, title, one line, `+ নতুন`, the plans of the loaded restaurants as counts), four stat tiles with 3D icons (total, active, suspended, new messages → `/super/inquiries`), state filter chips (shown from two states up, client-side over the loaded pages), and one card per restaurant with a status-tinted band, the logo tile, status and plan, phone, joined date, **বিস্তারিত** and suspend/reactivate (D58).
 - **S2** onboard: name, slug (auto from name, editable, uniqueness check), VAT/service, owner name/email/temporary password (forced change on first login — to build) → creates restaurant + owner in one request.
-- **S3** detail: suspend/unsuspend (confirm), view counts. No access to a restaurant's orders/menu content in MVP.
+- **S3** detail: suspend/unsuspend (confirm) and a read-only look inside the restaurant (D59): overview (today's sales, counts), menu, tables (no QR), staff, refunds, reports, audit log. Nothing on these tabs changes data.
 - **S4** inquiries (D43): the contact-form inbox. Nav entry *যোগাযোগের বার্তা* with a count of **new** ones. `GET /super/inquiries?status=` (tabs *নতুন* · *পড়া হয়েছে* · *সম্পন্ন* · *সব*, newest first, cursor pagination) → rows with name, phone, restaurant name, the first line of the message, time, a status chip. Opening a row shows the full message, email if given, and the buttons *ফোন করুন* (`tel:`), *WhatsApp* (`https://wa.me/<digits>`; a Bangladesh number starting `01` is turned into `8801…`), *পড়া হয়েছে*, *সম্পন্ন* → `PATCH /super/inquiries/:id {status}`. Opening a **new** inquiry marks it read automatically (one PATCH). States: loading (skeleton) · loaded · empty per tab ("কোনো বার্তা নেই") · error (retry). The message is plain text (React escapes it; never rendered as HTML).
 
 ---

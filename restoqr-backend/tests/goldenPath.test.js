@@ -53,7 +53,7 @@ test('onboard → menu & tables → customer orders → waiter edits & confirms 
   const waiter = await staff('waiter', { pin: '1111' });
   const kitchen = await staff('kitchen', { pin: '2222' });
   const cashier = await staff('cashier');
-  const manager = await staff('manager', { email: 'manager@golden.test', pin: '3333' }); // an approval PIN, not a login PIN
+  const manager = await staff('manager', { email: 'manager@golden.test', pin: '333333' }); // an approval PIN (six digits for a new approval PIN), not a login PIN
 
   const cat = (await call(owner, 'post', '/menu/categories', { nameBn: 'ভাত ও খিচুড়ি' })).body.category;
   const khichuri = (await call(owner, 'post', '/menu/items', { categoryId: cat.id, nameBn: 'ভুনা খিচুড়ি', price: 18000, variants: [{ name: 'বড়', priceDelta: 5000 }] })).body.item;
@@ -121,7 +121,7 @@ test('onboard → menu & tables → customer orders → waiter edits & confirms 
   const refund = await call(cashier.token, 'post', '/refunds', { paymentId: paid.body.payment.id, orderId, amount: 5000, reasonCode: 'quality_issue' });
   expect(refund.status).toBe(201);
   expect((await call(cashier.token, 'patch', `/refunds/${refund.body.refund.id}/approve`, { approverId: manager.id, pin: '9999' })).status).toBe(401);
-  const approved = await call(cashier.token, 'patch', `/refunds/${refund.body.refund.id}/approve`, { approverId: manager.id, pin: '3333' });
+  const approved = await call(cashier.token, 'patch', `/refunds/${refund.body.refund.id}/approve`, { approverId: manager.id, pin: '333333' });
   expect(approved.status).toBe(200);
   expect(approved.body.refund).toMatchObject({ status: 'approved', decidedBy: manager.id, decidedVia: cashier.id, requestedBy: cashier.id });
 

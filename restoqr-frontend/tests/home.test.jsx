@@ -31,21 +31,21 @@ describe('the public home', () => {
     view(router);
     expect(await screen.findByRole('heading', { level: 1, name: /ওয়েটারের যাচাই/ })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    for (const name of [/একটা অর্ডার কীভাবে চলে/, /প্রত্যেকে নিজের কাজের স্ক্রিন পান/, /রেস্টুরেন্টের জন্য যা ভেবে বানানো/, 'দাম', /আপনার রেস্টুরেন্টে চালু করতে চান/]) {
+    for (const name of ['একটা অর্ডারের পুরো সফর', 'প্রত্যেকের নিজের স্ক্রিন, নিজের কাজ', 'রেস্টুরেন্টের ভেতরের কথা ভেবে বানানো', 'দাম', /আপনার রেস্টুরেন্টে RestoQR চালু করতে চান/]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     // The four steps, one line each (not the long walk-through: that is on /how-it-works).
-    const steps = screen.getByRole('heading', { level: 2, name: /একটা অর্ডার কীভাবে চলে/ }).closest('section');
+    const steps = screen.getByRole('heading', { level: 2, name: 'একটা অর্ডারের পুরো সফর' }).closest('section');
     expect(within(steps).getAllByRole('heading', { level: 3 })).toHaveLength(4);
     expect(screen.queryByRole('button', { name: /গ্রাহক স্ক্যান করেন/ })).toBeNull();
     // Three feature highlights, five roles, one price line.
-    const features = screen.getByRole('heading', { level: 2, name: /রেস্টুরেন্টের জন্য যা ভেবে বানানো/ }).closest('section');
+    const features = screen.getByRole('heading', { level: 2, name: 'রেস্টুরেন্টের ভেতরের কথা ভেবে বানানো' }).closest('section');
     expect(within(features).getAllByRole('heading', { level: 3 })).toHaveLength(3);
-    const roles = screen.getByRole('heading', { level: 2, name: /প্রত্যেকে নিজের কাজের স্ক্রিন পান/ }).closest('section');
+    const roles = screen.getByRole('heading', { level: 2, name: 'প্রত্যেকের নিজের স্ক্রিন, নিজের কাজ' }).closest('section');
     expect(within(roles).getAllByRole('heading', { level: 3 })).toHaveLength(5);
     expect(screen.getAllByText('৳999')).toHaveLength(1);
     expect(screen.getByText(/RestoQR আপনার টাকা ধরে না/)).toBeInTheDocument(); // the honest line (in the footer)
-    expect(document.title).toMatch(/QR অর্ডারিং/);
+    await waitFor(() => expect(document.title).toMatch(/QR অর্ডারিং/)); // set in an effect, so under load it lands a tick later
   });
 
   test('every block leads to its full page', async () => {
@@ -54,7 +54,7 @@ describe('the public home', () => {
     await screen.findByRole('heading', { level: 1 });
     const main = screen.getByRole('main');
     const hrefs = within(main).getAllByRole('link').map((a) => a.getAttribute('href'));
-    for (const to of ['/how-it-works', '/features', '/pricing', '/contact', '/login']) expect(hrefs).toContain(to);
+    for (const to of ['/how-it-works', '/features', '/pricing', '/contact', '/register', '/login']) expect(hrefs).toContain(to);
   });
 
   test('login is one tap away from the top and from the bottom', async () => {
@@ -70,8 +70,10 @@ describe('the public home', () => {
     const { router } = await open();
     const { container } = view(router);
     await screen.findByRole('heading', { level: 1 });
-    const cards = container.querySelectorAll('[aria-hidden="true"] [data-ui][data-motion]');
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section');
+    const cards = hero.querySelectorAll('[aria-hidden="true"] [data-ui]');
     expect(cards).toHaveLength(3); // the guest's menu, the kitchen ticket, the cashier's bill
+    expect(hero.querySelectorAll('[data-ui]')).toHaveLength(3); // and no screen of the hero is outside the hidden stage
     const photos = [...container.querySelectorAll('img[src^="/brand/dishes/"]')];
     expect(photos.length).toBeGreaterThanOrEqual(4);
     for (const img of photos) {
@@ -83,7 +85,7 @@ describe('the public home', () => {
     expect(container.querySelectorAll('[style]:not([data-motion])')).toHaveLength(0);
     expect(container.querySelector('.s3-stage, .s3-world')).toBeNull(); // no 3D scene any more
     expect(screen.getByText(/তিনটি স্ক্রিন/)).toHaveClass('sr-only');
-    expect(screen.getByText(/ছবিগুলো উদাহরণ/)).toBeInTheDocument(); // the honesty caption
+    expect(screen.getByText(/ছবিগুলো নমুনা/)).toBeInTheDocument(); // the honesty caption (in the footer: the photos are samples, CC0)
   });
 
   test('there is no phone or WhatsApp button until a contact number is configured', async () => {
@@ -99,10 +101,19 @@ describe('the public home', () => {
     const { router } = await open({ phone: '+880 1700-000000' });
     view(router);
     await screen.findByRole('heading', { level: 1 });
-    expect(screen.getByRole('link', { name: /ফোন করুন/ })).toHaveAttribute('href', 'tel:+8801700000000');
-    const wa = screen.getByRole('link', { name: /WhatsApp/ });
-    expect(wa).toHaveAttribute('href', 'https://wa.me/8801700000000');
-    expect(wa).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    // The buttons sit in the closing call to action and in the footer, so there are several; every one points at the configured number.
+    const calls = screen.getAllByRole('link', { name: /ফোন করুন/ });
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    for (const a of calls) expect(a).toHaveAttribute('href', 'tel:+8801700000000');
+    const chats = screen.getAllByRole('link', { name: /WhatsApp/ });
+    expect(chats.length).toBeGreaterThanOrEqual(2);
+    for (const wa of chats) {
+      expect(wa).toHaveAttribute('href', 'https://wa.me/8801700000000');
+      expect(wa).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    }
+    expect(within(screen.getByRole('main')).getAllByRole('link', { name: /ফোন করুন/ })).not.toHaveLength(0);
+    expect(within(screen.getByRole('contentinfo')).getAllByRole('link', { name: /ফোন করুন/ })).not.toHaveLength(0);
+    expect(screen.queryByText(/অ্যাকাউন্ট খুলতে RestoQR টিমের সঙ্গে কথা বলুন/)).toBeNull(); // the no-number sentence is gone
   });
 
   test('a malformed number is ignored rather than rendered as a broken link', async () => {

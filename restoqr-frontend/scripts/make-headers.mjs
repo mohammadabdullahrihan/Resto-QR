@@ -13,11 +13,16 @@ if (!origin || !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)) {
 const ws = origin.replace(/^https:/, 'wss:');
 const csp = [
   "default-src 'self'",
-  "img-src 'self' data: https://res.cloudinary.com",
-  `connect-src 'self' ${origin} ${ws} https://*.sentry.io https://api.cloudinary.com`,
+  // Google profile photos (the signed-in owner's avatar) come from googleusercontent.com.
+  "img-src 'self' data: https://res.cloudinary.com https://*.googleusercontent.com",
+  // identitytoolkit / securetoken: the Firebase sign-in call behind the Google popup.
+  `connect-src 'self' ${origin} ${ws} https://*.sentry.io https://api.cloudinary.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com`,
   "font-src 'self'",
   "style-src 'self'",
-  "script-src 'self'",
+  // apis.google.com: the Firebase popup helper. challenges.cloudflare.com: the Turnstile script (login and sign-up screens only).
+  "script-src 'self' https://apis.google.com https://challenges.cloudflare.com",
+  // The Firebase auth iframe lives on the project's own firebaseapp.com / web.app domain; Turnstile draws in an iframe.
+  "frame-src https://challenges.cloudflare.com https://*.firebaseapp.com https://*.web.app",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

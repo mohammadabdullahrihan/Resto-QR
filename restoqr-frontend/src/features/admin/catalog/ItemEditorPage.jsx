@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Input, Select, Skeleton, Switch, Textarea, toast } from '../../../components/ui/index.js';
+import { Plus, Trash2 } from 'lucide-react';
+import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Input, Select, Switch, Textarea, toast } from '../../../components/ui/index.js';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
+import BackLink from '../../../components/staff/BackLink.jsx';
+import { EditorSkeleton } from '../../../components/staff/Skeletons.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { HOME_BY_ROLE } from '../../../lib/auth.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
@@ -236,32 +238,24 @@ export default function ItemEditorPage() {
   // 02 §2.4: a missing record sends staff to their home (and never says whether it exists elsewhere).
   if (item.error && errorCode(item.error) === 'NOT_FOUND') return <Navigate to={HOME_BY_ROLE[role] ?? '/admin'} replace />;
 
-  const back = (
-    <Link to="/admin/menu" className={buttonClass({ variant: 'ghost' })}>
-      <ArrowLeft aria-hidden="true" className="size-5" />
-      {t('catalog.editor.back')}
-    </Link>
-  );
+  const back = <BackLink to="/admin/menu">{t('catalog.editor.back')}</BackLink>;
   const failure = categories.error ?? item.error;
   const ready = categories.data && (isNew || item.data);
 
   if (!ready && !failure) {
     return (
       <section>
-        <PageHeader title={title} actions={back} />
-        <div className="w-form space-y-4" aria-busy="true">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-12 w-full" />
-        </div>
+        {back}
+        <PageHeader title={title} />
+        <EditorSkeleton />
       </section>
     );
   }
   if (!ready) {
     return (
       <section>
-        <PageHeader title={title} actions={back} />
+        {back}
+        <PageHeader title={title} />
         <EmptyState
           title={errorMessage(t, failure)}
           action={
@@ -280,7 +274,8 @@ export default function ItemEditorPage() {
   }
   return (
     <section>
-      <PageHeader title={title} actions={back} />
+      {back}
+        <PageHeader title={title} />
       {/* key: a different item (or "new") starts a fresh form instead of inheriting the previous one's state */}
       <ItemForm key={isNew ? 'new' : item.data.id} item={isNew ? null : item.data} categories={categories.data} defaultCategoryId={search.get('categoryId') ?? ''} />
     </section>

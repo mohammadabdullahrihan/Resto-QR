@@ -89,7 +89,7 @@ describe('Visual-refresh primitives', () => {
   test('EmptyState draws the illustration (decorative) instead of the icon disc; Skeleton uses the skeleton token', () => {
     const { container } = render(<EmptyState title="Nothing yet" illustration={<Illustration name="receipt" />} />);
     expect(screen.getByRole('heading', { name: 'Nothing yet' })).toBeInTheDocument();
-    expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('[aria-hidden="true"] img')).not.toBeNull(); // the 3D icon (D48), decorative
     const sk = render(<Skeleton className="h-4" />);
     expect(sk.container.firstChild).toHaveClass('bg-skeleton');
   });

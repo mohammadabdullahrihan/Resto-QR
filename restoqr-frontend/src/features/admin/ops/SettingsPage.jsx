@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ConciergeBell, Percent, Store } from 'lucide-react';
+import { Check, ConciergeBell, Percent, Store } from 'lucide-react';
 import PageHeader from '../../../components/PageHeader.jsx';
+import { AnimatePresence, m, SPRING } from '../../../components/motion/index.js';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { CardsFormSkeleton } from '../../../components/staff/Skeletons.jsx';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { computeTotals, percentToBasisPoints } from '../../../lib/pricing.js';
-import { Banner, Button, Input, Money, Skeleton, Switch, toast } from '../../../components/ui/index.js';
+import { Banner, Button, Input, Money, Switch, toast } from '../../../components/ui/index.js';
 import ImageField from '../catalog/ImageField.jsx';
 import { uploadLogoImage } from '../catalog/upload.js';
 import { InitialsTile, SectionCard } from '../tiles.jsx';
@@ -114,7 +116,11 @@ function SettingsForm({ restaurant }) {
   const [form, setForm] = useState(() => initial(restaurant));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const [saved, setSaved] = useState(false); // the "saved" tick beside the button, until the next edit
+  const set = (key) => (value) => {
+    setSaved(false);
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   const vat = parsePercent(form.vatPercent);
   const service = parsePercent(form.serviceChargePercent);
@@ -144,8 +150,9 @@ function SettingsForm({ restaurant }) {
     }
 
     try {
-      const saved = await update.mutateAsync(body);
-      setForm(initial(saved));
+      const result = await update.mutateAsync(body);
+      setForm(initial(result));
+      setSaved(true);
       toast.success(t('ops.settings.saved'));
     } catch (err) {
       if (errorCode(err) === 'VALIDATION_ERROR') {
@@ -232,9 +239,22 @@ function SettingsForm({ restaurant }) {
       </div>
 
       {formError && <Banner tone="danger">{formError}</Banner>}
-      <Button type="submit" size="lg" loading={update.isPending} disabled={!online}>
-        {t('common.save')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="lg" loading={update.isPending} disabled={!online}>
+          {t('common.save')}
+        </Button>
+        {/* A visual tick only: the toast already announces the save to screen readers, so this is hidden from them. */}
+        <p aria-hidden="true" className="min-h-6">
+          <AnimatePresence>
+            {saved && (
+              <m.span initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={SPRING} className="inline-flex items-center gap-2 font-medium text-success">
+                <Check aria-hidden="true" className="size-5" />
+                {t('ops.settings.saved')}
+              </m.span>
+            )}
+          </AnimatePresence>
+        </p>
+      </div>
     </form>
   );
 }
@@ -245,12 +265,7 @@ export default function SettingsPage() {
   return (
     <section>
       <PageHeader title={t('ops.settings.title')} subtitle={t('ops.settings.subtitle')} />
-      {query.isPending && (
-        <div className="grid max-w-5xl gap-6 lg:grid-cols-2" aria-busy="true">
-          <Skeleton className="h-48 w-full rounded-3xl" />
-          <Skeleton className="h-48 w-full rounded-3xl" />
-        </div>
-      )}
+      {query.isPending && <CardsFormSkeleton />}
       {query.isError && <QueryError error={query.error} onRetry={() => query.refetch()} />}
       {query.data && <SettingsForm key={query.data.id} restaurant={query.data} />}
     </section>

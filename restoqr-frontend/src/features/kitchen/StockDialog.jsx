@@ -58,7 +58,7 @@ export default function StockDialog({ open, onClose }) {
   }, [query.data, search, onlySoldOut, i18n.language, t]);
 
   return (
-    <Sheet open={open} onClose={onClose} title={t('kitchen.stock.title')} variant="dialog" className="max-w-xl">
+    <Sheet open={open} exit onClose={onClose} title={t('kitchen.stock.title')} variant="dialog" className="max-w-xl">
       <div className="space-y-4">
         {!online && <Banner tone="warning">{t('kitchen.stock.offline')}</Banner>}
         {query.isError && (

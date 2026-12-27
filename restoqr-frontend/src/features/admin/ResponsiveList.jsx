@@ -3,6 +3,7 @@ import { DataTable } from '../../components/ui/index.js';
 import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
 import FadeIn from '../../components/staff/FadeIn.jsx';
 import SoftCard from '../../components/staff/SoftCard.jsx';
+import { RowsSkeleton } from '../../components/staff/Skeletons.jsx';
 
 // Admin lists (03 §7.14): a real table from `md` (768 px) up, stacked cards below it. On a 390 px phone the
 // last "actions" column of a table sits off-screen, so each row becomes a card with its buttons underneath.
@@ -33,6 +34,9 @@ const STACKED_BUTTON = { size: 'lg', className: 'min-w-0 grow' };
  */
 export default function ResponsiveList({ columns, rows, rowKey = (r) => r.id, loading = false, empty, caption, card, actions, actionsHeader, cardsOnly = false }) {
   const wide = useIsWide();
+
+  // Loading as cards (phones, and the lists that are cards on every width): card-shaped rows, not table bars.
+  if (loading && (cardsOnly || !wide)) return <RowsSkeleton rows={4} lead={false} />;
 
   if ((wide && !cardsOnly) || loading || !rows.length) {
     const all = [

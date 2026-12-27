@@ -33,6 +33,31 @@ export const loginLimiter = named(
   'login: 10 failures / 15 min / IP',
 );
 
+// Google sign-in and self-registration (D54): the Google and Turnstile checks do the real work; this only bounds the cost per address.
+export const googleLimiter = named(
+  rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'Google sign-in: 20 / 15 min / IP',
+);
+
+export const registerLimiter = named(
+  rateLimit({
+    windowMs: 60 * 60_000,
+    limit: 5,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'self-registration: 5 / hour / IP',
+);
+
 // PIN login: 5 wrong PINs -> 5 minute lock, keyed by restaurant slug + IP.
 export const pinLimiter = named(
   rateLimit({

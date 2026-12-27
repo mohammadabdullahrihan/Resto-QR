@@ -14,6 +14,7 @@ export function toPublicUser(u) {
     restaurantId: u.restaurantId ? idOf(u.restaurantId) : null,
     isActive: u.isActive !== false,
     mustChangePassword: u.mustChangePassword === true,
+    avatarUrl: u.avatarUrl ?? null,
   };
 }
 

@@ -35,7 +35,7 @@ function Card({ order, className, children }) {
     <m.div
       data-ui
       data-motion
-      className={cx('relative rounded-3xl border-2 border-surface bg-surface-2 p-2 elevate-lg', className)}
+      className={cx('relative rounded-3xl border-2 border-bezel-edge bg-bezel p-2 elevate-lg', className)}
       initial={{ opacity: 0, y: 28 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -6 }}

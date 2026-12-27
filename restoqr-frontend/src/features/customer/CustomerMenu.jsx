@@ -1,13 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Chip, ChipRow, PriceTag, toast } from '../../components/ui/index.js';
+import { Chip, ChipRow, LoadingStatus, PriceTag, Skeleton, buttonClass, toast } from '../../components/ui/index.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, useCartStore } from '../../stores/cartStore.js';
 import { useCustomer } from './context.js';
 import { PlusIcon } from './icons.jsx';
 import { getLastOrderId } from './session.js';
 import Plate from './Plate.jsx';
-import { descriptionLang, localDescription, localName, nameLang, useOnline } from './util.js';
+import Quiet from './Quiet.jsx';
+import { descriptionLang, localDescription, localName, nameLang, useOnline, usePageTitle } from './util.js';
 
 // The sheet is only needed after the first tap, so it is its own chunk (loaded in the background once the menu is up).
 const loadSheet = () => import('./ItemSheet.jsx');
@@ -61,7 +63,7 @@ function ItemCard({ item, index, inCart, onOpen }) {
           {!soldOut && (
             <>
               {inCart > 0 && <span className="sr-only">{t('customer.menu.inCart', { count: inCart })}</span>}
-              <span aria-hidden="true" className="dish-add">
+              <span key={inCart} aria-hidden="true" className={inCart ? 'dish-add motion-safe:animate-pop-in' : 'dish-add'}>
                 {inCart || <PlusIcon className="size-6" />}
               </span>
             </>
@@ -69,6 +71,20 @@ function ItemCard({ item, index, inCart, onOpen }) {
         </span>
       </button>
     </li>
+  );
+}
+
+/** What the item sheet looks like while its chunk loads (only the first tap before the background load has finished). */
+function SheetSkeleton() {
+  return (
+    <div className="fixed inset-0 z-scrim flex items-end justify-center bg-overlay">
+      <LoadingStatus className="w-full max-w-lg space-y-4 rounded-t-3xl bg-surface p-5 pb-8 motion-safe:animate-sheet-in">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="aspect-4/3 w-full rounded-3xl" />
+        <Skeleton className="h-8 w-1/3" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </LoadingStatus>
+    </div>
   );
 }
 
@@ -80,9 +96,10 @@ export default function CustomerMenu() {
   const [selected, setSelected] = useState(null);
   const [activeCat, setActiveCat] = useState(null);
   const [hasLastOrder] = useState(() => Boolean(getLastOrderId(table.id)));
+  usePageTitle(null, restaurant.name);
 
   useEffect(() => {
-    const id = setTimeout(loadSheet, 1500); // warm the item-sheet chunk once the menu is on screen
+    const id = setTimeout(() => loadSheet().catch(() => {}), 1500); // warm the item-sheet chunk once the menu is on screen (no signal: nothing to report)
     return () => clearTimeout(id);
   }, []);
 
@@ -136,9 +153,13 @@ export default function CustomerMenu() {
   }
 
   const currentCat = activeCat ?? categories[0]?.id;
-  // Keep the highlighted chip in view in the sideways-scrolling row.
+  // Keep the highlighted chip in view in the sideways-scrolling row. (Scrolling the row itself, not scrollIntoView: that would also move
+  // the keyboard's starting point onto the chip, so the first Tab on a fresh page would skip the skip link and the language button.)
   useEffect(() => {
-    document.getElementById(`chip-${currentCat}`)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+    const chip = document.getElementById(`chip-${currentCat}`);
+    const row = chip?.parentElement;
+    if (!row?.scrollTo) return;
+    row.scrollTo({ left: row.scrollLeft + chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2 });
   }, [currentCat]);
 
   return (
@@ -158,17 +179,21 @@ export default function CustomerMenu() {
 
       <div className="flex-1 space-y-6 p-4 pb-40">
         {(offline || !restaurant.ordersEnabled) && (
-          <Suspense fallback={null}>
-            <div className="space-y-2">
-              <Notices offline={offline} ordersOff={!restaurant.ordersEnabled} />
-            </div>
-          </Suspense>
+          <Quiet>
+            <Suspense fallback={null}>
+              <div className="space-y-2">
+                <Notices offline={offline} ordersOff={!restaurant.ordersEnabled} />
+              </div>
+            </Suspense>
+          </Quiet>
         )}
 
         {hasLastOrder && (
-          <Suspense fallback={null}>
-            <LastOrder tableId={table.id} />
-          </Suspense>
+          <Quiet>
+            <Suspense fallback={<Skeleton className="h-16 w-full rounded-3xl" />}>
+              <LastOrder tableId={table.id} />
+            </Suspense>
+          </Quiet>
         )}
 
         {categories.length === 0 ? (
@@ -195,21 +220,39 @@ export default function CustomerMenu() {
       {/* The strip floats over the list: it lets taps through except on its own buttons, and the list keeps bottom padding / scroll margin so a focused row is never hidden under it. */}
       <div className="pointer-events-none sticky bottom-0 z-sticky pb-safe">
         <div className="flex flex-col items-end gap-3 p-4">
-          <Suspense fallback={null}>
-            <CallButton type="waiter" className="pointer-events-auto rounded-full! elevate-lg" />
-          </Suspense>
-          {itemCount > 0 && (
-            <Suspense fallback={null}>
-              <CartBar to={`${base}/cart`} lines={lines} byId={byId} restaurant={restaurant} itemCount={itemCount} />
+          <Quiet>
+            <Suspense fallback={<Skeleton className="h-11 w-40 rounded-full" />}>
+              <CallButton type="waiter" className="pointer-events-auto rounded-full! elevate-lg" />
             </Suspense>
+          </Quiet>
+          {itemCount > 0 && (
+            // If the cart bar's chunk cannot load, a plain link still gets the customer to their cart.
+            <Quiet
+              fallback={
+                <Link to={`${base}/cart`} className={buttonClass({ size: 'lg', className: 'pointer-events-auto w-full' })}>
+                  {t('customer.menu.viewCart')}
+                </Link>
+              }
+            >
+              <Suspense fallback={<Skeleton className="h-16 w-full rounded-3xl" />}>
+                <CartBar to={`${base}/cart`} lines={lines} byId={byId} restaurant={restaurant} itemCount={itemCount} />
+              </Suspense>
+            </Quiet>
           )}
         </div>
       </div>
 
       {selected && (
-        <Suspense fallback={null}>
-          <ItemSheet item={selected} canOrder={canOrder} onAdd={add} onClose={() => setSelected(null)} />
-        </Suspense>
+        <Quiet
+          onError={() => {
+            setSelected(null);
+            toast.error(t('errors.NETWORK'));
+          }}
+        >
+          <Suspense fallback={<SheetSkeleton />}>
+            <ItemSheet item={selected} canOrder={canOrder} onAdd={add} onClose={() => setSelected(null)} />
+          </Suspense>
+        </Quiet>
       )}
     </div>
   );

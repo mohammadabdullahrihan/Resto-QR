@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { formatTaka } from '../../../lib/money.js';
 import { errorMessage } from '../../../lib/errors.js';
-import { Banner, Button, Skeleton, cx } from '../../../components/ui/index.js';
+import { Banner, Button, Icon3D, Skeleton, cx } from '../../../components/ui/index.js';
 import CountUp from '../../../components/staff/CountUp.jsx';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
 import { Stagger, StaggerItem } from '../../../components/motion/index.js';
@@ -95,9 +95,9 @@ const KPI_VALUE = {
  * One figure in a KpiGrid: a small grey label over the value, on its own soft card. `to` makes the whole card a link (it lifts on
  * hover, with a chevron); `loading` shows a skeleton of the figure's height; `failed` shows a dash with spoken text; `emphasis`
  * colours the value (something needs attention). `size="lead"` is the screen's answer figure; with `inline` it sits beside its
- * label on a phone (one card per row). `icon` (+ `tone`) puts a soft icon tile before the label.
+ * label on a phone (one card per row). `art` puts a 3D icon (public/brand/3d) before the label; `icon` (+ `tone`) puts a soft icon tile instead.
  */
-export function Kpi({ label, children, hint, icon, tone = 'brand', size = 'md', inline = false, to, loading = false, failed = false, emphasis = false, className }) {
+export function Kpi({ label, children, hint, icon, art, tone = 'brand', size = 'md', inline = false, to, loading = false, failed = false, emphasis = false, className }) {
   const { t } = useTranslation();
   const lead = size === 'lead';
   const Panel = to ? Link : 'div';
@@ -117,7 +117,7 @@ export function Kpi({ label, children, hint, icon, tone = 'brand', size = 'md', 
           )}
         >
           <span className="flex min-w-0 items-center gap-2 text-sm text-text-2">
-            {icon && <IconBadge icon={icon} tone={tone} size="sm" />}
+            {art ? <Icon3D name={art} size={lead ? 'lg' : 'md'} /> : (icon && <IconBadge icon={icon} tone={tone} size="sm" />)}
             <span className="min-w-0 flex-1">{label}</span>
             {to && !lead && <ChevronRight aria-hidden="true" className="size-4 shrink-0" />}
           </span>

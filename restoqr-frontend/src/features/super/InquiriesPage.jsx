@@ -197,7 +197,7 @@ function Detail({ inquiry, online, busy, onChange, onClose }) {
   if (!r) return null;
 
   return (
-    <Sheet open onClose={onClose} variant="dialog" title={r.name}>
+    <Sheet open exit onClose={onClose} variant="dialog" title={r.name}>
       <div className="space-y-4">
         <p className="flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
@@ -252,6 +252,7 @@ function Detail({ inquiry, online, busy, onChange, onClose }) {
           <a href={whatsappHref(r.phone)} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: 'secondary', size: 'lg', className: 'min-w-0 grow' })}>
             <WhatsAppIcon className="size-5" />
             {t('super.inquiries.whatsapp')}
+            <span className="sr-only"> {t('super.inquiries.newTab')}</span>
           </a>
         </div>
         <div className="flex flex-wrap gap-2">

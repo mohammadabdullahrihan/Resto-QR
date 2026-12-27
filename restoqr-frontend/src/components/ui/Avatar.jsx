@@ -15,7 +15,7 @@ const toneOf = (name) => PALETTE[[...name].reduce((n, ch) => (n * 31 + ch.codePo
 export default function Avatar({ name = '', src, label, size = 'md', tone, className }) {
   const common = cx('inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-bold ring-2 ring-surface', SIZES[size], className);
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
-  if (src) return <img src={src} alt={label ?? ''} width={48} height={48} decoding="async" className={cx(common, 'object-cover')} />;
+  if (src) return <img src={src} alt={label ?? ''} width={48} height={48} decoding="async" referrerPolicy="no-referrer" className={cx(common, 'object-cover')} />;
   return (
     <span className={cx(common, TONES[tone ?? toneOf(name)])} {...a11y}>
       {initialsOf(name)}

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { computeTotals } from '../../lib/pricing.js';
 
 export { localName } from '../../lib/format.js';
@@ -15,6 +15,11 @@ export function thumbUrl(url, width = 400, height = 300) {
   if (!url?.includes('res.cloudinary.com') || !url.includes('/image/upload/')) return url;
   return url.replace('/image/upload/', `/image/upload/c_fill,w_${width},h_${height},f_auto,q_auto/`);
 }
+
+/** onLoad/onError of a photo inside a `photo-wait` frame: marks it loaded, so the skeleton goes and the picture fades in (index.css). */
+export const onPhoto = (e) => {
+  e.currentTarget.dataset.loaded = '1';
+};
 
 const subscribe = (cb) => {
   window.addEventListener('online', cb);
@@ -60,4 +65,15 @@ export function estimate(resolved, restaurant) {
   } catch {
     return null;
   }
+}
+
+/** The tab / history / screen-reader name of the page: "<page> · <restaurant>", or just the restaurant on the menu. Put back on leaving. */
+export function usePageTitle(page, restaurantName) {
+  useEffect(() => {
+    const before = document.title;
+    document.title = page ? `${page} · ${restaurantName}` : restaurantName;
+    return () => {
+      document.title = before;
+    };
+  }, [page, restaurantName]);
 }

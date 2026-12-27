@@ -36,7 +36,7 @@ const AREA_ICON = {
 };
 const actionIcon = (action) => AREA_ICON[action.split('.').slice(0, 2).join('.')] ?? AREA_ICON[action.split('.')[0]] ?? ScrollText;
 
-function ActionBadge({ action }) {
+export function ActionBadge({ action }) {
   const { t } = useTranslation();
   return (
     <Badge tone={actionTone(action)} icon={actionIcon(action)}>
@@ -46,7 +46,7 @@ function ActionBadge({ action }) {
 }
 
 /** Who did it: avatar + "Name (Role)", or "System". */
-function Actor({ row }) {
+export function Actor({ row }) {
   const { t } = useTranslation();
   const name = row.actorName ?? t('ops.audit.system');
   return (
@@ -58,7 +58,7 @@ function Actor({ row }) {
 }
 
 /** One-line description of what changed: the amount for money rows, else the names of the fields touched. */
-function Summary({ row }) {
+export function Summary({ row }) {
   const { t } = useTranslation();
   const data = row.after ?? row.before;
   if (!data || typeof data !== 'object') return <span className="text-text-3">{'\u2014'}</span>;
@@ -84,6 +84,7 @@ function Details({ row, onClose }) {
   return (
     <Sheet
       open
+      exit
       onClose={onClose}
       title={t(`ops.audit.actions.${row.action}`, { defaultValue: row.action })}
       footer={

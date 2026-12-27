@@ -16,7 +16,7 @@ export default function SuperNav() {
   const counts = useInquiryCounts();
   const unread = counts.data?.new ?? 0;
   return (
-    <nav aria-label={t('super.nav.label')} className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border-2 border-surface bg-surface-2 p-1 elevate-soft no-scrollbar">
+    <nav aria-label={t('super.nav.label')} className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border-2 border-bezel-edge bg-bezel p-1 elevate-soft no-scrollbar">
       {LINKS.map(({ to, end, key, Icon }) => (
         <NavLink
           key={to}

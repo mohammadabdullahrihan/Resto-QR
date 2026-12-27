@@ -22,16 +22,21 @@ function ErrorCard({ scene, title, body, action }) {
   );
 }
 
-/** C-ERR: the table token is wrong, expired, rotated or the table was switched off. There is no retry: it cannot heal itself. */
-export function InvalidQr() {
+const RetryButton = ({ onRetry }) => {
   const { t } = useTranslation();
-  return <ErrorCard scene="qr" title={t('customer.invalidQr.title')} body={t('customer.invalidQr.body')} />;
+  return onRetry ? <Button onClick={onRetry}>{t('common.retry')}</Button> : undefined;
+};
+
+/** C-ERR: the table token is wrong, expired, rotated or the table was switched off. A dead QR cannot heal itself, but an ended session can (opening the link again starts a new one), so there is a way to try again. */
+export function InvalidQr({ onRetry }) {
+  const { t } = useTranslation();
+  return <ErrorCard scene="qr" title={t('customer.invalidQr.title')} body={t('customer.invalidQr.body')} action={<RetryButton onRetry={onRetry} />} />;
 }
 
 /** The restaurant is suspended: nothing can be ordered, and nothing about why is shown. */
-export function Unavailable() {
+export function Unavailable({ onRetry }) {
   const { t } = useTranslation();
-  return <ErrorCard scene="plate" title={t('customer.unavailable.title')} body={t('customer.unavailable.body')} />;
+  return <ErrorCard scene="plate" title={t('customer.unavailable.title')} body={t('customer.unavailable.body')} action={<RetryButton onRetry={onRetry} />} />;
 }
 
 /** A failure that asking again may fix (server hiccup, rate limit, first visit with no signal). */

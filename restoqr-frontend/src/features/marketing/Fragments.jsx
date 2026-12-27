@@ -49,7 +49,7 @@ export function Fragment({ k }) {
             <Avatar name={t('roles.manager')} size="sm" />
             <span>{t('marketing.features.refund.demoPin')}</span>
             <span className="flex gap-1">
-              {[0, 1, 2, 3].map((n) => (
+              {[0, 1, 2, 3, 4, 5].map((n) => (
                 <span key={n} className="size-3 rounded-full bg-text" />
               ))}
             </span>

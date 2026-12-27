@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { dhakaDate } from '../../../lib/format.js';
 import { useNow } from '../../../lib/useNow.js';
-import { Badge, DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Skeleton, SkeletonList, Tabs, TabPanel } from '../../../components/ui/index.js';
+import { Badge, DataTable, EmptyState, Illustration, Input, Money, SectionHeader, Tabs, TabPanel } from '../../../components/ui/index.js';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { KpiSkeleton, RowsSkeleton } from '../../../components/staff/Skeletons.jsx';
 import { Stagger, StaggerItem } from '../../../components/motion/index.js';
 import DishPhoto, { useDishPhotos } from '../../../components/staff/DishPhoto.jsx';
 import { useSalesReport, useTopItems } from './api.js';
@@ -81,7 +82,7 @@ export default function ReportsPage() {
 
         {ready && sales.isError && <QueryError className="mb-4" error={sales.error} onRetry={() => sales.refetch()} />}
 
-        {ready && sales.isPending && <Skeleton className="h-48 w-full" />}
+        {ready && sales.isPending && <KpiSkeleton count={6} className="sm:grid-cols-4" />}
 
         {/* A range without sales keeps its frame: the figures are printed as zeros, with one sentence under them. */}
         {ready && data && (
@@ -116,7 +117,7 @@ export default function ReportsPage() {
             {top.isError && <QueryError error={top.error} onRetry={() => top.refetch()} />}
             {!top.isError &&
               (top.isPending ? (
-                <SkeletonList rows={3} rowClassName="h-20" />
+                <RowsSkeleton rows={3} className="grid gap-3 md:grid-cols-2" />
               ) : topRows.length === 0 ? (
                 <EmptyState illustration={<Illustration name="plate" className="w-32" />} title={t('ops.reports.top.empty')} />
               ) : (

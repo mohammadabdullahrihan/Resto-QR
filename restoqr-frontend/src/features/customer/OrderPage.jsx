@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, BadgeCheck, BellRing, ChefHat, Check, ClipboardCheck, Clock, Utensils, WifiOff } from 'lucide-react';
-import { Banner, Button, ConfirmDialog, EmptyState, Illustration, LoadingStatus, Money, StatusChip, buttonClass, toast } from '../../components/ui/index.js';
+import { Banner, Button, ConfirmDialog, EmptyState, Illustration, LoadingStatus, Money, Skeleton, StatusChip, buttonClass, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { formatTime } from '../../lib/format.js';
 import { useCartStore } from '../../stores/cartStore.js';
@@ -12,9 +12,7 @@ import CallButton from './CallButton.jsx';
 import { useCustomer } from './context.js';
 import { getSessionToken } from './session.js';
 import Plate from './Plate.jsx';
-
-// A placeholder block. (Not the kit's Skeleton: its own rounded-xl would win over the shape wanted here.)
-const Skeleton = ({ className }) => <div aria-hidden="true" className={`bg-skeleton animate-shimmer ${className}`} />;
+import { usePageTitle } from './util.js';
 
 const FLOW = ['placed', 'confirmed', 'preparing', 'ready', 'served'];
 const AT = { placed: 'placedAt', confirmed: 'confirmedAt', preparing: 'preparingAt', ready: 'readyAt', served: 'servedAt' };
@@ -66,11 +64,11 @@ function Timeline({ order }) {
             <span className="flex flex-col items-center">
               <span
                 aria-hidden="true"
-                className={`flex size-10 shrink-0 items-center justify-center rounded-full ${now ? 'bg-primary text-primary-text elevate-soft animate-ring' : done ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
+                className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-ui ${now ? 'bg-primary text-primary-text elevate-soft animate-ring' : done ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
               >
                 {done && !now ? <Check className="size-5" /> : <Icon className="size-5" />}
               </span>
-              {!last && <span aria-hidden="true" className={`my-1 min-h-4 w-1 flex-1 rounded-full ${i < reached ? 'bg-success' : 'bg-border-soft'}`} />}
+              {!last && <span aria-hidden="true" className={`my-1 min-h-4 w-1 flex-1 rounded-full transition-ui ${i < reached ? 'bg-success' : 'bg-border-soft'}`} />}
             </span>
             <span className={`flex min-w-0 flex-1 items-start gap-2 pt-2 ${last ? '' : 'pb-3'}`}>
               <span className={`flex-1 ${now ? 'text-lg font-bold text-text' : done ? 'text-base text-text' : 'text-base text-text-3'}`}>
@@ -92,12 +90,13 @@ export default function OrderPage() {
   const { orderId } = useParams();
   const { state: navState } = useLocation();
   const navigate = useNavigate();
-  const { base, slug, qrToken, table, byId } = useCustomer();
+  const { base, slug, qrToken, table, byId, restaurant } = useCustomer();
   const live = useLiveState(slug, qrToken, orderId);
   const orderQuery = useOrder(orderId, { live: live === 'live' });
   const cancel = useCancelOrder(orderId);
   const [asking, setAsking] = useState(false);
   const order = orderQuery.data;
+  usePageTitle(order ? t('customer.order.number', { no: order.orderNo }) : null, restaurant.name);
   // The customer's view of an order carries dish names only: matching them to the live menu gives each line its photo (or the plate tile).
   const byName = useMemo(() => new Map([...byId.values()].map((it) => [it.nameBn, it])), [byId]);
 
@@ -110,10 +109,14 @@ export default function OrderPage() {
 
   if (!order && orderQuery.isPending) {
     return (
-      <LoadingStatus className="space-y-3 p-4">
-        <Skeleton className="h-8 w-1/2 rounded-xl" />
-        <Skeleton className="h-40 w-full rounded-3xl" />
-        <Skeleton className="h-64 w-full rounded-3xl" />
+      <LoadingStatus className="space-y-4 p-4">
+        <Skeleton className="h-11 w-36" />
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-9 w-1/2" />
+          <Skeleton className="h-8 w-28 rounded-full" />
+        </div>
+        <Skeleton className="h-44 w-full rounded-3xl" />
+        <Skeleton className="h-72 w-full rounded-3xl" />
       </LoadingStatus>
     );
   }
@@ -124,6 +127,7 @@ export default function OrderPage() {
       <div className="flex flex-1 flex-col p-4">
         {menuLink}
         <EmptyState
+          as="h1"
           illustration={<Illustration name="search" />}
           title={notFound ? t('customer.order.notFound') : errorMessage(t, orderQuery.error)}
           action={
@@ -179,7 +183,7 @@ export default function OrderPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4">
+    <div className="flex-1 space-y-4 p-4 motion-safe:animate-fade-in">
       {menuLink}
 
       {live === 'down' && active && (
@@ -217,7 +221,7 @@ export default function OrderPage() {
               aria-hidden="true"
               className={`-mt-6 flex size-12 items-center justify-center rounded-full ring-4 ring-surface elevate-soft ${done ? 'bg-success-bg text-success' : 'bg-primary text-primary-text'} ${cooking ? 'animate-ring' : ''}`}
             >
-              <HeroIcon className="size-6" />
+              <HeroIcon key={order.status} className="size-6 motion-safe:animate-pop-in" />
             </span>
           </>
         )}

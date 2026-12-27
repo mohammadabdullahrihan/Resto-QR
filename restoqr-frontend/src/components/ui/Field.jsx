@@ -71,7 +71,7 @@ export const Input = forwardRef(function Input(
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describe(id, hint, error)}
-          className={cx(CONTROL, HEIGHT[size], Icon && 'pl-10', isPassword && 'pr-12', className)}
+          className={cx(CONTROL, HEIGHT[size], Icon && 'pl-10', isPassword && 'pr-14', className)}
           onKeyDown={(e) => {
             trackCaps(e);
             onKeyDown?.(e);
@@ -92,7 +92,7 @@ export const Input = forwardRef(function Input(
             aria-label={t(shown ? 'common.hideValue' : 'common.showValue', { label: what }).trim()}
             aria-pressed={shown}
             onClick={() => setShown((v) => !v)}
-            className="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-text-2 transition-ui hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
+            className="absolute right-0.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-2 transition-ui hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/20"
           >
             {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
           </button>

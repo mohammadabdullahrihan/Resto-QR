@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Armchair, Bell, ChevronRight, CircleHelp, Receipt, ShoppingBag, Utensils } from 'lucide-react';
+import { Armchair, Bell, ChevronRight, CircleHelp, Plus, Receipt, ShoppingBag, Utensils } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
 import { m, SPRING, Stagger, StaggerItem } from '../../components/motion/index.js';
-import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Money, Sheet, Skeleton, StatusChip } from '../../components/ui/index.js';
+import { Banner, Button, buttonClass, cx, EmptyState, Illustration, LoadingStatus, Money, Sheet, Skeleton, StatusChip } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
 import { elapsedSeconds } from '../../lib/format.js';
 import { useNow } from '../../lib/useNow.js';
@@ -115,6 +115,7 @@ export default function TablesPage() {
               <StaggerItem as="li" key={table.id}>
                 <m.button
                   type="button"
+                  aria-haspopup="dialog"
                   onClick={() => setOpenId(table.id)}
                   whileHover={{ y: -3 }}
                   whileTap={{ scale: 0.97 }}
@@ -171,7 +172,18 @@ function TableSheet({ row, onClose }) {
   const orders = detail.data?.bill.orders ?? [];
 
   return (
-    <Sheet open onClose={onClose} title={t('waiter.order.table', { label: table.label })}>
+    <Sheet
+      open
+      exit
+      onClose={onClose}
+      title={t('waiter.order.table', { label: table.label })}
+      footer={
+        <Link to={`/staff/waiter/new?table=${encodeURIComponent(table.id)}`} className={buttonClass({ variant: 'secondary', size: 'lg', className: 'w-full sm:w-auto' })}>
+          <Plus aria-hidden="true" className="size-5" />
+          {t('waiter.tables.newOrder')}
+        </Link>
+      }
+    >
       <p className={cx('mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium', pill)}>
         <Icon aria-hidden="true" className="size-4" />
         {t(`waiter.tables.state.${state}`)}
@@ -213,11 +225,17 @@ function TableSheet({ row, onClose }) {
   );
 }
 
+/** Two order rows: number + status chip, then item count and total. */
 function SheetSkeleton() {
   return (
     <LoadingStatus className="space-y-3">
-      <Skeleton className="h-20 w-full" />
-      <Skeleton className="h-20 w-full" />
+      {[0, 1].map((i) => (
+        <div key={i} aria-hidden="true" className="surface-card flex flex-wrap items-center gap-3 p-3">
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-7 w-24 rounded-full" />
+          <Skeleton className="ml-auto h-6 w-24" />
+        </div>
+      ))}
     </LoadingStatus>
   );
 }

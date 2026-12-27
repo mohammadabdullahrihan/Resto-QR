@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Eye, MapPin, Pencil, Plus, Printer, QrCode, Users } from 'lucide-react';
-import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, Illustration, Skeleton, SkeletonList, toast } from '../../../components/ui/index.js';
+import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, Illustration, Skeleton, toast } from '../../../components/ui/index.js';
 import { AnimatedList, ListItem } from '../../../components/staff/AnimatedList.jsx';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { TileCardsSkeleton } from '../../../components/staff/Skeletons.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
@@ -211,7 +212,7 @@ export default function TablesPage() {
           </Banner>
         )}
         {tables.isPending ? (
-          <SkeletonList rows={4} rowClassName="h-32" />
+          <TileCardsSkeleton />
         ) : rows.length === 0 ? (
           <EmptyState
             illustration={<Illustration name="table" />}

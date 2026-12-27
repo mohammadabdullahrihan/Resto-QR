@@ -12,7 +12,7 @@ export default function SoftCard({ as = 'div', lift = false, bare = false, eleva
   const liftProps = lift ? { whileHover: { y: -3 }, whileTap: { scale: 0.99 }, transition: SPRING } : null;
   return (
     <Tag
-      className={cx('rounded-3xl border-2 border-surface bg-surface-2 p-1.5', elevate === 'lg' ? 'elevate-lg' : 'elevate-soft', className)}
+      className={cx('rounded-3xl border-2 border-bezel-edge bg-bezel p-1.5', elevate === 'lg' ? 'elevate-lg' : 'elevate-soft', className)}
       {...liftProps}
       {...rest}
     >

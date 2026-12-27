@@ -24,12 +24,16 @@ const userSchema = new mongoose.Schema(
     totpEnabled: { type: Boolean, default: false },
     totpLastStep: { type: Number, default: -1, select: false },
     recoveryCodes: { type: [recoveryCodeSchema], select: false, default: undefined },
+    // Google sign-in through Firebase (D54): the Firebase user id of the linked Google account, and its profile photo. Never superadmin.
+    googleSub: { type: String, trim: true, maxlength: 128, select: false },
+    avatarUrl: { type: String, trim: true, maxlength: 500, match: /^https:\/\/[a-z0-9.-]*googleusercontent\.com\//i },
   },
   { timestamps: true },
 );
 
 // Email is globally unique (login is by email alone); sparse so PIN-only staff need none.
 userSchema.index({ email: 1 }, { unique: true, sparse: true });
+userSchema.index({ googleSub: 1 }, { unique: true, sparse: true });
 userSchema.index({ restaurantId: 1, role: 1 });
 
 export const User = mongoose.model('User', userSchema);

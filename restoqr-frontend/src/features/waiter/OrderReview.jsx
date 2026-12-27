@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CheckCheck, Plus, X } from 'lucide-react';
+import { AlertCircle, CheckCheck, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Card, cx, Input, LoadingStatus, Money, PriceTag, Sheet, Skeleton, Stepper, StatusChip, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
@@ -9,6 +9,8 @@ import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
 import { useConfirmOrder, useOrder, useRejectOrder, useStaffMenu, useTableLabels } from './api.js';
 import DishPhoto, { useDishPhotos } from '../../components/staff/DishPhoto.jsx';
+import BackLink from '../../components/staff/BackLink.jsx';
+import usePageTitle from '../../components/staff/usePageTitle.js';
 import MenuPicker from './MenuPicker.jsx';
 import OfflineNotice from './OfflineNotice.jsx';
 import OrderAge from './OrderAge.jsx';
@@ -94,6 +96,7 @@ function ReviewBody({ order, tableLabel }) {
   const estimate = dirty ? estimateTotals(lines, order) : null;
   const shown = estimate ?? order;
   const label = tableLabel ?? '—';
+  usePageTitle(t('waiter.order.table', { label }));
   const { nameOfItem, nameOfLine } = useNames(menu.data?.items);
   const { remove, pending, undo } = useUndoRemove({ lines, setLines: setDraft, nameOf: nameOfLine, listRef, fallbackRef: headingRef });
 
@@ -140,10 +143,7 @@ function ReviewBody({ order, tableLabel }) {
 
   return (
     <section className={cx('mx-auto max-w-3xl', placed && 'pb-24')}>
-      <Link to={INBOX} className="mb-3 inline-flex min-h-12 items-center gap-2 rounded-xl px-3 text-base font-medium text-text-2 transition-ui hover:bg-surface-2 hover:text-text">
-        <ArrowLeft aria-hidden="true" className="size-5" />
-        {t('common.back')}
-      </Link>
+      <BackLink to={INBOX}>{t('common.back')}</BackLink>
 
       <header className="surface-flat mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
         <h1 ref={headingRef} tabIndex={-1} className="type-title">
@@ -278,6 +278,7 @@ function ReviewBody({ order, tableLabel }) {
 
       <Sheet
         open={pickerOpen}
+        exit
         onClose={() => {
           setPickerOpen(false);
           setLastAdded('');

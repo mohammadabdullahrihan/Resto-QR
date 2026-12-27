@@ -23,7 +23,10 @@ export default function Stepper({ value, onChange, min = 1, max = 20, onRemove, 
         {asRemove ? <Trash2 aria-hidden="true" className="size-5" /> : <Minus aria-hidden="true" className="size-5" />}
       </button>
       <output aria-live="polite" className="min-w-10 text-center text-lg font-medium tabular-nums">
-        {value}
+        {/* The live region stays put; only the figure inside is replaced, so the change is announced and nudges in. */}
+        <span key={value} className="inline-block motion-safe:animate-pop-in">
+          {value}
+        </span>
       </output>
       <button type="button" className={cx(btn, 'bg-primary text-primary-text elevate-sm hover:bg-primary-hover')} aria-label={t('common.increase')} disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus aria-hidden="true" className="size-5" />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, Illustration, Input } from '../../components/ui/index.js';
+import Enter from './Enter.jsx';
 import { verifyTwoFactor } from '../../lib/auth.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 
@@ -92,7 +93,11 @@ export default function TwoFactorStep({ challengeToken, onDone, onBack }) {
         />
       )}
 
-      {error && <Banner tone="danger">{error}</Banner>}
+      {error && (
+        <Enter>
+          <Banner tone="danger">{error}</Banner>
+        </Enter>
+      )}
 
       <Button type="submit" size="lg" className="w-full" loading={busy}>
         {busy ? t('common.loading') : t('auth.twoFactor.submit')}

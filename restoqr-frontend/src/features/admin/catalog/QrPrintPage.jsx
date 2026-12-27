@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Printer, QrCode } from 'lucide-react';
+import { Printer, QrCode } from 'lucide-react';
 import { Banner, Button, buttonClass, Card, EmptyState, Skeleton } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
+import BackLink from '../../../components/staff/BackLink.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useRestaurantInfo, useTables } from './api.js';
 import { isLocalOrigin, publicAppOrigin, tableQrExample, tableQrUrl, useQrCodes } from './qr.js';
@@ -23,18 +24,14 @@ export default function QrPrintPage() {
   const { codes, ready, failed, retry } = useQrCodes(entries.map((e) => e.url));
 
   const title = t('catalog.print.title');
-  const back = (
-    <Link to="/admin/tables" className={buttonClass({ variant: 'ghost' })}>
-      <ArrowLeft aria-hidden="true" className="size-5" />
-      {t('catalog.print.back')}
-    </Link>
-  );
+  const back = <BackLink to="/admin/tables">{t('catalog.print.back')}</BackLink>;
   const error = restaurant.error ?? tables.error;
 
   if (error && !(restaurant.data && tables.data)) {
     return (
       <section>
-        <PageHeader title={title} actions={back} />
+        {back}
+        <PageHeader title={title} />
         <Card className="flex flex-col items-center gap-3 p-8 text-center">
           <p role="alert" className="text-lg font-medium">
             {errorMessage(t, error)}
@@ -54,7 +51,8 @@ export default function QrPrintPage() {
   if (!restaurant.data || !tables.data) {
     return (
       <section>
-        <PageHeader title={title} actions={back} />
+        {back}
+        <PageHeader title={title} />
         <div className="grid gap-4 sm:grid-cols-2" aria-busy="true">
           <Skeleton className="h-64 w-full" />
           <Skeleton className="h-64 w-full" />
@@ -66,17 +64,15 @@ export default function QrPrintPage() {
   return (
     <section>
       <div className="print:hidden">
+        {back}
         <PageHeader
           title={title}
           subtitle={t('catalog.print.subtitle')}
           actions={
-            <>
-              {back}
-              <Button disabled={!ready} onClick={() => window.print()}>
-                <Printer aria-hidden="true" className="size-5" />
-                {t('common.print')}
-              </Button>
-            </>
+            <Button disabled={!ready} onClick={() => window.print()}>
+              <Printer aria-hidden="true" className="size-5" />
+              {t('common.print')}
+            </Button>
           }
         />
         <div className="mb-4 space-y-3">

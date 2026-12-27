@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "INVALID_CREDENTIALS": "Wrong email/password or PIN",
+    "ACCOUNT_LOCKED": "Account temporarily locked, try again shortly",
+    "REFRESH_INVALID": "Your session ended, please sign in again",
+    "REFRESH_REUSED": "Your session ended, please sign in again",
+    "ROLE_FORBIDDEN": "You are not allowed to do this",
+    "UPLOADS_NOT_CONFIGURED": "Image upload is not available right now",
+    "IN_USE": "This category still has items — move or deactivate them first",
+    "PIN_IN_USE": "Someone else already uses this PIN",
+    "LAST_OWNER": "A restaurant must keep at least one active owner",
+    "PASSWORD_CHANGE_REQUIRED": "Change your password first",
+    "TWO_FACTOR_SETUP_REQUIRED": "Set up two-factor first",
+    "TWO_FACTOR_INVALID": "That code is not correct",
+    "CHALLENGE_INVALID": "Time ran out, start again with your password",
+    "TWO_FACTOR_ALREADY_ENABLED": "Two-factor is already on",
+    "TWO_FACTOR_NOT_STARTED": "Start the setup first",
+    "TWO_FACTOR_UNAVAILABLE": "Two-factor is not configured on the server yet",
+    "NOTHING_TO_BILL": "There are no confirmed orders to bill",
+    "OVER_REFUND": "More than what is left of the payment",
+    "REFUND_STATE_INVALID": "This refund was already decided",
+    "SELF_APPROVAL": "You cannot approve your own request",
+    "PIN_LOCKED": "PIN locked for now, try again in 5 minutes"
+  }
+}

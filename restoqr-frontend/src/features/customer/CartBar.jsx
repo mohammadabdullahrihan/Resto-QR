@@ -21,7 +21,7 @@ export default function CartBar({ to, lines, byId, restaurant, itemCount }) {
       className="pointer-events-auto flex min-h-16 w-full items-center gap-3 rounded-3xl bg-primary p-2 pr-3 text-primary-text elevate-lg transition-ui hover:bg-primary-hover active:translate-y-px motion-safe:animate-sheet-in"
     >
       <span aria-hidden="true" className="relative flex h-12 shrink-0 items-center rounded-2xl bg-primary-text/15 px-2">
-        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-text px-1 text-caption font-bold tabular-nums text-primary">{itemCount}</span>
+        <span key={itemCount} className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-text px-1 text-caption font-bold tabular-nums text-primary motion-safe:animate-pop-in">{itemCount}</span>
         {photos.length > 0 ? (
           <span className="flex -space-x-3">
             {photos.map((item) => (

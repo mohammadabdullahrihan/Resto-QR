@@ -35,22 +35,38 @@ function trapTab(e, node) {
   }
 }
 
+const EXIT_MS = 150;
+const motionOk = () => window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches === true;
+
 /**
  * Bottom sheet (phones) / centred dialog (variant="dialog"), 03 §7.7: scrim, role=dialog +
  * aria-modal + aria-labelledby, focus moves in and is trapped, Esc and the scrim ask to close,
  * focus returns to what opened it. With `dirty`, closing first asks "leave without saving?"; while that
  * prompt is open it owns focus (starts on Stay), Tab, and Esc (which only dismisses the prompt).
+ * `exit` plays a short slide/fade out before `onClose` is called, when the person is fine with motion (off by default: only for
+ * callers whose `onClose` always closes). With reduced motion, or without matchMedia, `onClose` is called at once.
  */
-export default function Sheet({ open, onClose, title, children, footer, variant = 'sheet', dirty = false, className }) {
+export default function Sheet({ open, onClose, title, children, footer, variant = 'sheet', dirty = false, exit = false, className }) {
   const { t } = useTranslation();
   const titleId = useId();
   const promptId = useId();
   const panel = useRef(null);
   const prompt = useRef(null);
   const stay = useRef(null);
+  const leaveTimer = useRef(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
-  const requestClose = () => (dirty ? setConfirmLeave(true) : onClose());
+  const close = () => {
+    if (leaving) return undefined;
+    if (!exit || !motionOk()) return onClose();
+    setLeaving(true);
+    leaveTimer.current = setTimeout(() => {
+      setLeaving(false);
+      onClose();
+    }, EXIT_MS);
+  };
+  const requestClose = () => (dirty ? setConfirmLeave(true) : close());
   // The key handler lives in an effect, so it reads the latest props and state through an Effect Event.
   const onKeyEvent = useEffectEvent((e) => {
     if (e.key === 'Escape') {
@@ -76,8 +92,10 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
     return () => {
       document.removeEventListener('keydown', onKey, true);
       document.body.style.overflow = overflow;
+      clearTimeout(leaveTimer.current);
       if (previous instanceof HTMLElement) previous.focus();
       setConfirmLeave(false);
+      setLeaving(false);
     };
   }, [open]);
 
@@ -96,8 +114,8 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
 
   const isSheet = variant === 'sheet';
   return createPortal(
-    <div className="fixed inset-0 z-scrim">
-      <div className="absolute inset-0 animate-fade-in bg-overlay backdrop-blur-sm" onClick={requestClose} aria-hidden="true" />
+    <div inert={leaving || undefined} className="fixed inset-0 z-scrim">
+      <div className={cx('absolute inset-0 bg-overlay backdrop-blur-sm', leaving ? 'animate-fade-out' : 'animate-fade-in')} onClick={requestClose} aria-hidden="true" />
       <div className={cx('absolute inset-0 flex p-0', isSheet ? 'items-end justify-center' : 'items-center justify-center p-4')} onClick={(e) => e.target === e.currentTarget && requestClose()}>
         <div
           ref={panel}
@@ -107,7 +125,8 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
           tabIndex={-1}
           className={cx(
             'relative z-modal flex max-h-sheet w-full flex-col border border-border-soft bg-surface text-text elevate-lg',
-            isSheet ? 'animate-sheet-in max-w-lg rounded-t-3xl pb-safe' : 'animate-pop-in max-w-md rounded-3xl',
+            isSheet ? 'max-w-lg rounded-t-3xl pb-safe' : 'max-w-md rounded-3xl',
+            isSheet ? (leaving ? 'animate-sheet-out' : 'animate-sheet-in') : leaving ? 'animate-pop-out' : 'animate-pop-in',
             className,
           )}
         >
@@ -147,7 +166,7 @@ export default function Sheet({ open, onClose, title, children, footer, variant 
                   <Button ref={stay} variant="secondary" onClick={() => setConfirmLeave(false)}>
                     {t('common.stay')}
                   </Button>
-                  <Button variant="danger" onClick={onClose}>
+                  <Button variant="danger" onClick={close}>
                     {t('common.leave')}
                   </Button>
                 </div>
@@ -170,6 +189,7 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, to
       onClose={onCancel}
       title={title}
       variant="dialog"
+      exit={!busy}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel} data-autofocus>

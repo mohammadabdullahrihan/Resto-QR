@@ -1,5 +1,5 @@
 import mongoose from '../config/mongoose.js';
-import { PLANS, SUBSCRIPTION_STATUSES } from './enums.js';
+import { CREATED_VIA, PLANS, SUBSCRIPTION_STATUSES } from './enums.js';
 
 // No restaurantId path: this IS the tenant, so the tenant plugin skips it.
 const restaurantSchema = new mongoose.Schema(
@@ -30,6 +30,8 @@ const restaurantSchema = new mongoose.Schema(
     timezone: { type: String, enum: ['Asia/Dhaka'], default: 'Asia/Dhaka', immutable: true },
     plan: { type: String, enum: PLANS, default: 'free' },
     subscriptionStatus: { type: String, enum: SUBSCRIPTION_STATUSES, default: 'active' },
+    // 'self' = the owner opened it with Google sign-in (D54); 'admin' = the super admin created it.
+    createdVia: { type: String, enum: CREATED_VIA, default: 'admin', immutable: true },
   },
   { timestamps: true },
 );

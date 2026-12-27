@@ -1,20 +1,22 @@
 import { Router } from 'express';
 import * as service from './auth.service.js';
 import * as twoFactor from './twoFactor.service.js';
+import * as google from './google.service.js';
+import { googleLoginSchema, googleRegisterSchema } from './google.validation.js';
 import { loginSchema, pinLoginSchema, changePasswordSchema, twoFactorVerifySchema, twoFactorActivateSchema } from './auth.validation.js';
 import { validateBody } from '../../middleware/validate.js';
 import { authenticateAllowLimited, requireRole } from '../../middleware/auth.js';
-import { loginLimiter, pinLimiter, pinRestaurantLimiter } from '../../middleware/rateLimit.js';
+import { loginLimiter, pinLimiter, pinRestaurantLimiter, googleLimiter, registerLimiter } from '../../middleware/rateLimit.js';
 import { REFRESH_COOKIE, cookieOptions } from './tokens.js';
 import { unauthorized, AppError } from '../../utils/errors.js';
 
 const router = Router();
 
-function respond(res, session) {
+function respond(res, session, status = 200) {
   // Password right, second factor still owed: no cookie, no access token, only the challenge.
   if (session.twoFactorRequired) return res.json({ twoFactorRequired: true, challengeToken: session.challengeToken });
   res.cookie(REFRESH_COOKIE, session.refresh.token, cookieOptions(session.refresh.expiresAt));
-  res.json({ accessToken: session.accessToken, user: session.user, ...(session.recoveryCodes && { recoveryCodes: session.recoveryCodes }) });
+  res.status(status).json({ accessToken: session.accessToken, user: session.user, ...(session.recoveryCodes && { recoveryCodes: session.recoveryCodes }) });
 }
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -24,6 +26,23 @@ router.post(
   loginLimiter,
   validateBody(loginSchema),
   wrap(async (req, res) => respond(res, await service.loginWithPassword(req.body.email, req.body.password))),
+);
+
+// Google sign-in (D54). The config is public (the web values are public by design); the two POSTs verify the Firebase ID token and the Turnstile token.
+router.get('/google/config', (_req, res) => res.json(google.publicGoogleConfig()));
+
+router.post(
+  '/google',
+  googleLimiter,
+  validateBody(googleLoginSchema),
+  wrap(async (req, res) => respond(res, await google.googleLogin(req.body, req.ip))),
+);
+
+router.post(
+  '/google/register',
+  registerLimiter,
+  validateBody(googleRegisterSchema),
+  wrap(async (req, res) => respond(res, await google.googleRegister(req.body, req.ip), 201)),
 );
 
 router.post(

@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, CircleX, Hourglass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ApproverPinModal from '../../components/ApproverPinModal.jsx';
-import { Banner, Button, Card, Input, Money, Select, Sheet, Textarea, cx, toast } from '../../components/ui/index.js';
+import { Banner, Button, Card, Input, LoadingStatus, Money, Select, Sheet, Skeleton, Textarea, cx, toast } from '../../components/ui/index.js';
 import { REFUND_REASONS } from '../../lib/enums.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { formatTaka, fromPaisa, toPaisa } from '../../lib/money.js';
@@ -74,6 +74,12 @@ export default function PaymentRefunds({ payment, orders, online }) {
         ))}
       </ul>
 
+      {refunds.isPending && (
+        <LoadingStatus>
+          <Skeleton className="h-12 w-full" />
+        </LoadingStatus>
+      )}
+
       {refunds.isError && (
         <Banner tone="danger" action={<Button variant="secondary" onClick={() => refunds.refetch()}>{t('common.retry')}</Button>}>
           {errorMessage(t, refunds.error)}
@@ -86,7 +92,7 @@ export default function PaymentRefunds({ payment, orders, online }) {
             const [chipTone, ChipIcon] = CHIP[r.status] ?? CHIP.requested;
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-2">
-                <span className="flex-1">
+                <span id={`refund-${r.id}`} className="flex-1">
                   {t('cashier.bill.order', { orderNo: orderNo(r.orderId) ?? '' })} · <Money paisa={r.amount} /> · {t(`cashier.refund.reasons.${r.reasonCode}`)}
                 </span>
                 <span className={cx('inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset ring-current/15', chipTone)}>
@@ -95,10 +101,10 @@ export default function PaymentRefunds({ payment, orders, online }) {
                 </span>
                 {r.status === 'requested' && (
                   <>
-                    <Button size="lg" disabled={!online} onClick={() => setDeciding({ refund: r, decision: 'approved' })}>
+                    <Button size="lg" disabled={!online} aria-describedby={`refund-${r.id}`} onClick={() => setDeciding({ refund: r, decision: 'approved' })}>
                       {t('cashier.refund.approve')}
                     </Button>
-                    <Button variant="secondary" size="lg" disabled={!online} onClick={() => setDeciding({ refund: r, decision: 'denied' })}>
+                    <Button variant="secondary" size="lg" disabled={!online} aria-describedby={`refund-${r.id}`} onClick={() => setDeciding({ refund: r, decision: 'denied' })}>
                       {t('cashier.refund.deny')}
                     </Button>
                   </>
@@ -180,6 +186,7 @@ function RefundDialog({ order, payment, cap, onClose, onDone }) {
   return (
     <Sheet
       open={Boolean(order)}
+      exit
       onClose={onClose}
       variant="dialog"
       title={t('cashier.refund.title')}

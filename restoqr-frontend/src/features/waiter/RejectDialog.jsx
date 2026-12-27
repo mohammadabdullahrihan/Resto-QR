@@ -12,6 +12,7 @@ export default function RejectDialog({ onClose, onSubmit, busy }) {
   return (
     <Sheet
       open
+      exit
       onClose={onClose}
       variant="dialog"
       title={t('waiter.reject.title')}

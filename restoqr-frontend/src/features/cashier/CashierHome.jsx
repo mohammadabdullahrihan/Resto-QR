@@ -98,16 +98,18 @@ export default function CashierHome() {
                   <Link to={`/staff/cashier/sessions/${s.id}`} className="flex min-h-16 items-center gap-4 rounded-2xl bg-surface px-4 py-2 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
                     <span aria-hidden="true" className={cx('flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold', TONES.brand)}>{s.tableLabel ?? '?'}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate type-heading text-text">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</span>
+                      <span className="block break-words type-heading text-text">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</span>
                       <span className="block text-sm text-text-2">
                         {ageLabel(t, minutes)}
                         {s.orderCount > 0 && <> · {t('cashier.list.orders', { count: s.orderCount })}</>}
                       </span>
                     </span>
-                    <Badge dot tone={s.status === 'billing' ? 'success' : 'neutral'} className="shrink-0 px-3 text-sm">
-                      {t(`cashier.session.${s.status}`)}
-                    </Badge>
-                    <Money paisa={s.runningTotal} className="w-24 shrink-0 text-right text-lg font-bold text-text" />
+                    <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+                      <Badge dot tone={s.status === 'billing' ? 'success' : 'neutral'} className="shrink-0 px-3 text-sm">
+                        {t(`cashier.session.${s.status}`)}
+                      </Badge>
+                      <Money paisa={s.runningTotal} className="shrink-0 text-right text-lg font-bold text-text sm:w-24" />
+                    </span>
                   </Link>
                 </SoftCard>
               </ListItem>

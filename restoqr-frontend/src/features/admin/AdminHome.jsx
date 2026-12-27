@@ -11,9 +11,10 @@ import { dhakaDate, formatTime } from '../../lib/format.js';
 import { useNow } from '../../lib/useNow.js';
 import { Stagger, StaggerItem } from '../../components/motion/index.js';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Money, Skeleton, StatusChip } from '../../components/ui/index.js';
+import { Banner, Icon3D, Money, Skeleton, StatusChip } from '../../components/ui/index.js';
 import FadeIn from '../../components/staff/FadeIn.jsx';
 import SoftCard from '../../components/staff/SoftCard.jsx';
+import { PhotoCardsSkeleton } from '../../components/staff/Skeletons.jsx';
 import DishPhoto, { useDishPhotos } from '../../components/staff/DishPhoto.jsx';
 import { useOpenSessions, usePendingRefundCount, usePlacedOrders, useSalesReport, useTodayOrders, useTopItems } from './ops/api.js';
 import { dayLabel, presetRange } from './ops/helpers.js';
@@ -41,14 +42,14 @@ function useLiveRefresh() {
   useSocketEvent(EVENTS.ORDER_STATUS, refresh);
 }
 
-// Quick links: the three everyday screens first, then the log and (owner only) staff and settings. A plain divided list: no icons.
+// Quick links: the three everyday screens first, then the log and (owner only) staff and settings. Each carries its 3D icon (the same one as the sidebar).
 const QUICK = [
-  ['/admin/menu', 'menu'],
-  ['/admin/tables', 'tables'],
-  ['/admin/reports', 'reports'],
-  ['/admin/audit', 'audit'],
-  ['/admin/staff', 'staff', true],
-  ['/admin/settings', 'settings', true],
+  ['/admin/menu', 'menu', false, 'menu'],
+  ['/admin/tables', 'tables', false, 'qr'],
+  ['/admin/reports', 'reports', false, 'report'],
+  ['/admin/audit', 'audit', false, 'audit'],
+  ['/admin/staff', 'staff', true, 'staff'],
+  ['/admin/settings', 'settings', true, 'settings'],
 ];
 
 const H2 = 'mb-3 type-subheading text-text';
@@ -88,29 +89,29 @@ export default function AdminHome() {
       <div className="space-y-4">
         <h2 className="type-subheading text-text">{t('ops.dashboard.attention')}</h2>
         <KpiGrid className="sm:grid-cols-3">
-          <Kpi size="lead" inline label={t('ops.dashboard.pendingConfirm')} to="/staff/waiter" emphasis={Boolean(pending?.count)} {...state(placed)}>
+          <Kpi size="lead" inline art="bell" label={t('ops.dashboard.pendingConfirm')} to="/staff/waiter" emphasis={Boolean(pending?.count)} {...state(placed)}>
             {pending && <Count value={pending.count} more={pending.more} />}
           </Kpi>
-          <Kpi size="lead" inline label={t('ops.dashboard.pendingRefunds')} to="/admin/refunds" emphasis={Boolean(refundData?.count)} {...state(refunds)}>
+          <Kpi size="lead" inline art="refund" label={t('ops.dashboard.pendingRefunds')} to="/admin/refunds" emphasis={Boolean(refundData?.count)} {...state(refunds)}>
             {refundData && <Count value={refundData.count} more={refundData.more} />}
           </Kpi>
-          <Kpi size="lead" inline label={t('ops.dashboard.openTables')} to="/staff/cashier" {...state(sessions)}>
+          <Kpi size="lead" inline art="table" label={t('ops.dashboard.openTables')} to="/staff/cashier" {...state(sessions)}>
             {sessions.data !== undefined && <Count value={sessions.data} />}
           </Kpi>
         </KpiGrid>
 
         {/* Today's numbers: calmer, one container split by rules. Zeros are printed as zeros. */}
         <KpiGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          <Kpi inline label={t('ops.dashboard.orders')} {...state(today)}>
+          <Kpi inline art="orders" label={t('ops.dashboard.orders')} {...state(today)}>
             {today.data && <Count value={today.data.total} more={today.data.truncated} />}
           </Kpi>
-          <Kpi inline label={t('ops.dashboard.revenue')} {...state(sales)}>
+          <Kpi inline art="cashier" label={t('ops.dashboard.revenue')} {...state(sales)}>
             {sales.data && <MoneyCount paisa={sales.data.gross} />}
           </Kpi>
-          <Kpi inline label={t('ops.dashboard.net')} {...state(sales)}>
+          <Kpi inline art="report" label={t('ops.dashboard.net')} {...state(sales)}>
             {sales.data && <SignedCount paisa={sales.data.net} />}
           </Kpi>
-          <Kpi inline label={t('ops.dashboard.avgBill')} {...state(sales)}>
+          <Kpi inline art="receipt" label={t('ops.dashboard.avgBill')} {...state(sales)}>
             {sales.data && (sales.data.orders > 0 ? <MoneyCount paisa={Math.round(sales.data.gross / sales.data.orders)} /> : <span className="text-text-3">—</span>)}
           </Kpi>
         </KpiGrid>
@@ -159,6 +160,14 @@ export default function AdminHome() {
         </div>
       </div>
 
+      {popular.isPending && (
+        <div>
+          <h2 className="type-subheading text-text">{t('ops.dashboard.popular.title')}</h2>
+          <p className="mb-3 type-meta">{t('ops.dashboard.popular.subtitle')}</p>
+          <PhotoCardsSkeleton />
+        </div>
+      )}
+
       {popularItems.length > 0 && (
         <div>
           <h2 className="type-subheading text-text">{t('ops.dashboard.popular.title')}</h2>
@@ -187,10 +196,11 @@ export default function AdminHome() {
       <div>
         <h2 className={H2}>{t('ops.dashboard.quickLinks')}</h2>
         <Stagger as="ul" inView={false} delay={0.3} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {quick.map(([to, name]) => (
+          {quick.map(([to, name, , art]) => (
             <StaggerItem as="li" key={to}>
               <SoftCard bare lift className="h-full">
                 <Link to={to} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-4 py-3 transition-ui hover:bg-surface-2">
+                  <Icon3D name={art} size="lg" />
                   <span className="min-w-0 flex-1">
                     <span className="block type-label text-text">{t(`adminNav.${name}`)}</span>
                     <span className="block text-sm text-text-2">{t(`ops.dashboard.quick.${name}`)}</span>

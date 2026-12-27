@@ -1,27 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { FileText, ShieldCheck } from 'lucide-react';
 import { Group, GroupItem, Rise, Section, SOFT_CARD } from './blocks.jsx';
-import { buttonClass, cx } from '../../components/ui/index.js';
+import { buttonClass, cx, Icon3D } from '../../components/ui/index.js';
 import { usePageMeta } from './site.js';
 
 // /privacy and /terms (docs/02 §4.0 H7, H8): plain-language pages linked from the footer. The text is in the marketing strings
 // (`marketing.legal.<kind>`): a title, a lead and a list of sections, each with paragraphs and an optional bullet list. It describes what the
 // product really does today; when a practice changes, change the text and the date (`marketing.legal.updated`) with it.
-const ICONS = { privacy: ShieldCheck, terms: FileText };
+const ART = { privacy: 'shield', terms: 'audit' };
 
 export default function LegalPage({ kind }) {
   const { t } = useTranslation();
   usePageMeta(kind);
-  const Icon = ICONS[kind];
   const sections = t(`marketing.legal.${kind}.sections`, { returnObjects: true });
   const idOf = (i) => `${kind}-${i + 1}`;
   return (
     <>
       <Section tone="soft">
         <Group inView={false} className="w-readable">
-          <GroupItem as="span" className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-text elevate-soft">
-            <Icon aria-hidden="true" className="size-7" />
+          <GroupItem as="span" className="flex size-16 items-center justify-center rounded-2xl bg-surface elevate-soft">
+            <Icon3D name={ART[kind]} size="lg" />
           </GroupItem>
           <GroupItem as="h1" className="mt-6 text-4xl font-bold leading-normal text-text md:text-5xl">
             {t(`marketing.legal.${kind}.title`)}

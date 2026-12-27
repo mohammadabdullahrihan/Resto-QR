@@ -1,5 +1,5 @@
 import { DishIcon } from './icons.jsx';
-import { thumbUrl } from './util.js';
+import { onPhoto, thumbUrl } from './util.js';
 
 /**
  * A round dish photo, or (when the dish has none) a soft tinted tile with the cloche icon: never an empty box. `className` sizes and
@@ -8,9 +8,9 @@ import { thumbUrl } from './util.js';
  */
 export default function Plate({ item, w = 200, h = 200, eager, dim, edge = 'border-4', className = '' }) {
   return (
-    <span className={`dish-plate ${edge} ${className} ${dim ? 'dish-dim' : ''}`}>
+    <span className={`dish-plate ${edge} ${className} ${dim ? 'dish-dim' : ''} ${item?.image ? 'photo-wait' : ''}`}>
       {item?.image ? (
-        <img src={thumbUrl(item.image.url, w, h)} alt="" width={w} height={h} loading={eager ? 'eager' : 'lazy'} decoding="async" className="size-full object-cover" />
+        <img src={thumbUrl(item.image.url, w, h)} alt="" width={w} height={h} loading={eager ? 'eager' : 'lazy'} decoding="async" onLoad={onPhoto} onError={onPhoto} className="size-full object-cover" />
       ) : (
         <DishIcon className="dish-icon" />
       )}

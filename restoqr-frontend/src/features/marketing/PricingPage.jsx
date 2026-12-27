@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ClosingCta, Heading, Section } from './blocks.jsx';
-import { Faq, IncludesAndNot, PriceCard } from './PricingSections.jsx';
+import { Faq, IncludesAndNot, PriceCard, Screens } from './PricingSections.jsx';
 import { PlateSpread, Strip } from './Photos.jsx';
 import { usePageMeta } from './site.js';
 
@@ -16,7 +16,7 @@ export default function PricingPage() {
           <div className="lg:col-span-6">
             <Heading as="h1" inView={false} title={t('marketing.pricing.h1')} subtitle={t('marketing.pricing.pageLead')} />
           </div>
-          <PriceCard className="mt-6 bg-surface lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:mt-0 lg:self-center" />
+          <PriceCard withActions className="mt-6 bg-surface lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:mt-0 lg:self-center" />
           <PlateSpread className="max-w-xs max-lg:mx-auto lg:col-span-6" />
         </div>
       </Section>
@@ -32,7 +32,8 @@ export default function PricingPage() {
           ]}
         />
       </Section>
-      <Faq />
+      <Screens />
+      <Faq tone="alt" />
       <ClosingCta />
     </>
   );

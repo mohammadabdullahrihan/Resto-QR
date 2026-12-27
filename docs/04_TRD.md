@@ -33,6 +33,8 @@
 | express-rate-limit | **8.7.6** | rate limits |
 | dotenv | **18.0.10** | env loading |
 | cloudinary | **2.12.0** ✔ | signed upload params + `destroy` (P2-02) |
+| *Google sign-in (D54)* | no new backend package | Firebase ID tokens are verified with `jsonwebtoken` against Google's published x509 certs (`securetoken@system.gserviceaccount.com`), checking RS256, `aud` = `FIREBASE_PROJECT_ID`, `iss`, `exp`, `email_verified`, `firebase.sign_in_provider` = `google.com` or `password` (D55, an email-link sign-in). A `password` token is accepted only after Firebase's `accounts:lookup` (public web key) shows the same `localId`, a verified email and **no password ever set** on the account, because Email/Password sign-up is open to anyone holding the web key and an unverified look-alike account could otherwise be taken over after the real owner uses an email link; any lookup failure refuses. No service-account key is needed. Env: `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_APP_ID` (optional); the three web values are public by design and are served to the SPA by `GET /auth/google/config`, so they live only in the backend `.env`. |
+| *Cloudflare Turnstile (D54)* | no package | the SPA loads `challenges.cloudflare.com/turnstile/v0/api.js` on the login/register screens only; the backend checks the token at `/siteverify`. Env: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. Production refuses to start with Google sign-in on and no Turnstile secret. |
 | pino / pino-http | **10.4.0 / 11.0.0** | structured logs with redaction |
 | *dev:* jest 30.5.2 · supertest 7.3.2 · mongodb-memory-server 12.1.0 · eslint 10.17.0 (+ @eslint/js 10.0.1, globals 17.15.0) · nodemon 3.1.14 · pino-pretty 13.2.0 | | |
 
@@ -43,6 +45,7 @@
 |---|---|---|
 | react / react-dom | **19.3.1** | UI |
 | react-router-dom | **7.18.8** | routing (data-router `createBrowserRouter`) |
+| firebase | **13.5.1** | (D54/D55, owner request) the Firebase Authentication web SDK for Google sign-in and email-link sign-in. Imported dynamically (`import('firebase/app')`, `import('firebase/auth')`) only when someone presses a sign-in button on `/login`, `/register` or `/auth/email`, so it is in no first-load bundle and never in the customer bundle. In-memory persistence only; we sign out of Firebase as soon as we hold the ID token. |
 | @tanstack/react-query | **5.108.9** | server state, cache, retry |
 | zustand | **5.1.0** | client state (auth, cart, UI) |
 | framer-motion | **^15.0.3** | (D40, owner request) page and list motion on the **public, staff, admin and super** screens only. `LazyMotion` + `m.*`, `reducedMotion="user"`; wrappers in `src/components/motion/`. **Never imported by the customer code, `components/ui`, `lib`, `stores` or `i18n`** (customer first load keeps its 150 kB budget and uses CSS motion); `tests/motion.test.jsx` and `check:bundle` enforce it |

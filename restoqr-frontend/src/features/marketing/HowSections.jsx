@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Check } from 'lucide-react';
 import { cx } from '../../components/ui/index.js';
 import { Group, GroupItem, Heading, Rise, Section, SOFT_CARD } from './blocks.jsx';
 import RoleBadge from './RoleBadge.jsx';
@@ -77,7 +78,7 @@ export function HowItWorks() {
               })}
             </Rise>
             <Rise aria-hidden="true" className="max-lg:order-first lg:col-span-6">
-              <div className="rounded-3xl border-2 border-surface bg-surface-2 p-4 elevate-lg md:p-8">
+              <div className="rounded-3xl border-2 border-bezel-edge bg-bezel p-4 elevate-lg md:p-8">
                 <StageTicket stage={stage} />
               </div>
             </Rise>
@@ -123,13 +124,18 @@ export function RoleCards() {
       <Group as="ul" className="mt-12 grid gap-6 lg:grid-cols-6">
         {ROLES.map((key, i) => (
           <GroupItem as="li" key={key} className={cx(SOFT_CARD, 'bg-bg', i < 3 ? 'lg:col-span-2' : 'lg:col-span-3')}>
-            <div className="flex items-center gap-3">
-              <RoleBadge role={key} />
-              <h3 className="text-xl font-bold text-text">{t(`marketing.roles.${key}.title`)}</h3>
+            <div className="flex items-center gap-4">
+              <RoleBadge role={key} className="size-16" />
+              <h3 className="text-2xl font-bold leading-normal text-text">{t(`marketing.roles.${key}.title`)}</h3>
             </div>
-            <ul className="mt-4 space-y-2 text-base text-text-2">
+            <ul className="mt-5 space-y-3 text-base text-text-2">
               {['p1', 'p2', 'p3'].map((p) => (
-                <li key={p}>{t(`marketing.roles.${key}.${p}`)}</li>
+                <li key={p} className="flex gap-3">
+                  <span aria-hidden="true" className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft">
+                    <Check className="size-4 text-brand-soft-fg" />
+                  </span>
+                  <span>{t(`marketing.roles.${key}.${p}`)}</span>
+                </li>
               ))}
             </ul>
           </GroupItem>

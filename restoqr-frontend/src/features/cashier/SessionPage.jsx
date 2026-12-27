@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, DoorClosed, Printer, ShieldAlert, Undo2 } from 'lucide-react';
+import { CheckCircle2, DoorClosed, Printer, ShieldAlert, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
+import BackLink from '../../components/staff/BackLink.jsx';
 import SoftCard from '../../components/staff/SoftCard.jsx';
 import SuccessBurst from '../../components/staff/SuccessBurst.jsx';
 import { Banner, Button, buttonClass, ConfirmDialog, cx, IconTile, LoadingStatus, Money, PriceTag, Skeleton, toast } from '../../components/ui/index.js';
@@ -37,6 +38,12 @@ export default function SessionPage() {
   const role = useAuthStore((s) => s.user?.role);
   const [walkout, setWalkout] = useState({ open: false, busy: false });
 
+  // Paying removes the form the cashier was in: focus moves to the receipt card (which is also a live region), not to <body>.
+  const receiptRef = useRef(null);
+  useEffect(() => {
+    if (receipt) receiptRef.current?.focus({ preventScroll: false });
+  }, [receipt]);
+
   // Opening the screen opens the bill: the session goes to `billing` and the totals are recomputed.
   useEffect(() => {
     if (!online) return undefined;
@@ -67,9 +74,12 @@ export default function SessionPage() {
     <Banner tone={isNetworkError(bill.error) ? 'warning' : 'danger'}>{errorMessage(t, bill.error)}</Banner>
   ) : null;
 
+  const back = <BackLink to={HOME}>{t('cashier.bill.backToList')}</BackLink>;
+
   if (bill.isPending) {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
+        <div>{back}</div>
         {offlineBanner}
         <BillCallAlert />
         <BillSkeleton />
@@ -79,14 +89,12 @@ export default function SessionPage() {
   if (bill.isError && !bill.data) {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
+        <div>{back}</div>
         {offlineBanner}
         <BillCallAlert />
         {loadFailed}
         <div className="flex gap-2">
           <Button onClick={() => bill.refetch()}>{t('common.retry')}</Button>
-          <Link to={HOME} className={buttonClass({ variant: 'secondary' })}>
-            {t('cashier.bill.backToList')}
-          </Link>
         </div>
       </section>
     );
@@ -141,23 +149,21 @@ export default function SessionPage() {
   return (
     <section className="mx-auto max-w-3xl space-y-4">
       <BillCallAlert />
-      <PageHeader
-        title={t('cashier.bill.title', { table: session.tableLabel ? t('cashier.list.table', { label: session.tableLabel }) : '' })}
-        actions={
-          <>
-            <Link to={HOME} className={buttonClass({ variant: 'secondary', size: 'lg' })}>
-              <ArrowLeft aria-hidden="true" className="size-5" />
-              {t('cashier.bill.backToList')}
-            </Link>
-            {printable.length > 0 && (
+      <div>
+        {back}
+        <PageHeader
+          className="mb-0"
+          title={t('cashier.bill.title', { table: session.tableLabel ? t('cashier.list.table', { label: session.tableLabel }) : '' })}
+          actions={
+            printable.length > 0 && (
               <Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>
                 <Printer aria-hidden="true" className="size-5" />
                 {t('cashier.bill.print')}
               </Button>
-            )}
-          </>
-        }
-      />
+            )
+          }
+        />
+      </div>
 
       {offlineBanner}
       {restaurant.isError && (
@@ -180,7 +186,7 @@ export default function SessionPage() {
       )}
       {closed && <Banner tone="info">{t('cashier.bill.closed')}</Banner>}
       {receipt && (
-        <SoftCard elevate="lg" innerClassName="flex flex-wrap items-center gap-4 p-5" role="status" data-testid="pay-success">
+        <SoftCard ref={receiptRef} tabIndex={-1} elevate="lg" className="focus:outline-none" innerClassName="flex flex-wrap items-center gap-4 p-5" role="status" data-testid="pay-success">
           <SuccessBurst />
           <div className="min-w-0 flex-1 text-text">
             <p className="type-heading">{t('cashier.pay.success')}</p>
@@ -317,13 +323,29 @@ function TotalRow({ label, paisa, className, total = false }) {
 function BillSkeleton() {
   return (
     <LoadingStatus className="space-y-4">
-      <Skeleton className="h-10 w-56" />
-      <div aria-hidden="true" className="surface-flat space-y-4 p-4">
-        <Skeleton className="mx-auto h-16 w-48" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-9 w-56" />
+      <div aria-hidden="true" className="surface-card overflow-hidden">
+        <div className="flex flex-col items-center gap-2 border-b border-dashed border-border p-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-52" />
+        </div>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-3 border-b border-border-soft p-4">
+            <Skeleton className="size-6 rounded-md" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-48 max-w-full" />
+            </div>
+            <Skeleton className="h-6 w-20" />
+          </div>
+        ))}
+        <div className="space-y-2 p-4">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="ml-auto h-8 w-32" />
+        </div>
       </div>
+      <Skeleton className="h-48 w-full rounded-2xl" />
     </LoadingStatus>
   );
 }

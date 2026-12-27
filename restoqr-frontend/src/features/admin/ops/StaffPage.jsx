@@ -172,6 +172,7 @@ function CreateSheet({ onClose, onCreated }) {
   return (
     <Sheet
       open
+      exit
       onClose={onClose}
       variant="dialog"
       dirty={!!(form.name || form.email || form.pin)}
@@ -244,6 +245,7 @@ function ResetPinSheet({ user, onClose, onDone }) {
   return (
     <Sheet
       open
+      exit
       onClose={onClose}
       variant="dialog"
       dirty={!!pin}
@@ -310,6 +312,7 @@ function EditSheet({ user, onClose, onSaved }) {
   return (
     <Sheet
       open
+      exit
       onClose={onClose}
       variant="dialog"
       dirty={dirty}

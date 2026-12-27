@@ -14,7 +14,7 @@ export default function OfflinePage() {
   const [params] = useSearchParams();
   const from = safePath(params.get('from'));
   return (
-    <AuthShell title={t('auth.offline.title')} intro={t('auth.offline.body')}>
+    <AuthShell home={false} title={t('auth.offline.title')} intro={t('auth.offline.body')}>
       <div className="flex flex-col items-center gap-4 text-center">
         <span className="flex size-16 items-center justify-center rounded-full bg-warning-bg">
           <IconTile icon={WifiOff} tone="warning" size="lg" />

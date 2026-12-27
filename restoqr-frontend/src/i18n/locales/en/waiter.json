@@ -118,7 +118,8 @@
       "queued": "Order waiting to sync",
       "noTables": "No tables — ask the manager",
       "noCache": "Menu not cached — open it once while online",
-      "cached": "Showing the offline menu — prices may have changed."
+      "cached": "Showing the offline menu — prices may have changed.",
+      "back": "Back to inbox"
     },
     "queue": {
       "title": "Work that did not sync",
@@ -146,7 +147,8 @@
         "unknown": "Status unknown"
       },
       "age": "for {{minutes}} min",
-      "ageHours": "for {{hours}} h {{minutes}} min"
+      "ageHours": "for {{hours}} h {{minutes}} min",
+      "newOrder": "Take an order for this table"
     }
   }
 }

@@ -16,6 +16,7 @@ export const APPROVER_ROLES = list('owner', 'manager');
 
 // ---- restaurant / subscription --------------------------------------------------------------
 export const PLANS = list('free', 'qr_basic', 'qr_kitchen');
+export const CREATED_VIA = list('admin', 'self');
 export const SUBSCRIPTION_STATUSES = list('active', 'past_due', 'suspended');
 
 // ---- orders ---------------------------------------------------------------------------------
@@ -70,6 +71,8 @@ export const AUDIT_ACTIONS = list(
   'auth.2fa_enable',
   'auth.2fa_recovery_used',
   'auth.2fa_reset',
+  'restaurant.self_register',
+  'auth.google_link',
 );
 
 // ---- contact inquiries (D43) -------------------------------------------------------------------

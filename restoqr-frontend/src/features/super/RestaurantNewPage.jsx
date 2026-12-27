@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, Copy } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
+import BackLink from '../../components/staff/BackLink.jsx';
 import { Banner, Button, buttonClass, Card, Input, SectionHeader, Select, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -120,6 +121,7 @@ export default function RestaurantNewPage() {
 
   return (
     <section className="mx-auto w-form">
+      <BackLink to="/super">{t('super.create.cancel')}</BackLink>
       <PageHeader icon={Building2} title={t('super.create.title')} />
       {!online && (
         <Banner tone="warning" className="mb-4">

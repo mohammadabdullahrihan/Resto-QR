@@ -59,7 +59,7 @@ export default function WaiterLayout() {
   return (
     <div className="mx-auto w-full max-w-5xl">
       <div className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-2">
-        <nav aria-label={t('waiter.nav.label')} className="flex w-full min-w-0 gap-1 rounded-2xl border-2 border-surface bg-surface-2 p-1 elevate-soft sm:w-auto">
+        <nav aria-label={t('waiter.nav.label')} className="flex w-full min-w-0 gap-1 rounded-2xl border-2 border-bezel-edge bg-bezel p-1 elevate-soft sm:w-auto">
           {LINKS.map(({ to, key, end, Icon }) => (
             <NavLink
               key={to}

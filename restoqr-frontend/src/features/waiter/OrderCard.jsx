@@ -22,7 +22,9 @@ export default function OrderCard({ order, tableLabel, now, fresh = false, showS
       <div className="overflow-hidden rounded-2xl bg-surface">
       <Link to={`/staff/waiter/orders/${order.id}`} className="block p-4 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="type-heading text-text">{t('waiter.order.table', { label: tableLabel ?? '—' })}</span>
+          <span id={`order-${order.id}`} className="type-heading text-text">
+            {t('waiter.order.table', { label: tableLabel ?? '—' })}
+          </span>
           {fresh && (
             <span data-testid="fresh-chip" className="rounded-full bg-info-bg px-3 py-1 text-sm font-bold text-info">
               {t('waiter.order.new')}
@@ -48,7 +50,7 @@ export default function OrderCard({ order, tableLabel, now, fresh = false, showS
       </Link>
       {onServe && order.status === 'ready' && (
         <div className="border-t border-border-soft p-3">
-          <Button size="lg" className="w-full" loading={serving} onClick={() => onServe(order)}>
+          <Button size="lg" className="w-full" loading={serving} aria-describedby={`order-${order.id}`} onClick={() => onServe(order)}>
             <CheckCheck aria-hidden="true" className="size-5" />
             {t('waiter.actions.serve')}
           </Button>

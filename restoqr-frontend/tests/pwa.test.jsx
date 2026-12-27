@@ -144,12 +144,14 @@ describe('service worker config (vite.config.js)', () => {
 
   test('the app shell is the offline fallback and /api and /socket.io are never answered with it', () => {
     expect(config).toMatch(/navigateFallback: 'index\.html'/);
-    expect(config).toMatch(/navigateFallbackDenylist: \[\/\^\\\/api\\\/\/, \/\^\\\/socket\\\.io\\\/\/\]/);
+    // /api and /socket.io are never answered with the shell; the sitemap and robots.txt (real files, D44) are not pages either
+    expect(config).toMatch(/navigateFallbackDenylist: \[\/\^\\\/api\\\/\/, \/\^\\\/socket\\\.io\\\/\/, \/\^\\\/sitemap\\\.xml\$\/, \/\^\\\/robots\\\.txt\$\/\]/);
   });
 
   test('only the public QR entry is cached from the API: network-first with a short timeout, bounded, token stripped', () => {
     const rules = config.match(/urlPattern:/g) ?? [];
-    expect(rules).toHaveLength(2); // the menu entry and Cloudinary images, nothing else
+    expect(rules).toHaveLength(3); // the menu entry, Cloudinary images and the same-origin 3D icons (D48), nothing else
+    expect(config).toMatch(/startsWith\('\/brand\/3d\/'\)/);
     expect(config).toMatch(/api\\\/v1\\\/public\\\/r\\\/\[\^\/\]\+\\\/t\\\/\[\^\/\]\+\$/);
     expect(config).toMatch(/handler: 'NetworkFirst'/);
     expect(config).toMatch(/networkTimeoutSeconds: 4/);

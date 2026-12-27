@@ -1,52 +1,68 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Building2, CalendarDays, MapPin, Percent, Phone, ReceiptText, Tag } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
-import SoftCard from '../../components/staff/SoftCard.jsx';
-import StatTile from '../../components/staff/StatTile.jsx';
-import { Badge, Banner, Button, buttonClass, Card, EmptyState, SectionHeader, Skeleton } from '../../components/ui/index.js';
+import BackLink from '../../components/staff/BackLink.jsx';
+import { Badge, Banner, Button, Card, Chip, ChipRow, EmptyState, LoadingStatus, Skeleton } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
-import { formatDateTime } from '../../lib/format.js';
 import { useOnline } from '../../lib/syncQueue.js';
+import FadeIn from '../../components/staff/FadeIn.jsx';
+import { KpiSkeleton } from '../../components/staff/Skeletons.jsx';
 import { InitialsTile } from '../admin/tiles.jsx';
 import { useRestaurant } from './api.js';
 import RestaurantStatus from './RestaurantStatus.jsx';
 import SuspendDialog from './SuspendDialog.jsx';
+import AuditTab from './view/AuditTab.jsx';
+import MenuTab from './view/MenuTab.jsx';
+import OverviewTab from './view/OverviewTab.jsx';
+import RefundsTab from './view/RefundsTab.jsx';
+import ReportsTab from './view/ReportsTab.jsx';
+import StaffTab from './view/StaffTab.jsx';
+import TablesTab from './view/TablesTab.jsx';
 
-function Row({ icon: Icon, label, children }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-      <dt className="flex w-40 shrink-0 items-center gap-2 text-sm font-medium text-text-2">
-        <Icon aria-hidden="true" className="size-4 shrink-0" />
-        {label}
-      </dt>
-      <dd className="min-w-0 flex-1 break-words text-text">{children}</dd>
-    </div>
-  );
-}
+// The tabs of the "look inside" view (D59), in the order the owner meets them. Each is read only.
+const TABS = [
+  ['overview', OverviewTab],
+  ['menu', MenuTab],
+  ['tables', TablesTab],
+  ['staff', StaffTab],
+  ['refunds', RefundsTab],
+  ['reports', ReportsTab],
+  ['audit', AuditTab],
+];
+const TAB_VIEW = Object.fromEntries(TABS);
 
-// S3: one restaurant, its numbers, and suspend/reactivate. No orders or menu content here (02 §4.7).
+// S3: one restaurant. Its details and suspend/reactivate, and (D59) a read-only look inside it: overview, menu, tables, staff, refunds, reports and the audit log.
 export default function RestaurantDetailPage() {
   const { t } = useTranslation();
-  const { id } = useParams();
+  const { id, tab = 'overview' } = useParams();
   const online = useOnline();
   const query = useRestaurant(id);
   const [confirming, setConfirming] = useState(false);
 
-  const back = (
-    <Link to="/super" className={buttonClass({ variant: 'ghost' })}>
-      <ArrowLeft aria-hidden="true" className="size-5" />
-      {t('super.detail.back')}
-    </Link>
-  );
+  const back = <BackLink to="/super">{t('super.detail.back')}</BackLink>;
 
   if (query.isPending) {
     return (
-      <section className="mx-auto max-w-3xl space-y-3" role="status" aria-label={t('common.loading')}>
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-24 w-full" />
+      <section className="mx-auto max-w-5xl">
+        {back}
+        <LoadingStatus className="space-y-4">
+          <div aria-hidden="true" className="flex items-center gap-4 rounded-3xl bg-brand-soft p-5 md:p-7">
+            <Skeleton className="size-16 shrink-0 rounded-2xl" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-7 w-48" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+            <Skeleton className="hidden h-12 w-32 sm:block" />
+          </div>
+          <div aria-hidden="true" className="flex gap-2 overflow-hidden">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-11 w-28 shrink-0 rounded-full" />
+            ))}
+          </div>
+          <KpiSkeleton count={4} className="lg:grid-cols-4" />
+        </LoadingStatus>
       </section>
     );
   }
@@ -55,7 +71,7 @@ export default function RestaurantDetailPage() {
     // Unknown id and an id from nowhere look the same (never reveal anything): a plain not-found card.
     const notFound = errorCode(query.error) === 'NOT_FOUND';
     return (
-      <section className="mx-auto max-w-3xl">
+      <section className="mx-auto max-w-5xl">
         {back}
         <Card role={notFound ? undefined : 'alert'} className="mt-4 text-center">
           {notFound ? (
@@ -72,68 +88,59 @@ export default function RestaurantDetailPage() {
     );
   }
 
-  const { restaurant: r, counts } = query.data;
+  if (!TAB_VIEW[tab]) return <Navigate to={`/super/restaurants/${id}`} replace />;
+  const { restaurant: r } = query.data;
   const suspended = r.subscriptionStatus === 'suspended';
-  const none = t('super.detail.none');
+  const Tab = TAB_VIEW[tab];
 
   return (
-    <section className="mx-auto max-w-3xl">
-      <div className="mb-2">{back}</div>
-      <PageHeader
-        icon={Building2}
-        title={r.name}
-        subtitle={<span dir="ltr">{r.slug}</span>}
-        actions={
-          <Button variant={suspended ? 'primary' : 'danger'} size="lg" disabled={!online} onClick={() => setConfirming(true)}>
-            {t(suspended ? 'super.action.unsuspend' : 'super.action.suspend')}
-          </Button>
-        }
-      />
+    <section className="mx-auto max-w-5xl">
+      {back}
+      <div className="mb-4 rounded-3xl bg-brand-soft p-5 md:p-7">
+        <div className="flex items-center gap-4 md:gap-5">
+          <InitialsTile name={r.name} image={r.logo} size="lg" />
+          <div className="min-w-0 flex-1">
+            <PageHeader
+              className="mb-0"
+              title={r.name}
+              subtitle={<span dir="ltr">{r.slug}</span>}
+              actions={
+                <Button variant={suspended ? 'primary' : 'danger'} size="lg" disabled={!online} onClick={() => setConfirming(true)}>
+                  {t(suspended ? 'super.action.unsuspend' : 'super.action.suspend')}
+                </Button>
+              }
+            />
+            <p className="mt-3 flex flex-wrap items-center gap-2">
+              <RestaurantStatus status={r.subscriptionStatus} />
+              <Badge tone="neutral" icon={Tag} className="bg-surface px-3 py-1 text-sm">
+                {t(`super.plan.${r.plan}`, { defaultValue: r.plan })}
+              </Badge>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <Banner tone="info" className="mb-4">
+        {t('super.view.readonly')}
+      </Banner>
       {!online && (
         <Banner tone="warning" className="mb-4">
           {t('offline.needsInternet')}
         </Banner>
       )}
 
-      <div className="space-y-4">
-        <div>
-          <SectionHeader title={t('super.detail.info')} />
-          <SoftCard elevate="lg" innerClassName="p-5 md:p-6">
-            <div className="mb-3 flex flex-wrap items-center gap-3">
-              <InitialsTile name={r.name} image={r.logo} size="lg" />
-              <RestaurantStatus status={r.subscriptionStatus} />
-              <Badge tone="neutral" icon={Tag}>
-                {t(`super.plan.${r.plan}`, { defaultValue: r.plan })}
-              </Badge>
-            </div>
-            <dl className="divide-y divide-border-soft">
-              <Row icon={Percent} label={t('super.detail.vat')}>
-                {r.vatPercent}%
-              </Row>
-              <Row icon={ReceiptText} label={t('super.detail.service')}>
-                {r.serviceChargePercent}%
-              </Row>
-              <Row icon={Phone} label={t('super.detail.phone')}>
-                {r.phone ? <span dir="ltr">{r.phone}</span> : none}
-              </Row>
-              <Row icon={MapPin} label={t('super.detail.address')}>
-                {r.address ?? none}
-              </Row>
-              <Row icon={CalendarDays} label={t('super.detail.created')}>
-                {r.createdAt ? formatDateTime(r.createdAt) : none}
-              </Row>
-            </dl>
-          </SoftCard>
-        </div>
+      <ChipRow label={t('super.view.tabsLabel')} className="mb-5">
+        {TABS.map(([k]) => (
+          <Chip key={k} as={Link} to={k === 'overview' ? `/super/restaurants/${id}` : `/super/restaurants/${id}/${k}`} active={tab === k} aria-pressed={undefined} aria-current={tab === k ? 'page' : undefined}>
+            {t(`super.view.tabs.${k}`)}
+          </Chip>
+        ))}
+      </ChipRow>
 
-        <div>
-          <SectionHeader title={t('super.detail.counts')} subtitle={t('super.detail.scope')} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <StatTile label={t('super.detail.users')} value={counts.users} />
-            <StatTile label={t('super.detail.tables')} value={counts.tables} />
-          </div>
-        </div>
-      </div>
+      {/* The panel fades in again on every tab (key), so a switch is seen; the content itself is in the page at once. */}
+      <FadeIn key={tab}>
+        <Tab id={id} restaurant={r} />
+      </FadeIn>
 
       <SuspendDialog restaurant={confirming ? r : null} onClose={() => setConfirming(false)} />
     </section>

@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, SendHorizontal, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/PageHeader.jsx';
-import { Banner, Button, Card, cx, EmptyState, Illustration, Input, LoadingStatus, Money, PriceTag, Skeleton, Stepper, Textarea, toast } from '../../components/ui/index.js';
+import BackLink from '../../components/staff/BackLink.jsx';
+import { Banner, Button, buttonClass, Card, cx, EmptyState, Illustration, Input, LoadingStatus, Money, PriceTag, Skeleton, Stepper, Textarea, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { db } from '../../lib/offlineDb.js';
 import { computeTotals } from '../../lib/pricing.js';
@@ -13,8 +14,11 @@ import { useFloorRestaurant, useStaffMenu, useTables } from './api.js';
 import MenuPicker from './MenuPicker.jsx';
 import { addToLines, toApiItems } from './orderUtils.js';
 import RemovedBar from './RemovedBar.jsx';
+import { m, SPRING } from '../../components/motion/index.js';
 import { useNames } from './useLineName.js';
 import { useUndoRemove } from './useUndoRemove.js';
+
+const INBOX = '/staff/waiter';
 
 /**
  * W3: take an order for a table. It always goes through the outbox (docs/02 §4.3): online it is sent at once, offline
@@ -28,17 +32,21 @@ export default function ManualOrder() {
   const menu = useStaffMenu();
   const restaurant = useFloorRestaurant();
 
-  const [tableId, setTableId] = useState('');
+  // A table's sheet on the tables screen links here with ?table=<id>: that table starts selected (checked against the list below).
+  const [params] = useSearchParams();
+  const [tableId, setTableId] = useState(() => params.get('table') ?? '');
   const [lines, setLines] = useState([]);
   const [tableNote, setTableNote] = useState('');
   const [attemptId] = useState(() => crypto.randomUUID());
   const [sending, setSending] = useState(false);
+  const [lastAdded, setLastAdded] = useState(''); // spoken to screen readers: the cart is a separate column, so a tap on a dish has no other feedback
   const listRef = useRef(null);
   const cartHeadingRef = useRef(null);
-  const { nameOfLine } = useNames(menu.data?.items);
+  const { nameOfItem, nameOfLine } = useNames(menu.data?.items);
   const { remove, pending, undo } = useUndoRemove({ lines, setLines, nameOf: nameOfLine, listRef, fallbackRef: cartHeadingRef });
 
   const tableList = useMemo(() => tables.data?.items ?? [], [tables.data]);
+  const chosen = tableList.some((x) => x.id === tableId) ? tableId : ''; // a ?table= that is not in the list selects nothing
   const sections = useMemo(() => {
     const bySection = new Map();
     for (const tb of tableList) {
@@ -64,14 +72,14 @@ export default function ManualOrder() {
   const failed = [tables, menu].find((q) => q.isError && !isNetworkError(q.error));
 
   async function submit() {
-    if (sending || !tableId || !lines.length) return;
+    if (sending || !chosen || !lines.length) return;
     setSending(true);
     registerWaiterSenders();
     try {
-      const table = tableList.find((x) => x.id === tableId);
+      const table = tableList.find((x) => x.id === chosen);
       const clientId = await enqueue('order', {
         clientOrderId: attemptId,
-        tableId,
+        tableId: chosen,
         items: toApiItems(lines),
         ...(tableNote.trim() && { tableNote: tableNote.trim() }),
         meta: { tableLabel: table?.label ?? null, lines: lines.map((l) => ({ name: l.name, variant: l.variantName, qty: l.qty })) },
@@ -92,23 +100,50 @@ export default function ManualOrder() {
     }
   }
 
-  if (noCache) return <EmptyState icon={UtensilsCrossed} title={t('waiter.manual.noCache')} action={<Button onClick={() => { tables.refetch(); menu.refetch(); }}>{t('common.retry')}</Button>} />;
-  if (failed) {
+  // Every state, not only the form, starts with the way back (a failed or empty screen must never be a dead end).
+  const back = <BackLink to={INBOX}>{t('waiter.manual.back')}</BackLink>;
+  if (noCache) {
     return (
-      <Banner tone="danger" action={<Button variant="secondary" onClick={() => failed.refetch()}>{t('common.retry')}</Button>}>
-        {errorMessage(t, failed.error)}
-      </Banner>
+      <section>
+        {back}
+        <EmptyState icon={UtensilsCrossed} title={t('waiter.manual.noCache')} action={<Button onClick={() => { tables.refetch(); menu.refetch(); }}>{t('common.retry')}</Button>} />
+      </section>
     );
   }
-  if (loading) return <ManualSkeleton />;
-  if (!tableList.length) return <EmptyState icon={UtensilsCrossed} illustration={<Illustration name="table" />} title={t('waiter.manual.noTables')} />;
+  if (failed) {
+    return (
+      <section>
+        {back}
+        <Banner tone="danger" action={<Button variant="secondary" onClick={() => failed.refetch()}>{t('common.retry')}</Button>}>
+          {errorMessage(t, failed.error)}
+        </Banner>
+      </section>
+    );
+  }
+  if (loading) {
+    return (
+      <section>
+        {back}
+        <ManualSkeleton />
+      </section>
+    );
+  }
+  if (!tableList.length) {
+    return (
+      <section>
+        {back}
+        <EmptyState icon={UtensilsCrossed} illustration={<Illustration name="table" />} title={t('waiter.manual.noTables')} />
+      </section>
+    );
+  }
 
   const stale = tables.data?.fromCache || menu.data?.fromCache;
   const itemTotal = lines.reduce((n, l) => n + l.qty, 0);
-  const needs = !tableId || lines.length === 0;
+  const needs = !chosen || lines.length === 0;
 
   return (
     <section className="pb-32">
+      {back}
       <PageHeader title={t('waiter.manual.title')} />
       {stale && (
         <Banner tone="info" className="mb-3">
@@ -124,7 +159,7 @@ export default function ManualOrder() {
                 <p className="mb-2 type-meta">{section || t('waiter.tables.noSection')}</p>
                 <div className="flex flex-wrap gap-2">
                   {list.map((tb) => {
-                    const on = tb.id === tableId;
+                    const on = tb.id === chosen;
                     return (
                       <button
                         key={tb.id}
@@ -147,7 +182,18 @@ export default function ManualOrder() {
           </Card>
           <Card as="section" padding="lg">
             <Heading>{t('waiter.manual.pickItems')}</Heading>
-            {menu.data && <MenuPicker menu={menu.data} onPick={(item, variant) => setLines((ls) => addToLines(ls, item, variant))} />}
+            {menu.data && (
+              <MenuPicker
+                menu={menu.data}
+                onPick={(item, variant) => {
+                  setLines((ls) => addToLines(ls, item, variant));
+                  setLastAdded(t('waiter.review.added', { name: variant ? `${nameOfItem(item)} · ${variant.name}` : nameOfItem(item) }));
+                }}
+              />
+            )}
+            <p role="status" className="sr-only">
+              {lastAdded}
+            </p>
           </Card>
         </div>
 
@@ -213,15 +259,23 @@ export default function ManualOrder() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1">
           <div className="min-w-0 flex-1">
             {needs ? (
-              <p className="text-sm text-text-2">{t('waiter.manual.needs')}</p>
+              <p id="manual-needs" className="text-sm text-text-2">
+                {t('waiter.manual.needs')}
+              </p>
             ) : (
               <p className="flex flex-wrap items-baseline gap-x-3">
-                <span className="text-text-2">{t('waiter.order.items', { count: itemTotal })}</span>
+                {/* The count pops when a dish is added (the key restarts the little scale-down; reduced motion: none). */}
+                <m.span key={itemTotal} initial={{ scale: 1.15 }} animate={{ scale: 1 }} transition={SPRING} className="inline-block text-text-2">
+                  {t('waiter.order.items', { count: itemTotal })}
+                </m.span>
                 {totals && <PriceTag paisa={pct ? totals.total : totals.subtotal} size="lg" />}
               </p>
             )}
           </div>
-          <Button size="lg" disabled={needs} loading={sending} onClick={submit}>
+          <Link to={INBOX} className={buttonClass({ variant: 'ghost', size: 'lg' })}>
+            {t('common.cancel')}
+          </Link>
+          <Button size="lg" disabled={needs} loading={sending} onClick={submit} aria-describedby={needs ? 'manual-needs' : undefined}>
             <SendHorizontal aria-hidden="true" className="size-5" />
             {t('waiter.manual.send')}
           </Button>
@@ -240,12 +294,33 @@ function Heading({ headingRef, children }) {
   );
 }
 
+/** The real two columns: the table picker and the menu on the left, the cart on the right. */
 function ManualSkeleton() {
   return (
-    <LoadingStatus className="space-y-4">
-      <Skeleton className="h-10 w-48" />
-      <Skeleton className="h-36 w-full rounded-2xl" />
-      <Skeleton className="h-64 w-full rounded-2xl" />
+    <LoadingStatus>
+      <Skeleton className="mb-6 h-9 w-48" />
+      <div aria-hidden="true" className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <div className="surface-card space-y-3 p-5">
+            <Skeleton className="h-6 w-36" />
+            <div className="flex flex-wrap gap-2">
+              {Array.from({ length: 6 }, (_, i) => (
+                <Skeleton key={i} className="h-14 w-16" />
+              ))}
+            </div>
+          </div>
+          <div className="surface-card space-y-3 p-5">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </div>
+        </div>
+        <div className="surface-flat space-y-3 p-5">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </div>
     </LoadingStatus>
   );
 }

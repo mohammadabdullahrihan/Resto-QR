@@ -99,7 +99,7 @@ export default function CustomerPreview({ open, onClose }) {
   const realUrl = ready && restaurant.data.slug ? tableQrUrl(restaurant.data.slug, table.qrToken, publicAppOrigin()) : null;
 
   return (
-    <Sheet open={open} onClose={onClose} title={t('catalog.tables.previewTitle')} variant="dialog">
+    <Sheet open={open} exit onClose={onClose} title={t('catalog.tables.previewTitle')} variant="dialog">
       <div className="space-y-4">
         <p className="text-sm text-text-2">{t('catalog.tables.previewLead')}</p>
         {loading ? (

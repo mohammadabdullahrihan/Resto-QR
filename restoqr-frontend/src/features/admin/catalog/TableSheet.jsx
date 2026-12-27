@@ -51,6 +51,7 @@ export default function TableSheet({ table, online, onClose, onSaved }) {
   return (
     <Sheet
       open
+      exit
       variant="dialog"
       dirty={dirty}
       onClose={onClose}

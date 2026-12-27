@@ -2,28 +2,32 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, WifiOff } from 'lucide-react';
-import { Banner, Button, EmptyState, Illustration, Input, LoadingStatus, Money, Stepper, Textarea, buttonClass, toast } from '../../components/ui/index.js';
+import { Banner, Button, EmptyState, Illustration, Input, LoadingStatus, Money, Skeleton, Stepper, Textarea, buttonClass, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, orderPayload, useCartStore } from '../../stores/cartStore.js';
 import { usePlaceOrder } from './api.js';
 import { useCustomer } from './context.js';
 import Plate from './Plate.jsx';
-import { estimate, localName, resolveLine, useOnline } from './util.js';
-
-// A placeholder block. (Not the kit's Skeleton: its own rounded-xl would win over the shape wanted here.)
-const Skeleton = ({ className }) => <div aria-hidden="true" className={`bg-skeleton animate-shimmer ${className}`} />;
+import { estimate, localName, resolveLine, useOnline, usePageTitle } from './util.js';
 
 function CartLine({ row, flagged, onRemoved }) {
   const { t, i18n } = useTranslation();
   const { line, item, variant, unitPrice } = row;
   const [editingNote, setEditingNote] = useState(false);
+  const noteRef = useRef(null);
   const { setQty, setNote } = useCartStore.getState();
   const name = item ? localName(item, i18n.language) : line.name;
   const problem = row.problem ?? (flagged ? 'soldOut' : null);
+  const noteToggle = useRef(null);
+
+  // Opening the note field moves focus into it; Enter (or Escape) closes it again and hands focus back to its button.
+  useEffect(() => {
+    if (editingNote) noteRef.current?.focus();
+  }, [editingNote]);
 
   return (
-    <li data-cart-row>
+    <li data-cart-row className="motion-safe:animate-fade-in">
       <div className={`surface-soft p-4 ${problem ? 'border-2 border-danger' : ''}`}>
         <div className="flex items-start gap-3">
           <Plate item={item} w={200} h={200} edge="border-2" className="size-16" />
@@ -46,7 +50,7 @@ function CartLine({ row, flagged, onRemoved }) {
           </div>
         ) : (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-soft pt-3">
-            <Button variant="soft" onClick={() => setEditingNote((v) => !v)} aria-expanded={editingNote}>
+            <Button ref={noteToggle} variant="soft" onClick={() => setEditingNote((v) => !v)} aria-expanded={editingNote}>
               {line.note ? t('customer.cart.editNote') : t('customer.cart.addNote')}
             </Button>
             <Stepper
@@ -62,7 +66,20 @@ function CartLine({ row, flagged, onRemoved }) {
 
         {editingNote && !problem && (
           <div className="mt-2">
-            <Input label={t('customer.item.note')} maxLength={120} value={line.note ?? ''} onChange={(e) => setNote(line.id, e.target.value)} />
+            <Input
+              ref={noteRef}
+              label={t('customer.item.note')}
+              maxLength={120}
+              enterKeyHint="done"
+              value={line.note ?? ''}
+              onChange={(e) => setNote(line.id, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== 'Escape') return;
+                e.preventDefault();
+                setEditingNote(false);
+                noteToggle.current?.focus();
+              }}
+            />
           </div>
         )}
       </div>
@@ -77,6 +94,7 @@ export default function CartPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { base, restaurant, table, byId, fromCache, refetchEntry } = useCustomer();
+  usePageTitle(t('customer.cart.title'), restaurant.name);
   const online = useOnline();
   const loadedFor = useCartStore((s) => s.tableId);
   const lines = useCartStore(linesOf(table.id));
@@ -213,6 +231,7 @@ export default function CartPage() {
         {undoNotice}
         <div className="surface-soft mt-4">
           <EmptyState
+            as="h1"
             illustration={<Illustration name="basket" />}
             title={t('customer.cart.empty')}
             body={t('customer.cart.emptyHint')}
@@ -320,7 +339,7 @@ export default function CartPage() {
           <div className="flex items-center gap-3">
             {totals && (
               <div className="shrink-0">
-                <p className="type-caption">{t('common.total')}</p>
+                <p className="type-meta">{t('common.total')}</p>
                 <Money paisa={totals.total} className="text-xl font-bold" />
               </div>
             )}

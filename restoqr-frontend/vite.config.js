@@ -94,6 +94,13 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: { cacheName: 'menu-images', expiration: { maxEntries: 60, maxAgeSeconds: 30 * 86400 }, cacheableResponse: { statuses: [0, 200] } },
           },
+          {
+            // The 3D icons (nav, KPI cards, empty states): small, never change under the same name, and the staff screens must
+            // still show them when the internet is gone. Same-origin, so a plain 200 is the only thing kept.
+            urlPattern: ({ url }) => url.pathname.startsWith('/brand/3d/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'brand-3d', expiration: { maxEntries: 40, maxAgeSeconds: 180 * 86400 }, cacheableResponse: { statuses: [200] } },
+          },
         ],
       },
     }),

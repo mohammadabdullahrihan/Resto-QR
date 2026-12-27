@@ -3,7 +3,7 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-75 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+86 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## /
 
@@ -15,7 +15,7 @@
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
-| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(32 values), actorId?: string, from?: string, to?: string | — |
+| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(34 values), actorId?: string, from?: string, to?: string | — |
 
 ## auth
 
@@ -25,6 +25,9 @@
 | POST | `/api/v1/auth/2fa/enroll` | superadmin (staff token (also limited sessions)) | — | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/2fa/verify` | public | body: challengeToken: string, code: string | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/change-password` | staff token (also limited sessions) | body: currentPassword: string, newPassword: string | login: 10 failures / 15 min / IP |
+| POST | `/api/v1/auth/google` | public | body: idToken: string, captchaToken?: string | Google sign-in: 20 / 15 min / IP |
+| GET | `/api/v1/auth/google/config` | public | — | — |
+| POST | `/api/v1/auth/google/register` | public | body: idToken: string, captchaToken?: string, restaurantName: string, restaurantSlug? | self-registration: 5 / hour / IP |
 | POST | `/api/v1/auth/login` | public | body: email: string, password: string | login: 10 failures / 15 min / IP |
 | POST | `/api/v1/auth/logout` | public | — | — |
 | GET | `/api/v1/auth/me` | staff token (also limited sessions) | — | — |
@@ -140,6 +143,14 @@
 | GET | `/api/v1/super/restaurants/:id` | superadmin (staff token) | params: id: string | — |
 | PATCH | `/api/v1/super/restaurants/:id/suspend` | superadmin (staff token) | params: id: string | — |
 | PATCH | `/api/v1/super/restaurants/:id/unsuspend` | superadmin (staff token) | params: id: string | — |
+| GET | `/api/v1/super/restaurants/:id/view/audit` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, action?: enum(34 values), actorId?: string, from?: string, to?: string | — |
+| GET | `/api/v1/super/restaurants/:id/view/menu` | superadmin (staff token) | params: id: string<br>query: categoryId?: string, active?: true\|false, available?: true\|false | — |
+| GET | `/api/v1/super/restaurants/:id/view/overview` | superadmin (staff token) | params: id: string | — |
+| GET | `/api/v1/super/restaurants/:id/view/refunds` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, status?: requested\|approved\|denied, paymentId?: string | — |
+| GET | `/api/v1/super/restaurants/:id/view/reports/sales` | superadmin (staff token) | params: id: string<br>query: from?: string, to?: string | — |
+| GET | `/api/v1/super/restaurants/:id/view/reports/top-items` | superadmin (staff token) | params: id: string<br>query: from?: string, to?: string, limit?: integer | — |
+| GET | `/api/v1/super/restaurants/:id/view/staff` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, role?: owner\|manager\|cashier\|waiter\|kitchen, active?: true\|false | — |
+| GET | `/api/v1/super/restaurants/:id/view/tables` | superadmin (staff token) | params: id: string<br>query: active?: true\|false | — |
 
 ## tables
 

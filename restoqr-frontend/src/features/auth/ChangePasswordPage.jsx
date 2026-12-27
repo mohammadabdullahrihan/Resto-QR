@@ -3,11 +3,12 @@ import { Check, KeyRound, Lock } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Banner, Button, buttonClass, Input, toast } from '../../components/ui/index.js';
-import { Fallback } from '../../app/lazyPage.jsx';
+import AuthSkeleton from './AuthSkeleton.jsx';
 import { changePassword, logout, HOME_BY_ROLE } from '../../lib/auth.js';
 import { errorMessage } from '../../lib/errors.js';
 import { useAuthStore, isSignedIn } from '../../stores/authStore.js';
 import AuthShell from './AuthShell.jsx';
+import Enter from './Enter.jsx';
 import { MIN_PASSWORD, validatePasswords } from './passwordRules.js';
 
 /** One line of the live checklist under the new-password field: a green tick once it holds, an empty ring until then (the words say the same). */
@@ -40,7 +41,7 @@ export default function ChangePasswordPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  if (status === 'loading') return <Fallback />;
+  if (status === 'loading') return <AuthSkeleton />;
   if (!signedIn || !user) return <Navigate to="/login" replace />;
 
   const set = (k) => (e) => {
@@ -67,7 +68,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <AuthShell scene="lock" title={t('auth.changePassword.title')} intro={t(forced ? 'auth.changePassword.introForced' : 'auth.changePassword.intro')}>
+    <AuthShell home={false} scene="lock" title={t('auth.changePassword.title')} intro={t(forced ? 'auth.changePassword.introForced' : 'auth.changePassword.intro')}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <Input
           icon={Lock}
@@ -108,7 +109,11 @@ export default function ChangePasswordPage() {
           <Rule ok={form.confirm.length > 0 && form.confirm === form.next}>{t('auth.changePassword.ruleMatch')}</Rule>
         </ul>
 
-        {error && <Banner tone="danger">{error}</Banner>}
+        {error && (
+          <Enter>
+            <Banner tone="danger">{error}</Banner>
+          </Enter>
+        )}
 
         <Button type="submit" size="lg" className="w-full" loading={busy}>
           {t('auth.changePassword.submit')}

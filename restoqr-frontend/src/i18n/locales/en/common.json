@@ -1,7 +1,6 @@
 {
   "app": {
     "name": "RestoQR",
-    "tagline": "QR ordering for restaurants",
     "sessionEnded": "Your session ended, please sign in again",
     "crashTitle": "Something went wrong",
     "crashBody": "Reload the page and try again.",
@@ -15,20 +14,15 @@
     "close": "Close",
     "cancel": "Cancel",
     "save": "Save",
-    "saving": "Saving…",
     "retry": "Try again",
     "home": "Go home",
     "confirm": "Confirm",
     "delete": "Delete",
     "edit": "Edit",
-    "add": "Add",
     "search": "Search",
-    "yes": "Yes",
     "no": "No",
     "undo": "Undo",
-    "next": "Next",
     "print": "Print",
-    "none": "None",
     "optional": "Optional",
     "required": "Required",
     "total": "Total",
@@ -47,7 +41,6 @@
     "unsavedBody": "If you leave without saving, your changes will be lost.",
     "stay": "Stay",
     "leave": "Leave",
-    "notifications": "Notifications",
     "dismiss": "Dismiss",
     "logoutUnsentTitle": "Sign out?",
     "logoutUnsentBody": "{{count}} item(s) on this device have not reached the server yet. Signing out now will lose them.",
@@ -60,22 +53,6 @@
     "hideValue": "Hide {{label}}",
     "capsLock": "Caps Lock is on"
   },
-  "auth": {
-    "signIn": "Sign in",
-    "email": "Email",
-    "password": "Password",
-    "staffPin": "Staff PIN",
-    "tabEmail": "With email",
-    "tabPin": "With PIN",
-    "restaurantCode": "Restaurant code",
-    "pin": "PIN",
-    "submit": "Sign in",
-    "emailRequired": "Enter your email",
-    "emailInvalid": "Enter a valid email, like name@example.com",
-    "passwordRequired": "Enter your password",
-    "restaurantRequired": "Enter the restaurant code",
-    "pinInvalid": "Enter a PIN of 4 to 6 digits"
-  },
   "roles": {
     "waiter": "Waiter",
     "kitchen": "Kitchen",
@@ -85,14 +62,8 @@
     "superadmin": "Super admin"
   },
   "pages": {
-    "customer": "Customer menu",
-    "waiter": "Waiter panel",
     "kitchen": "Kitchen display",
     "cashier": "Cashier",
-    "admin": "Admin",
-    "super": "Super admin",
-    "comingSoon": "This section is built in a later week.",
-    "forbidden": "You do not have access to this page",
     "notFound": "Page not found",
     "notFoundBody": "Check the link, or go back home."
   },
@@ -103,7 +74,6 @@
     "failed": "Not synced",
     "review": "Review",
     "discard": "Discard",
-    "banner": "No internet",
     "needsInternet": "This needs an internet connection"
   },
   "theme": {

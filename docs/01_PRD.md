@@ -178,7 +178,7 @@ If a task needs anything below, **stop and ask the owner**. Do not "just add it"
 | NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. |
 | NG-15 | Email/SMS notifications | Not in MVP (password reset is manual via owner/superadmin). |
 | NG-16 | Storing card data or holding customer funds | Never. RestoQR does not hold money. |
-| NG-17 | Self-service restaurant registration / checkout, a pricing table with several plans, blog, testimonials, analytics or cookie tracking on the public page (the **contact form** is allowed since D43: it only stores a message for the super admin) | Needs the subscription work (NG-03) and a pricing decision. Today a restaurant is created by the super admin; the public page says so and offers contact. It does show ONE price line (decision D29, owner-delegated; the owner confirms the figures before the pilot). |
+| NG-17 | Self-service restaurant **checkout**, a pricing table with several plans, blog, testimonials, analytics or cookie tracking on the public page (the **contact form** is allowed since D43: it only stores a message for the super admin) | Needs the subscription work (NG-03) and a pricing decision. **Lifted for one thing (D54, owner):** a restaurant may open its own account with **Google sign-in only** (no passwords, no email sign-up), behind a Cloudflare Turnstile check; the super admin can still create restaurants. There is still no checkout, no plan table and no billing. It does show ONE price line (decision D29, owner-delegated; the owner confirms the figures before the pilot). |
 
 ## 8. Release gate for the MVP ("Phase 1" of the product plan)
 

@@ -4,6 +4,7 @@ import { MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
 import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
+import usePageTitle from '../../components/staff/usePageTitle.js';
 import { m, SPRING } from '../../components/motion/index.js';
 import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Skeleton, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
@@ -24,6 +25,7 @@ const COLUMN_DOT = { confirmed: 'bg-info', preparing: 'bg-status-preparing-fg', 
 /** K1: the kitchen display. Follows the user's light/dark choice like every other staff screen; three columns, clear targets, timers that turn amber then red. */
 export default function KitchenHome() {
   const { t } = useTranslation();
+  usePageTitle(t('pages.kitchen'));
   const qc = useQueryClient();
   const online = useOnline();
   const now = useNow(1000);
@@ -116,7 +118,7 @@ export default function KitchenHome() {
             const list = byColumn(status);
                         return (
               <section key={status} aria-labelledby={`kitchen-col-${status}`} className="space-y-4">
-                <h2 id={`kitchen-col-${status}`} className="flex items-center gap-2.5 rounded-2xl border-2 border-surface bg-surface-2 px-4 py-2.5 text-xl font-bold elevate-soft">
+                <h2 id={`kitchen-col-${status}`} className="flex items-center gap-2.5 rounded-2xl border-2 border-bezel-edge bg-bezel px-4 py-2.5 text-xl font-bold elevate-soft">
                   <span aria-hidden="true" className={cx('size-3 shrink-0 rounded-full', COLUMN_DOT[status])} />
                   <span className="flex-1">{t(`kitchen.columns.${status}`)}</span>
                   {/* The count pops when it changes (the key restarts the little scale-down). */}

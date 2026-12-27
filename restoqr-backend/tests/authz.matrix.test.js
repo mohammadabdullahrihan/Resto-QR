@@ -79,6 +79,14 @@ const SPEC = {
   'GET /super/restaurants': ['superadmin'],
   'POST /super/restaurants': ['superadmin'],
   'GET /super/restaurants/:id': ['superadmin'],
+  'GET /super/restaurants/:id/view/overview': ['superadmin'],
+  'GET /super/restaurants/:id/view/menu': ['superadmin'],
+  'GET /super/restaurants/:id/view/tables': ['superadmin'],
+  'GET /super/restaurants/:id/view/staff': ['superadmin'],
+  'GET /super/restaurants/:id/view/refunds': ['superadmin'],
+  'GET /super/restaurants/:id/view/reports/sales': ['superadmin'],
+  'GET /super/restaurants/:id/view/reports/top-items': ['superadmin'],
+  'GET /super/restaurants/:id/view/audit': ['superadmin'],
   'PATCH /super/restaurants/:id/suspend': ['superadmin'],
   'PATCH /super/restaurants/:id/unsuspend': ['superadmin'],
   'GET /super/inquiries': ['superadmin'],
@@ -186,7 +194,7 @@ describe('what stays public', () => {
   test('exactly these routes need no token', () => {
     const open = routes.filter((r) => r.auth === 'none').map(keyOf).sort();
     expect(open).toEqual(
-      ['GET /', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /public/contact', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
+      ['GET /', 'GET /auth/google/config', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /auth/google', 'POST /auth/google/register', 'POST /public/contact', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
     );
   });
 });

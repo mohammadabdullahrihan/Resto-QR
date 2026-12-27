@@ -62,7 +62,7 @@ function Chip({ children }) {
 /** The phone-like frame every screen sits in. */
 function Screen({ className, children }) {
   return (
-    <div data-ui className={cx('rounded-3xl border-2 border-surface bg-surface-2 p-2 elevate-lg transition-lift group-hover:elevate-raised', className)}>
+    <div data-ui className={cx('rounded-3xl border-2 border-bezel-edge bg-bezel p-2 elevate-lg transition-lift group-hover:elevate-raised', className)}>
       <div className="flex flex-col gap-3 rounded-2xl bg-bg p-3">{children}</div>
     </div>
   );
@@ -158,14 +158,14 @@ export default function HeroStage() {
   const frame = useRef(0);
 
   // Ease the two CSS variables toward the pointer, a little each frame, and stop when they have arrived.
-  const tick = useCallback(() => {
+  const tick = useCallback(function step() {
     const c = current.current;
     const t = target.current;
     c.x += (t.x - c.x) * 0.08;
     c.y += (t.y - c.y) * 0.08;
     stage.current?.style.setProperty('--hero-x', c.x.toFixed(3));
     stage.current?.style.setProperty('--hero-y', c.y.toFixed(3));
-    frame.current = Math.abs(t.x - c.x) > 0.002 || Math.abs(t.y - c.y) > 0.002 ? requestAnimationFrame(tick) : 0;
+    frame.current = Math.abs(t.x - c.x) > 0.002 || Math.abs(t.y - c.y) > 0.002 ? requestAnimationFrame(step) : 0;
   }, []);
   const kick = useCallback(() => {
     if (!frame.current) frame.current = requestAnimationFrame(tick);

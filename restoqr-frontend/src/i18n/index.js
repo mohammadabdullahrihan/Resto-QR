@@ -10,6 +10,8 @@ import { initReactI18next } from 'react-i18next';
 // loadAreas). Switching language goes through setLanguage(), which fetches the other language first. So a customer
 // never downloads admin/kitchen text, nor the language they are not reading.
 const CORE = ['common', 'errors', 'shell'];
+const STAFF_ERRORS = 'staffErrors';
+const PUBLIC = new Set([...CORE, 'customer', 'marketing']);
 const bundles = import.meta.glob('./locales/*/*.json', { import: 'default' });
 const LANGS = ['bn', 'en'];
 
@@ -54,7 +56,10 @@ function fetchBundle(area, lng) {
 export const areasLoaded = (...names) => names.every((n) => [...activeLangs].every((l) => done.has(`${n}:${l}`)));
 
 /** Fetch (once) and register the strings of one or more areas for the active language(s). */
-export function loadAreas(...names) {
+export function loadAreas(...inNames) {
+  // The error messages only staff and sign-in screens can show live in "staffErrors" (merged into the same `errors.*` keys), so
+  // the customer's first load does not carry them; any area that is not public brings them along.
+  const names = inNames.some((n) => !PUBLIC.has(n)) ? [...new Set([...inNames, STAFF_ERRORS])] : inNames;
   names.forEach((n) => wantedAreas.add(n));
   return Promise.all(names.flatMap((n) => [...activeLangs].map((l) => fetchBundle(n, l))));
 }

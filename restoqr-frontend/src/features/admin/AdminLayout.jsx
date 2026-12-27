@@ -1,22 +1,21 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, LayoutDashboard, QrCode, ScrollText, Settings, UtensilsCrossed, Undo2, Users } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore.js';
 import { useRestaurantBrand } from '../../lib/restaurantBrand.js';
-import { cx } from '../../components/ui/index.js';
+import { cx, Icon3D } from '../../components/ui/index.js';
 import { m, PageTransition, SPRING } from '../../components/motion/index.js';
 
 // Admin sub-navigation (02 §1): owner-only entries are hidden from managers; the server enforces it anyway.
 const LINKS = [
-  { to: '/admin', end: true, key: 'dashboard', icon: LayoutDashboard },
-  { to: '/admin/menu', key: 'menu', icon: UtensilsCrossed },
-  { to: '/admin/tables', key: 'tables', icon: QrCode },
-  { to: '/admin/refunds', key: 'refunds', icon: Undo2 },
-  { to: '/admin/reports', key: 'reports', icon: BarChart3 },
-  { to: '/admin/audit', key: 'audit', icon: ScrollText },
-  { to: '/admin/staff', key: 'staff', icon: Users, ownerOnly: true },
-  { to: '/admin/settings', key: 'settings', icon: Settings, ownerOnly: true },
+  { to: '/admin', end: true, key: 'dashboard', icon: 'dashboard' },
+  { to: '/admin/menu', key: 'menu', icon: 'menu' },
+  { to: '/admin/tables', key: 'tables', icon: 'qr' },
+  { to: '/admin/refunds', key: 'refunds', icon: 'refund' },
+  { to: '/admin/reports', key: 'reports', icon: 'report' },
+  { to: '/admin/audit', key: 'audit', icon: 'audit' },
+  { to: '/admin/staff', key: 'staff', icon: 'staff', ownerOnly: true },
+  { to: '/admin/settings', key: 'settings', icon: 'settings', ownerOnly: true },
 ];
 
 /**
@@ -47,7 +46,7 @@ export default function AdminLayout() {
             </div>
           )}
           <ul ref={list} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 no-scrollbar md:mx-0 md:flex-col md:gap-0.5 md:overflow-visible md:p-0">
-            {LINKS.filter((l) => !l.ownerOnly || role === 'owner').map(({ to, end, key, icon: Icon }) => (
+            {LINKS.filter((l) => !l.ownerOnly || role === 'owner').map(({ to, end, key, icon }) => (
               <li key={to} className="shrink-0">
                 <NavLink
                   to={to}
@@ -63,7 +62,7 @@ export default function AdminLayout() {
                     <>
                       {/* One pill that slides from the old entry to the new one (shared layout id), instead of each entry painting its own. */}
                       {isActive && <m.span layoutId="admin-nav-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-full border-2 border-surface bg-surface elevate-soft md:rounded-xl" />}
-                      <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.75} />
+                      <Icon3D name={icon} size="md" />
                       {t(`adminNav.${key}`)}
                     </>
                   )}

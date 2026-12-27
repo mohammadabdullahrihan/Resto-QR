@@ -13,7 +13,7 @@ import { PhotoStack, Pic } from './Photos.jsx';
 /** The soft frame of one screen. */
 export function SceneCard({ className, children }) {
   return (
-    <div data-ui className={cx('relative rounded-3xl border-2 border-surface bg-surface-2 p-2 elevate-lg', className)}>
+    <div data-ui className={cx('relative rounded-3xl border-2 border-bezel-edge bg-bezel p-2 elevate-lg', className)}>
       <div className="relative flex flex-col gap-3 rounded-2xl bg-bg p-3">{children}</div>
     </div>
   );

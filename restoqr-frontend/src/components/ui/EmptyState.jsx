@@ -9,7 +9,7 @@ import { cx } from './cx.js';
  */
 export default function EmptyState({ icon: Icon = Inbox, illustration, title, body, action, as: Heading = 'h2', page = false, boxed = false, className }) {
   const content = (
-    <div className={cx('flex flex-col items-center gap-2 px-4 py-12 text-center', boxed && 'surface-flat border-dashed bg-surface/60', className)}>
+    <div className={cx('flex flex-col items-center gap-2 px-4 py-12 text-center motion-safe:animate-fade-in', boxed && 'surface-flat border-dashed bg-surface/60', className)}>
       {illustration ? (
         <div aria-hidden="true" className="mb-2">{illustration}</div>
       ) : (

@@ -69,6 +69,7 @@ erDiagram
 | `plan` | String enum `free\|qr_basic\|qr_kitchen` | default `free` | **no enforcement in MVP** |
 | `subscriptionStatus` | enum `active\|past_due\|suspended` | default `active` | `suspended` blocks staff login + public ordering |
 | `timezone` | String | fixed `'Asia/Dhaka'`, `immutable` | ✔B (constant, not editable) |
+| `createdVia` | enum `admin\|self` | default `admin`, `immutable` | `self` = the owner opened it with Google sign-in (D54); `admin` = created by the super admin |
 | `createdAt`, `updatedAt` | Date | | |
 
 **Indexes:** `{slug:1}` unique ✔B.
@@ -92,8 +93,10 @@ erDiagram
 | `totpEnabled` | Boolean | default `false`; set by the first valid code | ✔B |
 | `totpLastStep` | Number | default -1, `select:false`; last accepted 30 s step, so a code is never accepted twice | ✔B |
 | `recoveryCodes` | [{hash, usedAt}] | `select:false`; 10 codes, SHA-256 of 64 random bits, each usable once | ✔B |
+| `googleSub` | String | unique (sparse); the Firebase user id of the linked Google account; never returned by the API | D54. Set at self-registration or at the first Google sign-in of an existing account with the same verified email. Never for `superadmin`. |
+| `avatarUrl` | String | `https://…googleusercontent.com/…` only, ≤ 500 chars | D54. The Google profile photo, refreshed at each Google sign-in; returned as `avatarUrl` (or `null`). |
 
-**Indexes:** `{email:1}` unique+sparse ✔B · `{restaurantId:1, role:1}` ✔B · PLAN `{restaurantId:1, isActive:1}`.
+**Indexes:** `{email:1}` unique+sparse ✔B · `{googleSub:1}` unique+sparse (D54) · `{restaurantId:1, role:1}` ✔B · PLAN `{restaurantId:1, isActive:1}`.
 **Invariants:** PIN unique **within** a restaurant among active PIN users (service-level compare; not indexable because of salting) · an owner must always exist per restaurant (cannot deactivate/demote the last owner).
 
 ### 2.3 `refreshTokens` ✔B
@@ -123,7 +126,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 
 **Indexes:** `{restaurantId:1, createdAt:-1}` ✔B · PLAN `{restaurantId:1, action:1, createdAt:-1}`.
 **Immutability:** Mongoose hooks throw on any update/delete/replace; `save` throws unless `isNew` ✔B. (Production DB user for the app should additionally lack `update/remove` on this collection — ops task at launch.)
-**Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked` · `auth.password_change`.
+**Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked` · `auth.password_change` · `restaurant.self_register` · `auth.google_link`.
 
 ### 2.5 `tables` ✔B (P2-04)
 | Column | Type | Constraints |

@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { mount } from '../../utils/routeTable.js';
+import restaurantView from './restaurantView.routes.js';
 import * as service from './super.service.js';
 import { createRestaurantSchema } from './super.validation.js';
 import { authenticate, requireRole } from '../../middleware/auth.js';
@@ -52,6 +54,9 @@ for (const [path, suspended] of [['suspend', true], ['unsuspend', false]]) {
     }),
   );
 }
+
+// Look inside one restaurant, read only (D59): overview, menu, tables, staff, refunds, reports, audit log.
+mount(router, '/restaurants/:id/view', restaurantView);
 
 // The contact-form inbox (D43): platform data, superadmin only (the router-level requireRole above covers every route here).
 router.get(

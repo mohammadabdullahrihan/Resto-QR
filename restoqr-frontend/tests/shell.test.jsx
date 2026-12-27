@@ -113,6 +113,8 @@ describe('EmptyState as a page', () => {
 });
 
 describe('LoginPage validation', () => {
+  // The page itself reads GET /auth/google/config (D54); what must never happen is a login request with bad input.
+  const expectNoLoginRequest = (api) => expect(api.mock.calls.filter(([, init]) => init?.method !== 'GET')).toEqual([]);
   beforeEach(() => useAuthStore.setState({ user: null, accessToken: null, status: 'anonymous', limited: null }));
   const submit = () => fireEvent.click(screen.getByRole('button', { name: 'প্রবেশ করুন' }));
 
@@ -130,7 +132,7 @@ describe('LoginPage validation', () => {
     fireEvent.change(screen.getByLabelText('পাসওয়ার্ড'), { target: { value: 'x' } });
     submit();
     expect(await screen.findByText(/সঠিক ইমেইল লিখুন/)).toBeInTheDocument();
-    expect(api).not.toHaveBeenCalled();
+    expectNoLoginRequest(api);
   });
 
   test('the PIN form wants 4 to 6 digits and a restaurant code', async () => {
@@ -142,6 +144,6 @@ describe('LoginPage validation', () => {
     submit();
     expect(await screen.findByText('রেস্টুরেন্ট কোড লিখুন')).toBeInTheDocument();
     expect(screen.getByText('৪ থেকে ৬ সংখ্যার পিন লিখুন')).toBeInTheDocument();
-    expect(api).not.toHaveBeenCalled();
+    expectNoLoginRequest(api);
   });
 });

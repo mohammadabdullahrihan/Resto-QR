@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { StatusChip, buttonClass, cx } from '../../components/ui/index.js';
 import { m } from '../../components/motion/index.js';
 import HeroStage from './HeroStage.jsx';
+import ScreenTour from './ScreenTour.jsx';
 import RoleBadge from './RoleBadge.jsx';
 import { ClosingCta, Group, GroupItem, Heading, MoreLink, Rise, Section, SOFT_CARD } from './blocks.jsx';
 import { Fragment, VerifyFragment } from './Fragments.jsx';
@@ -38,10 +39,10 @@ function Hero() {
     <section className="overflow-hidden bg-brand-soft pb-14 pt-6 md:pt-10">
       <div className="mx-auto flex w-full flex-col px-4 md:px-6">
         <Group inView={false} className="contents">
-          <GroupItem as="h1" className="relative z-10 order-1 mx-auto max-w-5xl text-4xl font-bold leading-normal text-text md:text-5xl lg:order-2 lg:mt-4 lg:text-center">
+          <GroupItem as="h1" className="relative z-10 order-1 mx-auto max-w-5xl text-3xl font-bold leading-normal text-text sm:text-4xl md:text-5xl lg:order-2 lg:mt-4 lg:text-center">
             {t('marketing.hero.title')}
           </GroupItem>
-          <GroupItem as="p" className="relative z-10 order-4 mx-auto mt-6 max-w-3xl text-pretty text-lg text-text lg:text-center lg:text-xl">
+          <GroupItem as="p" className="relative z-10 order-4 mx-auto mt-6 max-w-3xl text-pretty text-lg text-text-2 lg:text-center lg:text-xl">
             {t('marketing.hero.body')}
           </GroupItem>
           <GroupItem className="relative z-10 order-2 mt-6 lg:order-3">
@@ -54,16 +55,12 @@ function Hero() {
                 {t('marketing.hero.how')}
               </Link>
             </div>
-            <p className="mt-5 text-base text-text-2 lg:text-center">
-              {[t('marketing.hero.note'), t('marketing.hero.noCommission'), t('marketing.features.bangla.title')].map((item) => item.replace(/[.।]$/, '')).join(' · ')}
-            </p>
           </GroupItem>
         </Group>
         <div className="order-3 mt-6 lg:order-1 lg:mt-0">
           <p className="sr-only">{t('marketing.preview.label')}</p>
           <HeroStage />
         </div>
-        <p className="relative z-10 order-5 mt-4 text-base text-text-2 lg:text-center">{t('marketing.preview.caption')}</p>
       </div>
     </section>
   );
@@ -250,6 +247,7 @@ export default function HomePage() {
       <Hero />
       <Steps />
       <Roles />
+      <ScreenTour />
       <Highlights />
       <PriceLine />
       <ClosingCta />

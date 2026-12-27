@@ -38,6 +38,15 @@ const schema = z.object({
   // Error reporting (04 §3). Unset = Sentry is a no-op. The release tag comes from the deploy (git sha / version).
   SENTRY_DSN: z.string().url().optional(),
   SENTRY_RELEASE: z.string().max(200).optional(),
+  // Google sign-in through Firebase (D54). The three web values are public by design: GET /auth/google/config hands them to the SPA, so they
+  // live only here. Unset FIREBASE_PROJECT_ID = Google sign-in is off. No service-account key is needed (ID tokens are verified against Google's certs).
+  FIREBASE_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,60}$/, 'FIREBASE_PROJECT_ID looks wrong').optional(),
+  FIREBASE_API_KEY: z.string().min(10).max(200).optional(),
+  FIREBASE_AUTH_DOMAIN: z.string().regex(/^[a-z0-9.-]+$/i, 'FIREBASE_AUTH_DOMAIN is a host name, no https://').optional(),
+  FIREBASE_APP_ID: z.string().max(200).optional(),
+  // Cloudflare Turnstile (D54): the site key is public (sent to the SPA), the secret never leaves here.
+  TURNSTILE_SITE_KEY: z.string().max(200).optional(),
+  TURNSTILE_SECRET_KEY: z.string().max(200).optional(),
   SEED_SUPERADMIN_EMAIL: z.string().email().optional(),
   SEED_SUPERADMIN_PASSWORD: z.string().min(10).optional(),
 });
@@ -63,6 +72,19 @@ if (env.SUPERADMIN_2FA_REQUIRED && !env.TOTP_ENCRYPTION_KEY) {
 // with Cloudinary configured but no preset; create one in Cloudinary (jpg/png/webp, max file size, max dimensions) and set its name.
 if (env.NODE_ENV === 'production' && env.CLOUDINARY_CLOUD_NAME && !env.CLOUDINARY_UPLOAD_PRESET) {
   console.error('Invalid environment configuration:\n  CLOUDINARY_UPLOAD_PRESET: required in production when Cloudinary is configured (it limits upload formats and size)');
+  process.exit(1);
+}
+if (env.FIREBASE_PROJECT_ID && (!env.FIREBASE_API_KEY || !env.FIREBASE_AUTH_DOMAIN)) {
+  console.error('Invalid environment configuration:\n  FIREBASE_API_KEY and FIREBASE_AUTH_DOMAIN: required when FIREBASE_PROJECT_ID is set');
+  process.exit(1);
+}
+if (Boolean(env.TURNSTILE_SITE_KEY) !== Boolean(env.TURNSTILE_SECRET_KEY)) {
+  console.error('Invalid environment configuration:\n  TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY: set both or neither');
+  process.exit(1);
+}
+// Open self-registration without a bot check is how fake restaurants pile up: production refuses to start that way.
+if (env.NODE_ENV === 'production' && env.FIREBASE_PROJECT_ID && !env.TURNSTILE_SECRET_KEY) {
+  console.error('Invalid environment configuration:\n  TURNSTILE_SECRET_KEY: required in production when Google sign-in (FIREBASE_PROJECT_ID) is on');
   process.exit(1);
 }
 export const isProd = env.NODE_ENV === 'production';

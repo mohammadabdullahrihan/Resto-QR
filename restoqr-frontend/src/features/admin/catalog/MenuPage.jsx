@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, EyeOff, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, Illustration, PriceTag, SkeletonList, Switch, toast } from '../../../components/ui/index.js';
+import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, Illustration, PriceTag, Switch, toast } from '../../../components/ui/index.js';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { AnimatedList, ListItem } from '../../../components/staff/AnimatedList.jsx';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { MenuSkeleton } from '../../../components/staff/Skeletons.jsx';
 import { errorMessage } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { useCategories, useDeleteItem, useMenuItems, useReorderCategories, useSaveCategory, useSetAvailability } from './api.js';
@@ -40,7 +41,7 @@ function ItemRow({ item, index, online, onDelete }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-surface p-3">
           <ItemPhoto item={item} />
           <div className="min-w-0 flex-1 basis-40">
-            <Link to={`/admin/menu/items/${item.id}`} className="block line-clamp-2 min-h-6 break-words type-subheading text-text hover:text-primary hover:underline">
+            <Link to={`/admin/menu/items/${item.id}`} className="block line-clamp-2 min-h-11 content-center break-words type-subheading text-text hover:text-primary hover:underline">
               {item.nameBn}
             </Link>
             <p className="mt-1 flex flex-wrap items-center gap-2">
@@ -188,7 +189,7 @@ export default function MenuPage() {
     return (
       <section>
         <PageHeader title={title} />
-        <SkeletonList rows={5} rowClassName="h-16" />
+        <MenuSkeleton />
       </section>
     );
   }

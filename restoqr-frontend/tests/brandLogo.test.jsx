@@ -15,6 +15,7 @@ import { BrandLogo, BrandMark } from '../src/components/BrandLogo.jsx';
 import StaffLayout from '../src/components/StaffLayout.jsx';
 import LoginPage from '../src/features/auth/LoginPage.jsx';
 import HomePage from '../src/features/marketing/HomePage.jsx';
+import MarketingLayout from '../src/features/marketing/MarketingLayout.jsx';
 
 const wrap = (ui, routes) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -71,7 +72,7 @@ describe('where the RestoQR logo shows', () => {
     const login = wrap(<LoginPage />);
     expect(await screen.findAllByRole('img', { name: 'RestoQR', hidden: true })).not.toHaveLength(0);
     login.unmount();
-    const home = wrap(<HomePage />);
+    const home = wrap(null, [{ element: <MarketingLayout />, children: [{ path: '/', element: <HomePage /> }] }]); // the header lives in the layout
     await waitFor(() => expect(home.container.querySelector('header img[src="/brand/restoqr-on-light.png"]')).not.toBeNull());
   });
 

@@ -64,6 +64,25 @@ export async function activateTwoFactor(code) {
   return session.recoveryCodes ?? [];
 }
 
+/** Google sign-in (D54): a Firebase ID token and, when Turnstile is on, its token. Resolves to the signed-in user. */
+export async function loginWithGoogle(idToken, captchaToken) {
+  const session = await post('/auth/google', { idToken, ...(captchaToken && { captchaToken }) });
+  useAuthStore.getState().setSession(session);
+  return session.user;
+}
+
+/** Open a restaurant from a Google account (D54). The new owner is signed in at once. */
+export async function registerWithGoogle({ idToken, captchaToken, restaurantName, restaurantSlug }) {
+  const session = await post('/auth/google/register', {
+    idToken,
+    restaurantName,
+    ...(captchaToken && { captchaToken }),
+    ...(restaurantSlug && { restaurantSlug }),
+  });
+  useAuthStore.getState().setSession(session);
+  return session.user;
+}
+
 export async function pinLogin(restaurantSlug, pin) {
   const session = await post('/auth/pin-login', { restaurantSlug, pin });
   useAuthStore.getState().setSession(session);

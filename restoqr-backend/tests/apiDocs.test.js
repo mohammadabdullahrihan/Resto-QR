@@ -18,6 +18,9 @@ const PUBLIC = [
   'POST /api/v1/auth/2fa/verify', // public by design: the 5-minute challenge token from the password step is its credential
   'POST /api/v1/auth/refresh',
   'POST /api/v1/auth/logout',
+  'GET /api/v1/auth/google/config', // public web values for the Google popup (D54), never a secret
+  'POST /api/v1/auth/google', // the Firebase ID token and the Turnstile token are its credential (D54)
+  'POST /api/v1/auth/google/register', // the same, to open a restaurant (D54)
   'GET /api/v1/public/r/:slug/t/:qrToken',
   'POST /api/v1/public/contact', // the website's contact form (D43): rate limited, honeypot, stores a message for the super admin
 ];

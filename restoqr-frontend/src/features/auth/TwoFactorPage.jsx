@@ -3,11 +3,12 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, KeyRound, Printer, QrCode, Smartphone } from 'lucide-react';
 import { Banner, Button, buttonClass, Input, Spinner, toast } from '../../components/ui/index.js';
-import { Fallback } from '../../app/lazyPage.jsx';
-import { activateTwoFactor, startTwoFactorEnrolment, HOME_BY_ROLE } from '../../lib/auth.js';
+import AuthSkeleton from './AuthSkeleton.jsx';
+import { activateTwoFactor, logout, startTwoFactorEnrolment, HOME_BY_ROLE } from '../../lib/auth.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { useAuthStore, isSignedIn } from '../../stores/authStore.js';
 import AuthShell from './AuthShell.jsx';
+import Enter from './Enter.jsx';
 
 const group = (secret) => secret.match(/.{1,4}/g)?.join(' ') ?? secret;
 
@@ -88,7 +89,11 @@ function Scan({ enrolment, onActivated }) {
           error={fieldError}
           size="lg"
         />
-        {error && <Banner tone="danger">{error}</Banner>}
+        {error && (
+            <Enter>
+              <Banner tone="danger">{error}</Banner>
+            </Enter>
+          )}
         <Button type="submit" size="lg" className="w-full" loading={busy}>
           {t('auth.enroll.activate')}
         </Button>
@@ -198,7 +203,7 @@ export default function TwoFactorPage() {
     if (stage !== 'start') heading.current?.focus();
   }, [stage]);
 
-  if (status === 'loading') return <Fallback />;
+  if (status === 'loading') return <AuthSkeleton />;
   if (!signedIn || !user) return <Navigate to="/login" replace />;
   if (user.role !== 'superadmin') return <Navigate to={HOME_BY_ROLE[user.role]} replace />;
 
@@ -219,11 +224,15 @@ export default function TwoFactorPage() {
   const title = stage === 'codes' ? t('auth.enroll.recoveryTitle') : t('auth.enroll.title');
 
   return (
-    <AuthShell scene="shield" title={title} intro={stage === 'start' ? t('auth.enroll.intro') : undefined} headingRef={heading}>
+    <AuthShell home={false} scene="shield" title={title} intro={stage === 'start' ? t('auth.enroll.intro') : undefined} headingRef={heading}>
       <Steps stage={stage} />
       {stage === 'start' && (
         <div className="space-y-4">
-          {error && <Banner tone="danger">{error}</Banner>}
+          {error && (
+          <Enter>
+            <Banner tone="danger">{error}</Banner>
+          </Enter>
+        )}
           <Button size="lg" className="w-full" loading={busy} onClick={start}>
             {t('auth.enroll.start')}
           </Button>
@@ -232,6 +241,16 @@ export default function TwoFactorPage() {
               {t('common.home')}
             </Link>
           )}
+          {/* A way out: someone who cannot set this up now (no phone at hand) is not stuck on a page with only one button. */}
+          <Button
+            variant="ghost"
+            onClick={async () => {
+              await logout();
+              navigate('/login', { replace: true });
+            }}
+          >
+            {t('common.logout')}
+          </Button>
         </div>
       )}
       {stage === 'scan' && (

@@ -8,9 +8,10 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { useNow } from '../../../lib/useNow.js';
 import { formatDateTime } from '../../../lib/format.js';
 import { errorCode, errorMessage } from '../../../lib/errors.js';
-import { Avatar, Badge, Banner, Button, EmptyState, Illustration, PriceTag, SkeletonList, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
+import { Avatar, Badge, Banner, Button, EmptyState, Illustration, PriceTag, TabPanel, Tabs, toast } from '../../../components/ui/index.js';
 import { AnimatedList, ListItem } from '../../../components/staff/AnimatedList.jsx';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
+import { RowsSkeleton } from '../../../components/staff/Skeletons.jsx';
 import { IconBadge } from '../tiles.jsx';
 import { itemsOf, useDecideRefund, useOrderBrief, usePendingRefundCount, useRefunds, useUserDirectory } from './api.js';
 import { ageLabel } from './helpers.js';
@@ -48,7 +49,9 @@ function RefundCard({ refund, names, now, canAct, onDecide }) {
         <div className="flex flex-wrap items-start gap-3">
           <IconBadge icon={Undo2} tone={STATE[refund.status].tone} />
           <div className="min-w-0 flex-1 basis-40">
-            <p className="type-subheading">{order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}</p>
+            <p id={`refund-${refund.id}`} className="type-subheading">
+              {order.data ? t('ops.refunds.order', { no: order.data.orderNo }) : t('ops.refunds.orderUnknown')}
+            </p>
             <p className="mt-1 flex flex-wrap items-center gap-2">
               <Badge tone="neutral">{t(`ops.refunds.reasons.${refund.reasonCode}`)}</Badge>
               <StateChip status={refund.status} />
@@ -76,10 +79,10 @@ function RefundCard({ refund, names, now, canAct, onDecide }) {
         </div>
         {pending && (
           <div className="flex flex-wrap justify-end gap-2 border-t border-border-soft pt-3">
-            <Button variant="secondary" size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'denied')}>
+            <Button variant="secondary" size="lg" disabled={!canAct} aria-describedby={`refund-${refund.id}`} onClick={() => onDecide(refund, 'denied')}>
               {t('ops.refunds.deny')}
             </Button>
-            <Button size="lg" disabled={!canAct} onClick={() => onDecide(refund, 'approved')}>
+            <Button size="lg" disabled={!canAct} aria-describedby={`refund-${refund.id}`} onClick={() => onDecide(refund, 'approved')}>
               {t('ops.refunds.approve')}
             </Button>
           </div>
@@ -138,7 +141,7 @@ export default function RefundsPage() {
         {list.isError && <QueryError className="mb-4" error={list.error} onRetry={() => list.refetch()} />}
 
         {list.isPending ? (
-          <SkeletonList rows={3} rowClassName="h-24" />
+          <RowsSkeleton rows={3} lead={false} />
         ) : rows.length === 0 ? (
           !list.isError && <EmptyState illustration={<Illustration name="receipt" />} boxed title={t(`ops.refunds.empty.${tab}`)} />
         ) : (

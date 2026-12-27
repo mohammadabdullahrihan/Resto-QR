@@ -38,14 +38,16 @@ export default function CallList({ query, now }) {
               <ListItem key={call.id} index={i}>
                 <SoftCard innerClassName="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                   <div className="min-w-0 flex-1">
-                    <p className="type-heading text-text">{t('waiter.order.table', { label: call.tableLabel ?? '—' })}</p>
+                    <p id={`call-${call.id}`} className="type-heading text-text">
+                      {t('waiter.order.table', { label: call.tableLabel ?? '—' })}
+                    </p>
                     <p className={`flex items-center gap-2 text-base font-medium ${tone}`}>
                       <Icon aria-hidden="true" className="size-4" />
                       {t(`waiter.calls.type.${call.type}`, { defaultValue: call.type })}
                     </p>
                   </div>
                   <OrderAge seconds={elapsedSeconds(call.createdAt, now)} plain />
-                  <Button size="lg" className="w-full sm:w-auto" disabled={!online} loading={handle.isPending && handle.variables === call.id} onClick={() => act(call)}>
+                  <Button size="lg" className="w-full sm:w-auto" aria-describedby={`call-${call.id}`} disabled={!online} loading={handle.isPending && handle.variables === call.id} onClick={() => act(call)}>
                     <Check aria-hidden="true" className="size-5" />
                     {t('waiter.calls.handled')}
                   </Button>

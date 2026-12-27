@@ -26,7 +26,7 @@ const fullUser = () =>
 describe('toPublicUser', () => {
   test('exposes only the allowlisted fields', () => {
     const dto = toPublicUser(fullUser());
-    expect(Object.keys(dto).sort()).toEqual(['email', 'id', 'isActive', 'mustChangePassword', 'name', 'restaurantId', 'role']);
+    expect(Object.keys(dto).sort()).toEqual(['avatarUrl', 'email', 'id', 'isActive', 'mustChangePassword', 'name', 'restaurantId', 'role']);
     expect(dto).toMatchObject({ name: 'Rina', role: 'manager', mustChangePassword: true, isActive: true });
     expect(typeof dto.id).toBe('string');
     expect(dto.restaurantId).toBe('64b7f0c2a1b2c3d4e5f60718');
@@ -56,6 +56,7 @@ describe('toPublicUser', () => {
       restaurantId: null,
       isActive: true,
       mustChangePassword: false,
+      avatarUrl: null,
     });
   });
 });

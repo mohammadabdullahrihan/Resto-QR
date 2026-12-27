@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useParams } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Outlet, useLocation, useMatch, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BrandMark } from '../../components/BrandLogo.jsx';
 import LanguageToggle from '../../components/LanguageToggle.jsx';
+import { Skeleton } from '../../components/ui/index.js';
 import { errorCode } from '../../lib/errors.js';
 import { useCartStore } from '../../stores/cartStore.js';
 import { useEntry } from './api.js';
@@ -19,6 +20,8 @@ const LoadFailed = lazy(() => import('./ErrorCards.jsx').then((m) => ({ default:
 function Header({ restaurant, table }) {
   const { t } = useTranslation();
   const logo = restaurant.logo;
+  // The restaurant's name is the page's h1 on the menu; the cart and the order page bring their own h1.
+  const Name = useMatch('/r/:slug/t/:token') ? 'h1' : 'p';
   return (
     <header className="rounded-b-3xl bg-surface px-4 pb-5 pt-4 elevate-soft">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -35,7 +38,7 @@ function Header({ restaurant, table }) {
           <BrandMark size="lg" className="rounded-2xl elevate-soft" />
         )}
         <div className="min-w-0 flex-1 basis-32 pt-1">
-          <p className="break-words type-title">{restaurant.name}</p>
+          <Name className="break-words type-title">{restaurant.name}</Name>
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg ring-1 ring-brand-edge">
             <TableIcon className="size-4" />
             {t('customer.table', { label: table.label })}
@@ -47,8 +50,21 @@ function Header({ restaurant, table }) {
   );
 }
 
-// A placeholder block. (Not the kit's Skeleton: its own rounded-xl would win over the shape wanted here.)
-const Skeleton = ({ className }) => <div aria-hidden="true" className={`bg-skeleton animate-shimmer ${className}`} />;
+function SkipLink() {
+  const { t } = useTranslation();
+  return (
+    <a
+      href="#main"
+      onClick={(e) => {
+        e.preventDefault();
+        document.getElementById('main')?.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-toast focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-base focus:font-medium focus:text-text focus:elevate-md"
+    >
+      {t('common.skipToContent')}
+    </a>
+  );
+}
 
 function PageSkeleton() {
   const { t } = useTranslation();
@@ -61,22 +77,24 @@ function PageSkeleton() {
           <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
           <Skeleton className="h-11 w-28 shrink-0 rounded-full" />
         </div>
-        <div className="space-y-3 px-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="surface-soft flex gap-3 p-3">
-              <div className="min-w-0 flex-1 space-y-2 py-1">
-                <Skeleton className="h-5 w-3/4 rounded-xl" />
-                <Skeleton className="h-4 w-full rounded-xl" />
-                <Skeleton className="h-5 w-16 max-w-full rounded-xl" />
+        <div className="space-y-6 px-4 pb-8">
+          <Skeleton className="h-7 w-40" />
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="surface-soft relative mt-10 flex h-44 flex-col items-center gap-2 px-3 pt-16">
+                <Skeleton className="absolute -top-10 left-1/2 size-24 -translate-x-1/2 rounded-full" />
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="mt-auto h-6 w-full" />
               </div>
-              <Skeleton className="size-28 shrink-0 rounded-full" />
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </main>
   );
 }
+
+const reload = () => window.location.reload();
 
 /**
  * Everything under /r/:slug/t/:token: opens the QR entry (restaurant, table, menu, table session), shows the
@@ -90,6 +108,16 @@ export default function CustomerLayout() {
   const expired = expiredKey === key;
   const data = entry.data;
   const tableId = data?.table.id;
+  const { pathname } = useLocation();
+  const lastPath = useRef(pathname);
+
+  // Moving between the menu, the cart and an order is a page change for a screen-reader user: start again at the top of the new page.
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    window.scrollTo(0, 0);
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [pathname]);
 
   useEffect(() => {
     if (tableId) useCartStore.getState().load(tableId);
@@ -118,19 +146,20 @@ export default function CustomerLayout() {
   }, [data, slug, qrToken, expire, entry.refetch]);
 
   let body;
-  if (expired) body = <InvalidQr />;
+  if (expired) body = <InvalidQr onRetry={reload} />;
   else if (entry.isError && !data) {
     const code = errorCode(entry.error);
-    if (code === 'NOT_FOUND' || code === 'TABLE_TOKEN_INVALID') body = <InvalidQr />;
-    else if (code === 'ACCOUNT_SUSPENDED') body = <Unavailable />;
+    if (code === 'NOT_FOUND' || code === 'TABLE_TOKEN_INVALID') body = <InvalidQr onRetry={reload} />;
+    else if (code === 'ACCOUNT_SUSPENDED') body = <Unavailable onRetry={reload} />;
     else body = <LoadFailed error={entry.error} onRetry={() => entry.refetch()} />;
   } else if (!ctx) body = <PageSkeleton />;
   else {
     return (
       <CustomerContext.Provider value={ctx}>
         <div className="mx-auto flex min-h-screen-dvh w-full w-customer flex-col text-text">
+          <SkipLink />
           <Header restaurant={ctx.restaurant} table={ctx.table} />
-          <main className="flex flex-1 flex-col">
+          <main id="main" tabIndex={-1} className="flex flex-1 flex-col focus:outline-none">
             <Outlet />
           </main>
         </div>

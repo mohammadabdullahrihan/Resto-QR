@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { StatusChip } from '../../components/ui/index.js';
+import { Skeleton, StatusChip } from '../../components/ui/index.js';
 import { errorCode } from '../../lib/errors.js';
 import { useLastOrder } from './api.js';
 import { useCustomer } from './context.js';
@@ -13,11 +13,12 @@ export default function LastOrder({ tableId }) {
   const { t } = useTranslation();
   const { base, byId } = useCustomer();
   const [id] = useState(() => getLastOrderId(tableId));
-  const { data: order, error } = useLastOrder(id);
+  const { data: order, error, isLoading } = useLastOrder(id);
   useEffect(() => {
     // The order is gone (or was never this table's): forget it.
     if (error && errorCode(error) === 'NOT_FOUND') clearLastOrderId(tableId);
   }, [error, tableId]);
+  if (isLoading) return <Skeleton className="h-16 w-full rounded-3xl" />; // keeps the menu from jumping down when the shortcut appears
   if (!order || order.status === 'paid' || order.status === 'cancelled') return null;
   return (
     <Link to={`${base}/order/${order.id}`} className="surface-soft surface-interactive flex min-h-16 items-center gap-3 p-3">

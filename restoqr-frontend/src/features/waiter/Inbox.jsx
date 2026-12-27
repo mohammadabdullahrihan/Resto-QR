@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Bell, ConciergeBell, Flame, Inbox as InboxIcon, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx';
+import usePageTitle from '../../components/staff/usePageTitle.js';
 import { Banner, buttonClass, EmptyState, Illustration, TabPanel, Tabs } from '../../components/ui/index.js';
 import { EVENTS } from '../../lib/events.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
@@ -25,6 +26,7 @@ const tabLabel = (Icon, text) => (
 /** W1: orders waiting for a waiter's confirmation, the orders in progress, and the open calls (docs/02 §4.3). */
 export default function Inbox() {
   const { t } = useTranslation();
+  usePageTitle(t('waiter.inbox.title'));
   const [tab, setTab] = useState('new');
   const now = useNow(1000);
   const online = useOnline();

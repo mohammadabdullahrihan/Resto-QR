@@ -31,4 +31,5 @@ export { initialsOf } from './initials.js';
 export { default as PriceTag } from './PriceTag.jsx';
 export { default as WhatsAppIcon } from './WhatsAppIcon.jsx';
 export { default as Illustration } from './Illustration.jsx';
+export { default as Icon3D } from './Icon3D.jsx';
 export { TONES, TONE_NAMES } from './tones.js';

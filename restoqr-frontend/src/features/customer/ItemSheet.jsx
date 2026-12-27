@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Banner, Button, Money, PriceTag, Sheet, Stepper, Textarea } from '../../components/ui/index.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { DishIcon } from './icons.jsx';
-import { descriptionLang, localDescription, localName, nameLang, thumbUrl } from './util.js';
+import { descriptionLang, localDescription, localName, nameLang, onPhoto, thumbUrl } from './util.js';
 
 /**
  * C2: the item sheet (lazy chunk: it is only needed after the first tap). Image, description, variant radios,
@@ -24,6 +24,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
   return (
     <Sheet
       open
+      exit
       onClose={onClose}
       title={<span lang={nameLang(item, i18n.language)}>{name}</span>}
       footer={
@@ -33,7 +34,7 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
       }
     >
       <div className="space-y-5">
-        <div className="relative aspect-4/3 w-full overflow-hidden rounded-3xl border-4 border-surface bg-brand-soft elevate-soft">
+        <div className="photo-wait relative aspect-4/3 w-full overflow-hidden rounded-3xl border-4 border-surface bg-brand-soft elevate-soft">
           {item.image ? (
             <img
               src={thumbUrl(item.image.url, 800, 600)}
@@ -41,6 +42,8 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
               width={item.image.width ?? 800}
               height={item.image.height ?? 600}
               decoding="async"
+              onLoad={onPhoto}
+              onError={onPhoto}
               className={`size-full object-cover ${item.isAvailable ? '' : 'dish-dim'}`}
             />
           ) : (

@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Banknote, ChefHat, ConciergeBell, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore.js';
 import { useRestaurantBrand } from '../lib/restaurantBrand.js';
 import { BrandLogo } from './BrandLogo.jsx';
@@ -9,7 +9,7 @@ import { appsFor } from '../lib/nav.js';
 import { useStaffSocket } from '../lib/staffSocket.js';
 import { useSyncTriggers } from '../lib/syncQueue.js';
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, Button, ConfirmDialog, cx, ThemeToggle } from './ui/index.js';
+import { Avatar, Button, ConfirmDialog, cx, Icon3D, ThemeToggle } from './ui/index.js';
 import LanguageToggle from './LanguageToggle.jsx';
 import OfflineBadge from './OfflineBadge.jsx';
 import InstallAppButton from '../features/auth/InstallAppButton.jsx';
@@ -20,7 +20,7 @@ import { m, MotionRoot, PageTransition, screenKey, SPRING } from './motion/index
 const shellKey = (pathname) => (pathname.startsWith('/admin') ? '/admin' : screenKey(pathname));
 
 // One icon per app (keyed by route) so the top bar reads at a glance; icons live here, not in lib/nav.js (that file is in the entry bundle).
-const APP_ICONS = { '/admin': LayoutDashboard, '/staff/waiter': ConciergeBell, '/staff/kitchen': ChefHat, '/staff/cashier': Banknote, '/super': ShieldCheck };
+const APP_ICONS = { '/admin': 'dashboard', '/staff/waiter': 'bell', '/staff/kitchen': 'kitchen', '/staff/cashier': 'cashier', '/super': 'shield' };
 
 function StaffShell() {
   const { t } = useTranslation();
@@ -116,7 +116,7 @@ function StaffShell() {
                       <>
                         {/* The active app's pill slides to the next one (shared layout id). */}
                         {isActive && <m.span layoutId="staff-app-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-xl bg-surface-2 elevate-soft" />}
-                        {Icon && <Icon aria-hidden="true" className="size-5" />}
+                        {Icon && <Icon3D name={Icon} size="sm" />}
                         {/* Phones: only the current app keeps its word (the other three stay icons + screen-reader names). */}
                         <span className={isActive ? undefined : 'sr-only md:not-sr-only'}>{t(a.labelKey)}</span>
                       </>
@@ -132,14 +132,14 @@ function StaffShell() {
           <div className="order-2 ml-auto flex items-center gap-1 md:order-3">
             {user && (
               <span className="mr-1 hidden items-center gap-2 rounded-full bg-surface-2 py-1 pl-1 pr-4 md:inline-flex">
-                <Avatar name={user.name} size="sm" />
+                <Avatar name={user.name} src={user.avatarUrl ?? undefined} size="sm" />
                 <span className="flex flex-col leading-tight">
                   <span className="type-label text-text">{user.name}</span>
                   <span className="text-caption text-text-2">{t(`roles.${user.role}`)}</span>
                 </span>
               </span>
             )}
-            {user && <Avatar name={user.name} size="sm" label={`${user.name}, ${t(`roles.${user.role}`)}`} className="md:hidden" />}
+            {user && <Avatar name={user.name} src={user.avatarUrl ?? undefined} size="sm" label={`${user.name}, ${t(`roles.${user.role}`)}`} className="md:hidden" />}
             <InstallAppButton />
             <ThemeToggle />
             <LanguageToggle />

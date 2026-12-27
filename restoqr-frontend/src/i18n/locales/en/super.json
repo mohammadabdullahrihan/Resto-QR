@@ -7,7 +7,9 @@
       "emptyTitle": "No restaurants yet",
       "emptyBody": "Add the first restaurant and its owner.",
       "errorTitle": "Could not load the list",
-      "stale": "Could not fetch fresh data, showing the earlier list."
+      "stale": "Could not fetch fresh data, showing the earlier list.",
+      "subtitle": "Every restaurant on the platform: see it, switch it on or suspend it, from one place.",
+      "noMatch": "No restaurant in this state"
     },
     "col": {
       "name": "Name",
@@ -99,7 +101,8 @@
     "stats": {
       "total": "All restaurants",
       "active": "Active restaurants",
-      "suspended": "Suspended restaurants"
+      "suspended": "Suspended restaurants",
+      "messages": "New messages"
     },
     "nav": {
       "label": "Super admin menu",
@@ -149,10 +152,69 @@
         "days_other": "{{count}} days ago"
       },
       "callFor": "Call {{name}}",
-      "whatsappFor": "WhatsApp {{name}}"
+      "whatsappFor": "WhatsApp {{name}}",
+      "newTab": "(opens in a new tab)"
     },
     "card": {
       "created": "Joined {{date}}"
+    },
+    "filter": {
+      "label": "By state",
+      "all": "All"
+    },
+    "plans": {
+      "label": "Plans:"
+    },
+    "view": {
+      "readonly": "View only. Nothing can be changed from here; the owner or a manager does that in their own dashboard.",
+      "tabsLabel": "Inside the restaurant",
+      "all": "All",
+      "today": "Today",
+      "todayNote": "Sales are before refunds, by Dhaka time.",
+      "gross": "Sales today",
+      "paidOrders": "Paid orders",
+      "openTables": "Open tables",
+      "pendingRefunds": "Refunds waiting",
+      "inside": "What's inside",
+      "count": {
+        "items": "Menu items",
+        "tables": "Tables",
+        "staff": "Active staff",
+        "categories": "Categories"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "menu": "Menu",
+        "tables": "Tables",
+        "staff": "Staff",
+        "refunds": "Refunds",
+        "reports": "Reports",
+        "audit": "Audit log"
+      },
+      "menu": {
+        "filter": "By category",
+        "empty": "No menu items yet",
+        "count": "{{count}} items",
+        "soldOut": "Sold out",
+        "hidden": "Hidden",
+        "variants": "{{count}} sizes"
+      },
+      "tables": {
+        "empty": "No tables yet",
+        "qrNote": "QR codes are not shown here; the owner prints them from their own dashboard.",
+        "seats": "{{count}} seats",
+        "active": "In use",
+        "inactive": "Off",
+        "table": "Table {{label}}"
+      },
+      "staff": {
+        "empty": "No staff yet",
+        "pinLogin": "Signs in with a PIN"
+      },
+      "refunds": {
+        "filter": "By state",
+        "empty": "No refunds"
+      }
     }
   }
 }

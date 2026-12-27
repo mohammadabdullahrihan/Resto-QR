@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Phone } from 'lucide-react';
+import { ArrowRight, ExternalLink, Phone } from 'lucide-react';
 import { buttonClass, cx, WhatsAppIcon } from '../../components/ui/index.js';
 import { Reveal, Stagger, StaggerItem } from '../../components/motion/index.js';
 import { PhotoStack } from './Photos.jsx';
@@ -69,6 +69,8 @@ export function ContactButtons({ size = 'lg', variant = 'primary' }) {
       <a href={`https://wa.me/${CONTACT}`} target="_blank" rel="noopener noreferrer" className={buttonClass({ variant: 'secondary', size })}>
         <WhatsAppIcon className="size-5" />
         {t('marketing.cta.whatsapp')}
+        <ExternalLink aria-hidden="true" className="size-4" />
+        <span className="sr-only">{t('marketing.cta.newTab')}</span>
       </a>
     </>
   );
@@ -82,10 +84,13 @@ export function ClosingCta() {
       <Rise className="grid gap-8 rounded-3xl bg-primary p-8 text-primary-text elevate-lg md:p-14 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <PhotoStack className="mb-6" size="size-14" names={['kacchi-biryani', 'fried-hilsa', 'prawn-malaikari', 'gulab-jamun']} />
-          <h2 className="text-3xl font-bold leading-normal">{t('marketing.cta.title')}</h2>
+          <h2 className="text-2xl font-bold leading-normal sm:text-3xl">{t('marketing.cta.title')}</h2>
           <p className="mt-3 text-lg">{t(CONTACT ? 'marketing.cta.body' : 'marketing.cta.noContact')}</p>
         </div>
         <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+          <Link to="/register" className={buttonClass({ variant: 'secondary', size: 'lg' })}>
+            {t('marketing.nav.register')}
+          </Link>
           <ContactButtons variant="secondary" />
           <Link to="/contact" className={buttonClass({ variant: 'secondary', size: 'lg' })}>
             {t('marketing.hero.contact')}

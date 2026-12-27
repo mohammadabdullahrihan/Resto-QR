@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { cx } from '../../components/ui/index.js';
+import { cx, Icon3D } from '../../components/ui/index.js';
 import { Group, GroupItem, Rise } from './blocks.jsx';
 import { Fragment, VerifyChain } from './Fragments.jsx';
 import { KitchenScene, WaiterScene } from './Scenes.jsx';
@@ -8,6 +8,9 @@ import { Plate } from './HeroPhones.jsx';
 // Features after the opening one: [key, mirrored]. Alternating sides, so no two rows have the same shape.
 // The round dish that breaks out of each tile's corner, like the hero's cards.
 const FLOAT = { offline: 'morog-polao', money: 'gulab-jamun', refund: 'rasmalai', audit: 'beef-bhuna', separate: 'tehari', bangla: 'mango-lassi', pwa: 'samosa' };
+
+// The 3D icon (public/brand/3d) that heads each module.
+const ART = { offline: 'time', money: 'cashier', refund: 'refund', audit: 'audit', separate: 'staff', bangla: 'orders', pwa: 'qr' };
 
 const FEATURE_ROWS = [
   ['offline', false],
@@ -37,15 +40,33 @@ export function VerifyField({ as: Heading = 'h2' }) {
   );
 }
 
+/** A row of chips, one per feature below, each a link that jumps to its row. */
+export function FeatureJump() {
+  const { t } = useTranslation();
+  return (
+    <Group as="ul" className="flex flex-wrap gap-3">
+      {FEATURE_ROWS.map(([k]) => (
+        <GroupItem as="li" key={k}>
+          <a href={`#${k}`} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-surface py-1 pl-2 pr-4 text-base font-medium text-text elevate-soft transition-lift hover:-translate-y-0.5 hover:elevate-md motion-reduce:hover:translate-y-0">
+            <Icon3D name={ART[k]} size="md" />
+            {t(`marketing.features.${k}.title`)}
+          </a>
+        </GroupItem>
+      ))}
+    </Group>
+  );
+}
+
 /** Seven shorter modules, each beside a true-size fragment of the screen it is about. */
 export function FeatureRows({ as: Heading = 'h2' }) {
   const { t } = useTranslation();
   return (
     <ul className="space-y-16 lg:space-y-24">
       {FEATURE_ROWS.map(([k, mirrored]) => (
-        <li key={k}>
+        <li key={k} id={k} className="scroll-mt-24">
           <Group className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
             <GroupItem className={cx('lg:col-span-5', mirrored ? 'lg:col-start-7' : 'lg:col-start-1')}>
+              <Icon3D name={ART[k]} size="xl" className="mb-3" />
               <Heading className="text-2xl font-bold leading-normal text-text">{t(`marketing.features.${k}.title`)}</Heading>
               <p className="mt-2 text-lg text-text-2">{t(`marketing.features.${k}.body`)}</p>
             </GroupItem>

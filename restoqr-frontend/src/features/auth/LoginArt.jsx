@@ -41,7 +41,7 @@ export default function LoginArt() {
       <Plate name="kacchi-biryani" className="right-6 top-0 size-24" tilt={-6} />
       <Plate name="gulab-jamun" className="-bottom-6 -left-6 size-16" delay={1.8} tilt={8} />
       <m.div
-        className="relative rounded-3xl border-2 border-surface bg-surface-2 p-2 text-text elevate-lg"
+        className="relative rounded-3xl border-2 border-bezel-edge bg-bezel p-2 text-text elevate-lg"
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.1, ease: [0.2, 0, 0, 1] }}
