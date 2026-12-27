@@ -1,4 +1,7 @@
-// `npm run dev` from the repo root: local MongoDB (replica set, no Docker) + API + web app in one terminal.
+// `npm run dev` from the repo root: the database + API + web app in one terminal. Two modes:
+//   - REAL (default when restoqr-backend/.env holds a hosted MONGODB_URI, i.e. Atlas): the API connects to THAT database. Nothing is seeded
+//     and no local MongoDB is started. Whatever you do on localhost is real data. `DEV_DB=local npm run dev` switches to the other mode.
+//   - LOCAL (no hosted URI in .env, or DEV_DB=local): a throw-away MongoDB on this machine (replica set, no Docker) with demo data.
 // Zero dependencies on purpose (a runner library would be a new locked-stack dependency, docs/04 §1).
 //
 //   - installs node_modules in either app if missing, creates restoqr-backend/.env on first run
@@ -6,7 +9,7 @@
 //   - seeds the demo restaurant (idempotent) and prints the logins and a ready-to-open customer QR link
 //   - Ctrl+C stops everything it started (never a process it did not start); the database keeps its data
 //
-// Overrides: API_PORT, WEB_PORT, DEV_DB_PORT (default 27017), NO_SEED=1 (no data at all), NO_SAMPLE=1 (only the small demo), LOG_LEVEL=info (log every API request).
+// Overrides: DEV_DB=local, API_PORT, WEB_PORT, DEV_DB_PORT (default 27017), NO_SEED=1 (no data at all), NO_SAMPLE=1 (only the small demo), LOG_LEVEL=info (log every API request).
 import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -77,14 +80,17 @@ if (!fs.existsSync(envFile)) {
 }
 const beEnv = readEnv(envFile);
 if (beEnv.NODE_ENV === 'production' || process.env.NODE_ENV === 'production') fail('NODE_ENV is production. This command is for local development only.');
-// The seeds create accounts with known passwords, so they must only ever touch a database on this machine. The API and the seeds
-// therefore always get THIS machine's database (the one started below), whatever restoqr-backend/.env says: that file may hold the
-// address of a real hosted database (Atlas), and `npm run dev` must never write demo data there.
-const mongoUri = `mongodb://127.0.0.1:${DB_PORT}/restoqr?replicaSet=rs0`;
+// The seeds create accounts with known passwords, so they only ever touch a database on this machine. If .env holds the address of a hosted
+// database (Atlas) the stack runs in REAL mode instead: it connects to that database and seeds NOTHING.
+const localUri = `mongodb://127.0.0.1:${DB_PORT}/restoqr?replicaSet=rs0`;
 const envUri = process.env.MONGODB_URI || beEnv.MONGODB_URI || '';
-if (envUri && !/^mongodb:\/\/(?:[^@/]*@)?(?:127\.0\.0\.1|localhost|\[::1\])[:/]/.test(envUri)) {
-  say(`${C.yellow}restoqr-backend/.env points at another database: ignored here. \`npm run dev\` uses its own local database.${C.off}`);
-}
+const isLocalUri = (u) => /^mongodb:\/\/(?:[^@/]*@)?(?:127\.0\.0\.1|localhost|\[::1\])[:/]/.test(u);
+const REAL = Boolean(envUri) && !isLocalUri(envUri) && process.env.DEV_DB !== 'local';
+// A hosted address without a database name silently lands in the database called "test", where the real API never looks.
+if (REAL && !/^mongodb(?:\+srv)?:\/\/[^/]+\/[^/?]+/.test(envUri)) fail('MONGODB_URI in restoqr-backend/.env has no database name (it must end in /restoqr). Without it the data would go to a database called "test".');
+const mongoUri = REAL ? envUri : localUri;
+if (REAL) say(`${C.yellow}${C.bold}REAL database mode:${C.off}${C.yellow} the API will use the database in restoqr-backend/.env. Nothing is seeded. (DEV_DB=local npm run dev uses a throw-away local database instead.)${C.off}`);
+else if (envUri && !isLocalUri(envUri)) say(`${C.yellow}DEV_DB=local: restoqr-backend/.env points at a hosted database, ignored here.${C.off}`);
 
 for (const [name, dir] of [['backend', BE], ['frontend', FE]]) {
   if (fs.existsSync(path.join(dir, 'node_modules'))) continue;
@@ -138,7 +144,9 @@ process.on('SIGINT', () => shutdown(0));
 process.on('SIGTERM', () => shutdown(0));
 
 // ---------- 1. database ----------
-if (await inUse(DB_PORT)) {
+if (REAL) {
+  say(`${C.dim}Using the real database: no local MongoDB is started.${C.off}`);
+} else if (await inUse(DB_PORT)) {
   say(`${C.dim}A MongoDB is already running on port ${DB_PORT}: using it.${C.off}`);
 } else {
   say('Starting the local database (first run downloads MongoDB 7.0, about 100 MB)…');
@@ -156,8 +164,8 @@ const apiEnv = {
 };
 const superEmail = beEnv.SEED_SUPERADMIN_EMAIL || 'super@restoqr.test';
 const superFromEnv = Boolean(beEnv.SEED_SUPERADMIN_EMAIL && beEnv.SEED_SUPERADMIN_PASSWORD);
-if (!superFromEnv) Object.assign(apiEnv, { SEED_SUPERADMIN_EMAIL: superEmail, SEED_SUPERADMIN_PASSWORD: 'dev-super-password-1' });
-if (!process.env.NO_SEED) {
+if (!superFromEnv && !REAL) Object.assign(apiEnv, { SEED_SUPERADMIN_EMAIL: superEmail, SEED_SUPERADMIN_PASSWORD: 'dev-super-password-1' });
+if (!process.env.NO_SEED && !REAL) {
   say('Preparing demo data…');
   const seed = spawnSync('npm', ['run', 'seed'], { cwd: BE, env: { ...process.env, ...apiEnv }, encoding: 'utf8' });
   if (seed.status !== 0) fail(`Seeding failed:\n${seed.stdout}\n${seed.stderr}`);
@@ -187,10 +195,26 @@ const qrFor = async (email, password, slug, label) => {
     return null; // the restaurant may have been changed or removed: the banner just leaves the link out
   }
 };
-const sampleQr = await qrFor('owner@padmapar.test', 'Padmapar#2026', 'padmapar', '1');
-const sampleQr2 = await qrFor('owner@padmapar.test', 'Padmapar#2026', 'padmapar', '2');
-const qrLink = await qrFor('owner@demo.test', 'demo-password-123', 'demo', '1');
+// Only the throw-away local database has the known demo logins; the real one never does.
+const sampleQr = REAL ? null : await qrFor('owner@padmapar.test', 'Padmapar#2026', 'padmapar', '1');
+const sampleQr2 = REAL ? null : await qrFor('owner@padmapar.test', 'Padmapar#2026', 'padmapar', '2');
+const qrLink = REAL ? null : await qrFor('owner@demo.test', 'demo-password-123', 'demo', '1');
 
+const url = `http://localhost:${WEB_PORT}`;
+if (REAL) {
+  say(`
+${C.green}${C.bold}RestoQR is running on the REAL database.${C.off}  ${C.dim}(Ctrl+C stops everything)${C.off}
+
+  ${C.bold}Website${C.off}        ${url}/
+  ${C.bold}Login${C.off}          ${url}/login
+  ${C.bold}API${C.off}            http://localhost:${API_PORT}/api/v1/health
+
+  ${C.yellow}${C.bold}Careful:${C.off} everything you do here (orders, menu edits, staff, refunds) is written to the real database and is live on the production site too.
+  ${C.bold}Super admin${C.off}   ${superEmail} · the password in restoqr-backend/.env
+  Other restaurants sign in with their own accounts (no demo logins exist on the real database).
+  ${C.dim}For a throw-away database with demo data: DEV_DB=local npm run dev${C.off}
+`);
+} else {
 const url = `http://localhost:${WEB_PORT}`;
 say(`
 ${C.green}${C.bold}RestoQR is running.${C.off}  ${C.dim}(Ctrl+C stops everything)${C.off}
@@ -217,3 +241,4 @@ ${qrLink ? `  ${C.bold}Customer QR${C.off}    ${qrLink}   ${C.dim}(table 1, no l
 
   ${C.dim}Open the customer link on one phone/tab, the waiter, kitchen and cashier in others, and watch an order travel.${C.off}
 `);
+}

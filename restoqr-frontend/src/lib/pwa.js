@@ -13,7 +13,11 @@ import { captureException } from './monitoring.js';
 
 const DISMISS_KEY = 'pwaInstallDismissedAt'; // a timestamp, not a secret
 const DISMISS_MS = 14 * 86_400_000;
-const UPDATE_CHECK_MS = 60 * 60_000;
+// A deploy should reach an open app within minutes, not "whenever it next reloads": look for a new version every 5 minutes while the tab is
+// in view, and straight away when the tab comes back to the front or the phone comes back online. The check is one tiny request for sw.js
+// (served no-cache, so the server answers "unchanged" cheaply); never more often than every 30 s, never while hidden or offline.
+const UPDATE_CHECK_MS = 5 * 60_000;
+const UPDATE_MIN_GAP_MS = 30_000;
 const PERSISTENT_MS = 2_000_000_000; // toasts auto-dismiss; this one should stay until the user decides
 
 /** Install state: the browser's `beforeinstallprompt` event (Chromium/Android/desktop; iOS has none). */
@@ -83,8 +87,17 @@ export function initPwa() {
         immediate: true,
         onNeedRefresh: () => showUpdatePrompt(applyUpdate),
         onRegisteredSW: (_url, registration) => {
-          // Long-lived staff tablets rarely reload: look for a new version once an hour.
-          if (registration) setInterval(() => navigator.onLine && registration.update().catch(() => {}), UPDATE_CHECK_MS);
+          if (!registration) return;
+          let last = Date.now(); // the browser has just checked as part of this page load
+          const check = () => {
+            const now = Date.now();
+            if (!navigator.onLine || document.visibilityState === 'hidden' || now - last < UPDATE_MIN_GAP_MS) return;
+            last = now;
+            registration.update().catch(() => {});
+          };
+          setInterval(check, UPDATE_CHECK_MS);
+          document.addEventListener('visibilitychange', check); // a tablet woken from sleep, a tab switched back to
+          window.addEventListener('online', check);
         },
         onRegisterError: (err) => captureException(err, { where: 'pwa.register' }),
       });

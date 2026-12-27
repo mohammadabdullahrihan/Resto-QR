@@ -169,7 +169,7 @@ function Steps({ stage }) {
           {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-5 h-1 w-full -translate-y-1/2 rounded-full ${i <= at ? 'bg-success' : 'bg-border-soft'}`} />}
           <span
             aria-hidden="true"
-            className={`relative flex size-10 items-center justify-center rounded-full ring-4 ring-surface ${i === at ? 'bg-primary text-primary-text' : i < at ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
+            className={`relative z-10 flex size-10 items-center justify-center rounded-full ring-4 ring-surface ${i === at ? 'bg-primary text-primary-text' : i < at ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
           >
             {i < at ? <Check className="size-5" /> : <Icon className="size-5" />}
           </span>
@@ -242,15 +242,17 @@ export default function TwoFactorPage() {
             </Link>
           )}
           {/* A way out: someone who cannot set this up now (no phone at hand) is not stuck on a page with only one button. */}
-          <Button
-            variant="ghost"
-            onClick={async () => {
-              await logout();
-              navigate('/login', { replace: true });
-            }}
-          >
-            {t('common.logout')}
-          </Button>
+          <div className="flex justify-center">
+            <Button
+              variant="ghost"
+              onClick={async () => {
+                await logout();
+                navigate('/login', { replace: true });
+              }}
+            >
+              {t('common.logout')}
+            </Button>
+          </div>
         </div>
       )}
       {stage === 'scan' && (

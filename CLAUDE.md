@@ -26,7 +26,7 @@ Do not rely on memory of these files, on the Bangla plan `RestoQR — পূর�
 ## Commands
 
 ```
-npm run dev      # (repo root) database + API + web app in one terminal, demo and sample (padmapar) data seeded, free ports picked, logins and a customer QR link printed; Ctrl+C stops all
+npm run dev      # (repo root) database + API + web app in one terminal, free ports picked; Ctrl+C stops all. Two modes: REAL (default when restoqr-backend/.env holds a hosted MONGODB_URI, i.e. Atlas; the URI must end in the database name): connects to that database and seeds NOTHING, everything you do is live data. LOCAL (no hosted URI, or `DEV_DB=local npm run dev`): throw-away local MongoDB with demo and sample (padmapar) data and the logins printed
 ```
 
 Two independent apps; run commands inside each directory. Node ≥ 20 (dev: 24), npm.

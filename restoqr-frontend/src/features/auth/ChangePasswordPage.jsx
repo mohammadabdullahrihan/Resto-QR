@@ -126,15 +126,17 @@ export default function ChangePasswordPage() {
             {t('common.cancel')}
           </Link>
         )}
-        <Button
-          variant="ghost"
-          onClick={async () => {
-            await logout();
-            navigate('/login', { replace: true });
-          }}
-        >
-          {t('common.logout')}
-        </Button>
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            onClick={async () => {
+              await logout();
+              navigate('/login', { replace: true });
+            }}
+          >
+            {t('common.logout')}
+          </Button>
+        </div>
       </div>
     </AuthShell>
   );
