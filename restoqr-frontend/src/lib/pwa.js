@@ -7,8 +7,8 @@ import { captureException } from './monitoring.js';
 //  - Caching rules live in vite.config.js (workbox): app shell precache, menu-json SWR, Cloudinary images.
 //  - Registration goes through vite-plugin-pwa's helper, imported dynamically so it costs the entry nothing
 //    and only in production builds (no service worker in dev or tests).
-//  - registerType is 'prompt': a new worker waits until the user chooses "Update", so nobody is reloaded
-//    in the middle of taking an order.
+//  - registerType is 'prompt': a new worker waits and is applied (a) by the user choosing "Update" in the toast, or
+//    (b) by itself at a SAFE moment (applyWhenSafe below), so nobody is reloaded in the middle of typing an order.
 // Nothing here stores anything secret. Strings live in the lazily loaded "auth" area (auth.pwa.*).
 
 const DISMISS_KEY = 'pwaInstallDismissedAt'; // a timestamp, not a secret
@@ -56,8 +56,40 @@ export async function promptInstall() {
 /** "Not now": hide the install hint for two weeks. */
 export const dismissInstall = remember;
 
+// ---- applying a waiting update by itself, only when that cannot cost anyone work ----
+// Safe = the tab is hidden, OR the person has not touched the page for 20 s while no field has focus and no dialog is open.
+// A cart (localStorage), the offline outbox (Dexie) and the session (cookie) all survive a reload; text typed into a form does not.
+// The waiter, kitchen and cashier boards (/staff) never reload on their own: a tablet that reloads in the night loses its alert-sound
+// permission until someone taps it, so there the toast stays and a person decides.
+const IDLE_MS = 20_000;
+let lastTouch = Date.now();
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'input']) window.addEventListener(type, () => (lastTouch = Date.now()), { passive: true, capture: true });
+}
+const busy = () => {
+  const a = document.activeElement;
+  return Boolean(a && (['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) || a.isContentEditable)) || Boolean(document.querySelector('dialog[open], [role="dialog"]'));
+};
+const staffBoard = () => window.location.pathname.startsWith('/staff');
+export const safeToReload = (now = Date.now()) => !staffBoard() && (document.visibilityState === 'hidden' || (!busy() && now - lastTouch >= IDLE_MS));
+
+function applyWhenSafe(applyUpdate) {
+  let done = false;
+  const attempt = () => {
+    if (done || !safeToReload()) return;
+    done = true;
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', attempt);
+    applyUpdate(true); // skip waiting, then reload onto the new version
+  };
+  const timer = setInterval(attempt, 5_000);
+  document.addEventListener('visibilitychange', attempt);
+  attempt();
+}
+
 async function showUpdatePrompt(applyUpdate) {
   usePwaStore.setState({ updateReady: true });
+  applyWhenSafe(applyUpdate);
   await loadAreas('auth').catch(() => {});
   useToastStore.getState().show({
     message: i18n.t('auth.pwa.updateAvailable'),
