@@ -126,7 +126,7 @@ describe('Admin dashboard (A0)', () => {
       expect(range).toEqual({ from: addDays(dhakaDate(), -6), to: dhakaDate() });
       // the picture is decorative; the same numbers are written out for screen readers (total ৳ 6,000, best day ৳ 2,500)
       expect(container.querySelector('[data-testid="sales-chart"]')).toHaveAttribute('aria-hidden', 'true');
-      expect(screen.getByText(/৳6000/, { selector: 'p.sr-only' })).toHaveTextContent('৳2500');
+      expect(screen.getByText(/৳6,000/, { selector: 'p.sr-only' })).toHaveTextContent('৳2,500');
       expect(screen.getAllByRole('listitem').filter((li) => li.closest('ul.sr-only'))).toHaveLength(7);
     });
 

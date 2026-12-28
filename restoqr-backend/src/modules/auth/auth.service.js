@@ -74,7 +74,7 @@ export function loginWithPassword(email, password) {
     }
     // Superadmin with two-factor: the password alone opens nothing. Failed attempts stay counted until
     // the second factor passes, so password + code guessing shares one lockout.
-    if (user.role === 'superadmin' && user.totpEnabled) {
+    if (user.role === 'superadmin' && user.totpEnabled && !env.DEV_SKIP_2FA) {
       return { twoFactorRequired: true, challengeToken: signChallengeToken(user._id) };
     }
     await User.updateOne(

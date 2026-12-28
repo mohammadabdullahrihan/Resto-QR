@@ -19,6 +19,20 @@
     "reports": "Reports",
     "audit": "Audit log",
     "staff": "Staff",
-    "settings": "Settings"
+    "settings": "Settings",
+    "subscription": "Subscription",
+    "outlets": "Outlets",
+    "guide": "Guide",
+    "nextStepHint": "next step",
+    "switcher": {
+      "label": "Outlet",
+      "menu": "Switch outlet",
+      "current": "Current outlet",
+      "switching": "Switching…",
+      "error": {
+        "notFound": "That outlet was not found",
+        "unsent": "Some work on this device has not been sent yet. Let it send first, then switch outlet."
+      }
+    }
   }
 }

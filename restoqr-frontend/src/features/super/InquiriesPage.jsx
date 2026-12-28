@@ -25,6 +25,17 @@ function StatusBadge({ status }) {
   );
 }
 
+/** A quiet label on a lead that came from the site chat (D79); contact-form messages carry none. */
+function SourceBadge({ source }) {
+  const { t } = useTranslation();
+  if (source !== 'chat') return null;
+  return (
+    <Badge tone="neutral" className="px-3 py-1 text-sm">
+      {t('super.inquiries.source.chat')}
+    </Badge>
+  );
+}
+
 // S4: the contact-form inbox (D43). Opening a new message marks it read; every text is shown as plain text, never as HTML.
 export default function InquiriesPage() {
   const { t } = useTranslation();
@@ -143,8 +154,9 @@ export default function InquiriesPage() {
                               </span>
                             )}
                             <span className="block truncate text-base text-text-2">{firstLine(r.message)}</span>
-                            <span className="mt-1">
+                            <span className="mt-1 flex flex-wrap items-center gap-2">
                               <StatusBadge status={r.status} />
+                              <SourceBadge source={r.source} />
                             </span>
                           </span>
                         </button>
@@ -201,6 +213,7 @@ function Detail({ inquiry, online, busy, onChange, onClose }) {
       <div className="space-y-4">
         <p className="flex flex-wrap items-center gap-2">
           <StatusBadge status={r.status} />
+          <SourceBadge source={r.source} />
           <span className="text-sm text-text-2">
             {t('super.inquiries.received')}: {formatDateTime(r.createdAt)}
           </span>

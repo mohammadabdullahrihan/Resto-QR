@@ -179,23 +179,24 @@
       "login": "Log in",
       "product": "Product",
       "account": "Account",
-      "photos": "Dish photos on this site are samples, public domain (CC0), from the WordPress Photo Directory. The orders and prices on the screens are examples.",
       "talk": "Talk to us",
       "legal": "Legal",
       "privacy": "Privacy Policy",
       "terms": "Terms and Conditions",
-      "register": "Open a restaurant"
+      "register": "Open a restaurant",
+      "guestPrivacy": "Restaurant Privacy",
+      "guestTerms": "Restaurant Terms"
     },
     "pricing": {
       "title": "Pricing",
       "lead": "One plan. Every table, every staff member, every screen, with no hidden costs.",
-      "price": "৳999",
+      "price": "৳1,999",
       "per": "per month, per restaurant",
       "items": [
         "Every table, every staff member, every screen: guest, waiter, kitchen, cashier and owner",
-        "No setup fee, no commission, not one taka taken from your sales",
+        "No commission, not one taka taken from your sales. You pay the monthly price and a one-time setup, nothing else",
         "Our direct help setting up your menu, photos and table QR codes",
-        "Try it free for the first 30 days"
+        "Try it free for the first 30 days. While free: one outlet and up to 300 orders a month; once you pay, there is no order limit"
       ],
       "note": "We confirm the price with you directly when the account is opened.",
       "h1": "One price, no hidden costs",
@@ -209,11 +210,164 @@
       "pageLead": "Every table, every staff member, every screen, for one monthly price.",
       "facts": [
         "No commission",
-        "No setup fee",
+        "One-time setup fee",
         "First 30 days free"
       ],
       "screensTitle": "Five screens for the one price",
-      "screensLead": "Everyone gets the screen for their own job. No screen costs extra."
+      "screensLead": "Everyone gets the screen for their own job. No screen costs extra.",
+      "payShort": "Pay with:",
+      "payTitle": "Pay the monthly price with bKash or Nagad",
+      "payLead": "No card and no online gateway. Send it from the bKash or Nagad app on your phone.",
+      "paySteps": [
+        "Open the \"Subscription\" page in your account. It shows our bKash and Nagad number and the price. Send the money.",
+        "Enter the TrxID you receive and the number you sent from on that page.",
+        "We check it by hand and confirm, and your paid period grows by 30 days."
+      ],
+      "payNote": "We confirm by hand, so it can take a little while. The number is shown only inside your account.",
+      "fees": {
+        "title": "What else you pay besides the monthly price",
+        "lead": "Both are written here. There is nothing hidden beyond them.",
+        "setup": {
+          "label": "One-time setup",
+          "price": "৳5,000",
+          "per": "per restaurant, first time only",
+          "p": "We stay beside you while your restaurant goes live.",
+          "items": [
+            "Direct help setting up your menu and dish photos",
+            "Tables created and the QR codes ready to print",
+            "Waiter, kitchen and cashier accounts opened"
+          ]
+        },
+        "outlet": {
+          "label": "Extra outlet",
+          "price": "+৳1,000",
+          "per": "per outlet, one time with the setup",
+          "p": "With more than one branch, each outlet keeps its own menu, tables, staff and books. You use one login, switch outlet in a click, and see the sales of all outlets together.",
+          "items": [
+            "Each outlet's monthly price is the same as the main restaurant's, the offer price while an offer runs",
+            "Setup is once: 3 outlets come to ৳7,000 in all, 10 to ৳14,000",
+            "You can renew all outlets together or one by one",
+            "The menu of one outlet can be added to another, and we open a new outlet for you"
+          ]
+        }
+      },
+      "wallet": {
+        "bkash": "Send Money in the bKash app",
+        "nagad": "Send Money in the Nagad app"
+      },
+      "plans": {
+        "title": "A package for the size of your business",
+        "lead": "Every feature is in every package. The only difference is the number of outlets and the discount. The more outlets, the lower the monthly price of each.",
+        "perOutlet": "per outlet, per month",
+        "was": "Regular price {{price}}",
+        "total": "{{count}} outlets: {{total}}/month",
+        "total1": "1 restaurant: {{total}}/month",
+        "starter": {
+          "name": "Starter",
+          "for": "One restaurant",
+          "items": [
+            "One restaurant, one account",
+            "Setup {{setup}}, one time",
+            "Add outlets later"
+          ],
+          "cta": "Get started"
+        },
+        "growth": {
+          "name": "Growth",
+          "for": "2 to 3 outlets",
+          "items": [
+            "Each outlet has its own menu, tables, staff and books",
+            "Switch outlets from one login",
+            "Setup {{setup2}} for 2, {{setup3}} for 3, one time"
+          ],
+          "cta": "Contact us"
+        },
+        "business": {
+          "name": "Business",
+          "for": "4 to 10 outlets",
+          "items": [
+            "{{lo}}% off for 4 to 5, {{hi}}% off for 6 to 10",
+            "Combined report and one renewal for all outlets",
+            "Setup {{setup4}} for 4, {{setup10}} for 10, one time"
+          ],
+          "cta": "Contact us"
+        },
+        "max": {
+          "name": "Max",
+          "for": "11+ outlets",
+          "items": [
+            "{{pct}}% off on every outlet",
+            "Combined report and one renewal for all outlets",
+            "Setup {{setup11}} for 11, one time"
+          ],
+          "cta": "Contact us"
+        },
+        "commonTitle": "The same features in every package",
+        "common": [
+          "Customer QR menu and ordering, no app or login",
+          "An order reaches the kitchen only after the waiter confirms",
+          "Kitchen board with a sound alert",
+          "Cashier bill, cash and bKash or Nagad records, receipt",
+          "Refunds approved with a manager's or owner's PIN",
+          "Sales report",
+          "The waiter keeps working when the internet drops",
+          "No commission"
+        ],
+        "rulesTitle": "How the discount works",
+        "rules": [
+          "To get the discount, renew all the outlets together in one payment",
+          "No discount under 4 outlets, or when renewing one by one",
+          "The discount is on the monthly price only, not the one-time setup fee"
+        ],
+        "note": "These figures use today's monthly price. If the price changes they change too, and the final amount is shown when you pay. We open 2 or more outlets for you, so contact us."
+      },
+      "all": {
+        "title": "Everything you get for the one price",
+        "lead": "No feature costs extra. All of the below is in every restaurant's account.",
+        "groups": [
+          {
+            "title": "For guests",
+            "items": [
+              "Scan the table QR and the menu opens, no app or login",
+              "A menu with photos, in Bangla and English",
+              "Order from the phone and follow the order",
+              "Call the waiter"
+            ]
+          },
+          {
+            "title": "Waiter and kitchen",
+            "items": [
+              "An order reaches the kitchen only after the waiter confirms it",
+              "The waiter keeps taking orders without internet; they sync when it returns",
+              "Kitchen board and tokens",
+              "Mark an item sold out with one tap"
+            ]
+          },
+          {
+            "title": "Cashier",
+            "items": [
+              "Bill with VAT and service charge, worked out on the server",
+              "Cash, bKash, Nagad and card payments recorded",
+              "Print the bill receipt from the browser",
+              "Refunds: the cashier asks, a manager or the owner approves with their PIN"
+            ]
+          },
+          {
+            "title": "For the owner",
+            "items": [
+              "Menu and photo management",
+              "Tables and the A4 QR sheet to print",
+              "Staff, their roles and PINs",
+              "Sales, refund and outlet reports",
+              "Audit log: who did what and when, and it cannot be erased",
+              "Settings: VAT, service charge, logo",
+              "More than one outlet, with separate books",
+              "A built-in guide, printable as a PDF",
+              "Subscription, the paid period and payment history"
+            ]
+          }
+        ]
+      }
     },
     "faq": {
       "title": "Common questions",
@@ -232,7 +386,7 @@
       },
       "q4": {
         "q": "Is there a commission? Does my money pass through you?",
-        "a": "No commission and no setup fee. Guests pay you directly (cash, bKash or Nagad), and we never hold your money. We only charge the monthly price."
+        "a": "No commission. Guests pay you directly (cash, bKash or Nagad), and we never hold your money. We only charge the monthly price and a one-time setup fee."
       },
       "q5": {
         "q": "How do I get an account?",
@@ -257,6 +411,18 @@
       "q10": {
         "q": "Can another restaurant see my data?",
         "a": "No. Each restaurant's data is kept apart in the database itself. What we keep and why is written in plain language in the privacy policy."
+      },
+      "q11": {
+        "q": "How do I pay the monthly price?",
+        "a": "Send it with bKash or Nagad. The Subscription page in your account shows our number and has a box for the TrxID. When we check it and confirm, your paid period grows by 30 days. There is no card or online gateway yet."
+      },
+      "q12": {
+        "q": "How much is the setup fee, and what do extra outlets cost?",
+        "a": "Setup is a one-time ৳5,000 per restaurant. It covers our help with your menu, photos, tables and staff accounts. If you have more than one outlet, each extra outlet adds ৳1,000 to the setup, once. For example, 3 outlets come to ৳7,000 setup in all. Each outlet's monthly price is the same as the main restaurant's, and you can renew all outlets together or one by one. All outlets sit under one login: you switch outlet in a click and see the sales of every outlet together. We open a new outlet for you, and for now we work out the outlet setup fee by hand."
+      },
+      "q13": {
+        "q": "Will it connect to Foodpanda, Pathao or other delivery apps, and to receipt printers?",
+        "a": "Not yet, but they are in our plan. Tell us which one you need and we will connect it first. We do not give dates we are not sure of. What works today and what is coming is listed separately in the \"Connects to\" section."
       }
     },
     "meta": {
@@ -274,7 +440,7 @@
       },
       "pricing": {
         "title": "Pricing · RestoQR",
-        "description": "One price for RestoQR: ৳999 per month per restaurant, no setup fee, no commission, first 30 days free. The questions owners ask are answered here too."
+        "description": "RestoQR pricing: ৳1,999 per month per restaurant (less while an offer runs), a one-time setup of ৳5,000, ৳1,000 once for each extra outlet, no commission, first 30 days free."
       },
       "about": {
         "title": "About · RestoQR",
@@ -291,6 +457,14 @@
       "terms": {
         "title": "Terms and Conditions · RestoQR",
         "description": "The rules for using RestoQR: the service, accounts, price, your data, limits of liability and closing an account."
+      },
+      "guestPrivacy": {
+        "title": "Privacy Policy for ordering at a restaurant · RestoQR",
+        "description": "What is kept when you scan a table QR and order, why, and for how long, in plain language."
+      },
+      "guestTerms": {
+        "title": "Terms for ordering at a restaurant · RestoQR",
+        "description": "The rules for ordering from a table QR: how an order works, prices, paying, cancelling and limits of liability."
       }
     },
     "home": {
@@ -315,7 +489,7 @@
         "title": "What RestoQR is not",
         "items": [
           "Not a food delivery marketplace. Today's product is for table orders in the restaurant; there is no delivery or takeaway link yet.",
-          "Not software for several branches. One restaurant means one address.",
+          "Not heavy franchise or chain software. Several outlets run under one login, and each keeps its own menu, tables, staff and books.",
           "Not inventory or full accounting software. It has bills, payments, refunds and sales reports, and nothing beyond.",
           "There are no discounts, coupons, customer accounts or points yet."
         ]
@@ -391,6 +565,7 @@
       "privacy": {
         "title": "Privacy Policy",
         "lead": "What RestoQR keeps about you, why it keeps it, and how it is protected, written in plain language.",
+        "updated": "29 December 2026",
         "sections": [
           {
             "title": "What we keep",
@@ -402,6 +577,7 @@
               "The restaurant’s working data: menu, prices, tables, orders, bills, payment records (amount, method, the bKash or Nagad TrxID), refunds and the audit log.",
               "Customers: ordering by QR needs no name, phone or account. An order holds the table, the items and any short note the customer writes (for example \"less spicy\").",
               "Contact form: your name, phone number, message and, if you choose, your email and restaurant name. We do not store IP addresses.",
+              "Chat assistant: the name and phone number you give when you start a chat, and the fact that a chat was started. It is saved as a contact request that only the RestoQR team sees. More under \"Chat assistant\" below.",
               "If you sign in with Google we keep the name, email and profile photo of your Google account. We never receive your Google password."
             ]
           },
@@ -418,6 +594,19 @@
             ]
           },
           {
+            "title": "Chat assistant",
+            "paragraphs": [
+              "If you use the chat assistant on the website, this is what is kept and sent:"
+            ],
+            "items": [
+              "The name and phone number you give when you start a chat, and the fact that a chat was started. It is saved as a contact request that only the RestoQR team sees, and, like contact form messages, it is deleted automatically 12 months after it is handled.",
+              "The questions you type in the chat are sent to Google's Gemini service to produce an answer. Your name and phone number are not sent there. Text that reaches Google falls under Google's own policies.",
+              "We do not use your questions to work out who you are.",
+              "While you chat, your name, phone and the chat's connection code stay in this tab's session storage only. They are removed when you close the tab.",
+              "The answers behind the chat's question buttons (price, how an order works, setup and so on) are written by us. They are not sent to any outside service."
+            ]
+          },
+          {
             "title": "Cookies and browser storage",
             "paragraphs": [
               "We do not use advertising or tracking cookies. We keep only what is needed to run the service:"
@@ -425,7 +614,8 @@
             "items": [
               "A secure cookie that keeps you signed in and that the browser’s own code cannot read. It is removed when you sign out or it expires.",
               "Your language and theme (light or dark) choice, on your own device.",
-              "Orders and actions a staff member took while offline. They wait in the browser until the internet returns, then are sent."
+              "Orders and actions a staff member took while offline. They wait in the browser until the internet returns, then are sent.",
+              "If you use the chat assistant, your name, phone and the chat's connection code stay in that tab's session storage only. They are removed when you close the tab."
             ]
           },
           {
@@ -438,7 +628,8 @@
               "A database provider, where your data is stored.",
               "A provider that stores menu and logo pictures.",
               "An error-monitoring service: when switched on, reports of app errors are sent. Emails, phone numbers, tokens and cookies are removed from them.",
-              "Sign-in and verification services: Google (Firebase Authentication) confirms your Google identity, and Cloudflare (Turnstile) checks that a sign-in or sign-up is not made by a robot."
+              "Sign-in and verification services: Google (Firebase Authentication) confirms your Google identity, and Cloudflare (Turnstile) checks that a sign-in or sign-up is not made by a robot.",
+              "The chat assistant's answers: Google (Gemini). Only the questions you type in the chat go there, never your name or phone number."
             ]
           },
           {
@@ -452,7 +643,7 @@
             "title": "How long we keep it",
             "paragraphs": [
               "A restaurant’s orders, bills and accounts data stays while the account is open, so you can see reports and the audit log.",
-              "Contact form messages are deleted automatically 12 months after they are handled."
+              "Contact form messages, and the contact request saved when a chat is started, are deleted automatically 12 months after they are handled."
             ]
           },
           {
@@ -501,7 +692,8 @@
           {
             "title": "Price and payment",
             "paragraphs": [
-              "The price is ৳999 a month per restaurant, with the first 30 days free. There is no setup fee and no commission on your sales.",
+              "The price is ৳1,999 a month per restaurant, or the offer price while an offer is running, with the first 30 days free. On top of that there is a one-time setup fee of ৳5,000, and ৳1,000 more, once, for each extra outlet. Each outlet's monthly price is the same as the main restaurant's, and each outlet's period is counted on its own. There is no commission on your sales.",
+              "While no monthly fee is paid (for example during the first 30 free days), a restaurant has one outlet and can take up to 300 orders a month there. We open any extra outlet for you, and each costs ৳1,000 once at setup. The month is the calendar month in Bangladesh time, and cancelled or rejected orders are not counted. When the limit is reached, new orders are blocked and everything else keeps working. Paying the monthly fee removes the order limit. There is no limit on menu items, tables or staff.",
               "When a new account is opened we confirm the price by talking to you directly. If the price has to change, we will tell you before it takes effect."
             ]
           },
@@ -569,6 +761,158 @@
             "title": "Contact",
             "paragraphs": [
               "If you have questions, write in the form on the contact page or call us."
+            ]
+          }
+        ]
+      },
+      "guestPrivacy": {
+        "title": "Privacy Policy for ordering at a restaurant",
+        "lead": "What is kept when you scan a table QR and order, why, and for how long, in plain language.",
+        "updated": "28 December 2026",
+        "sections": [
+          {
+            "title": "What we keep",
+            "paragraphs": [
+              "You need no app, login, name or phone number to order. Only this is kept with your order:"
+            ],
+            "items": [
+              "Which table the order came from, which items, how many, and when.",
+              "The short note you wrote, such as \"less spicy\".",
+              "The order status (for example, cooking) and the bill.",
+              "What the cashier writes when the bill is paid: the method (cash, bKash or Nagad), the amount, and the TrxID for bKash or Nagad.",
+              "When you call the waiter or ask for the bill: the table name and the time. This is deleted on its own after 30 days."
+            ]
+          },
+          {
+            "title": "What we do not keep",
+            "paragraphs": [
+              "We do not keep your name, phone number, email or address with the order. We never ask for a bKash, Nagad or card PIN or password, and you should not give one to anyone who asks.",
+              "RestoQR does not hold your money. It goes straight to the restaurant."
+            ]
+          },
+          {
+            "title": "Who can see it",
+            "paragraphs": [
+              "The order and bill records belong to the restaurant you ordered from. Only that restaurant's staff (waiters, kitchen, cashiers, managers and the owner) can see them. Other restaurants cannot.",
+              "RestoQR keeps and runs this data on the restaurant's behalf. Where help is needed, authorised RestoQR staff can look in a limited way. We do not use your data for advertising and we do not sell it."
+            ]
+          },
+          {
+            "title": "What stays in your phone's browser",
+            "paragraphs": [
+              "We do not use advertising or tracking cookies. Only this stays in your browser:"
+            ],
+            "items": [
+              "A temporary key for the table, which lets you place and see orders for that table only. It stops working by itself after a few hours.",
+              "The items in your cart, so they are not lost if the page reloads.",
+              "Your language and theme (light or dark) choice."
+            ]
+          },
+          {
+            "title": "Services we rely on",
+            "paragraphs": [
+              "To run the servers, the database and the website we use trusted hosting providers, so data sits on their servers. To keep the service running and to stop abuse, the servers' ordinary logs may hold technical details of a device, such as its IP address."
+            ]
+          },
+          {
+            "title": "How long it is kept",
+            "paragraphs": [
+              "The restaurant keeps order and bill records for its own accounts and reports for as long as its account is open.",
+              "Records of calling the waiter or asking for the bill are deleted after 30 days."
+            ]
+          },
+          {
+            "title": "Your rights",
+            "paragraphs": [
+              "Your name or identity is not stored, so an order usually cannot be tied to you. If you still want to know or erase something, ask the restaurant first, because the record is theirs. You can also tell RestoQR and we will help by talking to the restaurant."
+            ]
+          },
+          {
+            "title": "If this policy changes",
+            "paragraphs": [
+              "If it changes, this page will carry a new date."
+            ]
+          },
+          {
+            "title": "Contact",
+            "paragraphs": [
+              "If you have a question, write in the form on the contact page or call."
+            ]
+          }
+        ]
+      },
+      "guestTerms": {
+        "title": "Terms for ordering at a restaurant",
+        "lead": "These rules apply when you order from a table QR. Please read them once before you order.",
+        "updated": "28 December 2026",
+        "sections": [
+          {
+            "title": "What the service is",
+            "paragraphs": [
+              "You scan the table QR to see the menu, place an order and follow its status. RestoQR is a tool the restaurant uses. You buy the food from the restaurant, not from RestoQR."
+            ]
+          },
+          {
+            "title": "How an order works",
+            "items": [
+              "When you send an order it first waits for a check. The waiter looks at it and, once they confirm, it goes to the kitchen.",
+              "You can cancel an order yourself before the waiter confirms it. After that, ask the waiter, and the restaurant's manager cancels it.",
+              "Watch the status on the order page. If something looks wrong, tell the waiter.",
+              "If an item runs out, the restaurant may change or cancel the order."
+            ]
+          },
+          {
+            "title": "Price, VAT and service charge",
+            "paragraphs": [
+              "The restaurant sets the menu prices. VAT and a service charge, if any, are added to the bill according to the restaurant's settings.",
+              "The server works out the final amount, and that is your bill. The figure you see on your phone before ordering is an estimate."
+            ]
+          },
+          {
+            "title": "Paying",
+            "items": [
+              "Pay the restaurant's cashier: cash, bKash or Nagad, whichever the restaurant accepts.",
+              "If you pay by bKash or Nagad, show the cashier the TrxID from the message.",
+              "RestoQR does not hold your money. You never enter card details or a PIN in the app, and you should not give them to anyone who asks.",
+              "A refund happens only when the restaurant's manager or owner approves it with their own PIN."
+            ]
+          },
+          {
+            "title": "Food, allergies and quality",
+            "paragraphs": [
+              "The quality of the food, the ingredients, allergies and service are the restaurant's responsibility. If you have an allergy, tell the waiter directly before you order. Do not assume that writing it in a note makes it a confirmed instruction."
+            ]
+          },
+          {
+            "title": "Rules of use",
+            "items": [
+              "Do not place false or joke orders. The waiter's check exists for this reason.",
+              "Do not try to order in the name of another table or to disrupt the service.",
+              "Calling the waiter or sending orders again and again can pause the service for a short while."
+            ]
+          },
+          {
+            "title": "If the service is not working",
+            "paragraphs": [
+              "If the internet or the service is down, an order may not go through. Tell the waiter, who can take the order by hand."
+            ]
+          },
+          {
+            "title": "Limit of liability",
+            "paragraphs": [
+              "RestoQR is only the way an order is taken. Any dispute about the food, the price or the service must be settled with the restaurant. To the extent the law allows, RestoQR takes no responsibility beyond that."
+            ]
+          },
+          {
+            "title": "If these terms change",
+            "paragraphs": [
+              "If they change, this page will carry a new date."
+            ]
+          },
+          {
+            "title": "Contact",
+            "paragraphs": [
+              "If you have a question, write in the form on the contact page or call."
             ]
           }
         ]
@@ -652,6 +996,144 @@
         "service": "Service charge",
         "confirm": "Waiter confirmation required",
         "orders": "Taking orders"
+      }
+    },
+    "offer": {
+      "region": "Limited-time offer",
+      "defaultLabel": "Limited-time offer",
+      "wasPrice": "was {{price}}",
+      "perMonth": "per month",
+      "save": "Save {{amount}} · {{percent}}% off",
+      "cta": "Get the offer",
+      "endsIn": "Offer ends in",
+      "endsOn": "The offer ends {{date}}",
+      "unit": {
+        "days": "days",
+        "hours": "hours",
+        "minutes": "min",
+        "seconds": "sec"
+      },
+      "off": "off",
+      "saveAmount": "Save {{amount}}",
+      "pct": "{{percent}}% off"
+    },
+    "connects": {
+      "title": "Connects to the apps and machines you know",
+      "lead": "What works today is marked \"Live\". What is coming, we will connect first if you ask for it.",
+      "on": "Live",
+      "soon": "Coming",
+      "pay": {
+        "title": "Payments",
+        "bkash": "bKash",
+        "nagad": "Nagad",
+        "gateway": "Online gateway",
+        "note": "With bKash and Nagad the guest pays you directly and the cashier writes down the TrxID. A gateway that matches payments by itself is coming."
+      },
+      "delivery": {
+        "title": "Delivery apps",
+        "foodpanda": "Foodpanda",
+        "pathao": "Pathao Food",
+        "foodi": "Foodi",
+        "note": "Tell us which app you work with. We will connect that one first."
+      },
+      "print": {
+        "title": "Receipts and tokens",
+        "bill": "Bill receipt (80 or 58 mm roll, or A4, through the browser's print)",
+        "slip": "Printing straight to a thermal printer (no print dialog)",
+        "token": "Kitchen token (through the browser's print)",
+        "note": "The browser's print dialog opens each time, and the printer has to be set up on the computer. If you want it to print by itself with no dialog, tell us your printer's model and we will check it."
+      },
+      "disclaimer": "The names and logos belong to their companies. The bKash and Nagad logos are used only to show the payment method. We do not have a contract or partnership with the delivery apps yet.",
+      "cta": "Tell us which one you need"
+    },
+    "compare": {
+      "title": "How RestoQR compares",
+      "lead": "RestoQR next to the software Bangladeshi restaurants are most likely to be shown. Every cell about another product repeats only what that product's own page says.",
+      "leadShort": "Next to three popular products, using only what their own pages say.",
+      "rowHeader": "What you are checking",
+      "yes": "Yes",
+      "notStated": "Not stated on their page",
+      "note": "“Not stated on their page” does not mean the feature is missing. It only means we did not find it written there. Prices and features change, so check their page yourself before you decide. The logos belong to their owners and are shown only to say which product a column is. RestoQR has no connection with them.",
+      "sources": "Sources, their own pricing pages:",
+      "checked": "The pages were read on 28 December 2026",
+      "more": "The full comparison is on the pricing page",
+      "cols": {
+        "rq": "RestoQR",
+        "mt": "MenuTiger",
+        "rg": "RestroGreen (Quickly)",
+        "hp": "HisabPlus"
+      },
+      "rows": {
+        "price": {
+          "label": "Price",
+          "rq": "৳1,999 a month per restaurant (less while an offer runs)",
+          "mt": "US$0 to US$119 a month, by number of orders",
+          "hp": "৳10,000 to ৳20,000 a year (the page does not separate business types)",
+          "rg": "A free POS (৳0). The paid plans' prices are not shown on their page"
+        },
+        "setup": {
+          "label": "Setup fee",
+          "rq": "৳5,000 once; we help set up the menu and tables",
+          "mt": "Says “no setup fees”",
+          "rg": "Says “no setup fee”, in the free POS part"
+        },
+        "commission": {
+          "label": "Commission on orders",
+          "rq": "None",
+          "mt": "Says “0% commission”"
+        },
+        "orders": {
+          "label": "Orders per month",
+          "rq": "No limit once you pay (300 during the free 30 days)",
+          "mt": "75 free, 500 at US$17, 2,000 at US$46, unlimited at US$119"
+        },
+        "qr": {
+          "label": "Order by scanning a QR on the table",
+          "rg": "Says “self-ordering”; their blog says QR",
+          "hp": "Stated in their blog"
+        },
+        "confirm": {
+          "label": "A waiter confirms before it reaches the kitchen",
+          "hp": "In their blog: staff approve, then the kitchen ticket prints"
+        },
+        "kds": {
+          "label": "Kitchen screen"
+        },
+        "bangla": {
+          "label": "Bangla interface (the default)"
+        },
+        "wallet": {
+          "label": "bKash and Nagad payments recorded"
+        },
+        "refund": {
+          "label": "A manager's or owner's own PIN to approve a refund"
+        },
+        "audit": {
+          "label": "Audit log of who did what"
+        },
+        "offline": {
+          "label": "Waiters keep working without internet",
+          "rq": "Yes: saved on the phone, sent when the connection returns",
+          "hp": "Mentions “offline-to-cloud sync” in general, not specific to restaurants"
+        },
+        "outlets": {
+          "label": "More than one outlet",
+          "rq": "Yes; ৳1,000 once for each extra outlet",
+          "mt": "Yes: 1, 2, 5 or unlimited, by plan"
+        },
+        "trial": {
+          "label": "Try it free",
+          "rq": "The first 30 days",
+          "mt": "A free plan (75 orders a month), and a 14-day trial",
+          "rg": "30 days",
+          "hp": "A 60-day demo"
+        },
+        "support": {
+          "label": "Support",
+          "rq": "The site chat is open 24 hours (an automated assistant), and WhatsApp or a call to reach a person",
+          "rg": "Says “24/7/365 support”",
+          "hp": "Says “free support”"
+        }
       }
     }
   }

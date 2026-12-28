@@ -1,5 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../../../lib/api.js';
+import { unsentWork } from '../../../lib/auth.js';
+import { useAuthStore } from '../../../stores/authStore.js';
 
 // React Query hooks for the admin ops screens (A0, A5-A9). Query keys start with the area name so the
 // realtime layer can invalidate them (CONVENTIONS); the second segment is 'ops' where another screen
@@ -132,5 +135,76 @@ export function useUpdateRestaurant() {
       qc.setQueryData(['restaurant', 'ops'], restaurant);
       qc.invalidateQueries({ queryKey: ['restaurant'] });
     },
+  });
+}
+
+// ---- subscription (A10, D67) ----------------------------------------------------------------
+
+export const subscriptionKey = ['subscription', 'ops'];
+
+/** { plan, subscriptionStatus, paidUntil, fee, payNumber, methods, periodDays, payments }: the fee and the pay number come from the server. */
+export const useSubscription = () => useQuery({ queryKey: subscriptionKey, queryFn: () => api('/subscription') });
+
+/** Submit a TrxID. Resolves to the new payment; the page is refetched either way (a PAYMENT_PENDING answer means one is already waiting). */
+export function useSubmitPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api('/subscription/payments', { method: 'POST', body }).then((r) => r.payment),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['subscription'] }),
+  });
+}
+
+// ---- outlets (A11, D71) ---------------------------------------------------------------------
+
+/** { outlets: [{ id, name, slug, isCurrent, subscriptionStatus, paidUntil }] }: a stand-alone restaurant gets just itself. Owner only (`enabled` keeps others from asking). */
+export const useOutlets = (enabled = true) => useQuery({ queryKey: ['outlets', 'list'], queryFn: () => api('/outlets'), staleTime: 60_000, enabled });
+
+/** Today's { outlets: [{ id, name, orders, gross, refunds, net, openTables }], totals } of every outlet of the group (Dhaka day, paisa). */
+export const useOutletOverview = (enabled = true) => useQuery({ queryKey: ['outlets', 'overview'], queryFn: () => api('/outlets/overview'), enabled });
+
+/** The group's sales for Dhaka days `from`..`to`: { from, to, totals, outlets: [{ id, name, orders, gross, refunds, net }], byDay }. */
+export const useOutletReport = ({ from, to }, enabled = true) =>
+  useQuery({ queryKey: ['outlets', 'report', from, to], queryFn: () => api(`/outlets/report${qs({ from, to })}`), enabled });
+
+/**
+ * Move this account to another outlet. The answer is a new session like a login's: the in-memory access token and user are replaced (never
+ * stored anywhere else), the live connection and the offline menu copy of the old outlet are dropped, the whole query cache is cleared (nothing
+ * of the old outlet may show in the new one) and the owner lands on /admin. Work still queued on this device for the old outlet stops the switch
+ * (`OUTBOX_PENDING`): it would be sent to the wrong restaurant.
+ */
+export function useSwitchOutlet() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async (restaurantId) => {
+      if ((await unsentWork()) > 0) throw Object.assign(new Error('Unsent work'), { code: 'OUTBOX_PENDING' });
+      return api('/outlets/switch', { method: 'POST', body: { restaurantId } });
+    },
+    onSuccess: async (session) => {
+      useAuthStore.getState().setSession(session);
+      try {
+        const [{ getSocket }, { db }] = await Promise.all([import('../../../lib/socket.js'), import('../../../lib/offlineDb.js')]);
+        await db.menuCache.clear();
+        const socket = getSocket();
+        // The server drops the owner's sockets on a switch, and they joined the old outlet's rooms. Connect again now: the handshake reads the
+        // CURRENT token from the auth store (set just above), and the staff layout's listeners stay attached to this same instance.
+        socket.disconnect();
+        socket.connect();
+      } catch {
+        // IndexedDB or the socket is unavailable: nothing cached there either
+      }
+      navigate('/admin');
+      qc.clear();
+    },
+  });
+}
+
+/** Copy another outlet's menu into the CURRENT one (merge only). Resolves to { categoriesCreated, itemsCreated, itemsSkipped }. */
+export function useCopyMenu() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fromRestaurantId) => api('/outlets/copy-menu', { method: 'POST', body: { fromRestaurantId } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['menu'] }),
   });
 }

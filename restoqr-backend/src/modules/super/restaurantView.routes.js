@@ -109,8 +109,8 @@ router.get(
   '/audit',
   validateQuery(listAuditQuery),
   wrap(async (req, res) => {
-    const { rows, actors, nextCursor } = await listAudit(req.validatedQuery);
-    res.json({ items: rows.map((r) => toAuditEntry(r, actors.get(String(r.actorId)))), nextCursor });
+    const { rows, actors, context, nextCursor } = await listAudit(req.validatedQuery);
+    res.json({ items: rows.map((r) => toAuditEntry(r, actors.get(String(r.actorId)), context.get(String(r._id)))), nextCursor });
   }),
 );
 

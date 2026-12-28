@@ -17,6 +17,8 @@
     "RATE_LIMITED": "Please try again in a moment",
     "NETWORK": "No internet connection",
     "INTERNAL": "Something went wrong, please try again",
-    "default": "Something went wrong, please try again"
+    "default": "Something went wrong, please try again",
+    "NOT_DELETABLE": "This restaurant cannot be deleted: it has paid or is in an outlet group. Suspend it instead.",
+    "PLAN_LIMIT": "This month's free order limit is used up. Please ask a waiter."
   }
 }

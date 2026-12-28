@@ -40,13 +40,13 @@ export function fromPaisa(paisa) {
 
 /**
  * Display format (docs/03_UI_Spec.md §4): "৳" prefix, Western digits, no space, thousands
- * separator only from 10,000 up, paisa shown only when non-zero.
- *   12000 -> "৳120"   12050 -> "৳120.50"   1250000 -> "৳12,500"
+ * separator from 1,000 up (D81), paisa shown only when non-zero.
+ *   12000 -> "৳120"   12050 -> "৳120.50"   1250000 -> "৳12,500"   150000 -> "৳1,500"   99900 -> "৳999"
  */
 export function formatTaka(paisa) {
   assertPaisa(paisa);
   const taka = Math.floor(paisa / 100);
   const rest = paisa % 100;
-  const whole = taka >= 10_000 ? String(taka).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(taka);
+  const whole = taka >= 1_000 ? String(taka).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(taka);
   return `৳${whole}${rest ? `.${String(rest).padStart(2, '0')}` : ''}`;
 }

@@ -8,7 +8,7 @@ turned to orange to match the app's colours.
 
 Used here: dashboard, menu, plate, table, refund, report, audit, bell, kitchen, cashier, card, orders, receipt, search, basket,
 warning, lock, shield, time, qr (Mobile phone), staff (Identification card), settings (Gear), inquiries (Incoming envelope),
-rocket.
+rocket, check (Check mark button), tag (Label).
 
 (An earlier version also used four pictures from 3dicons by realvjy, CC0; they were replaced by the Microsoft pictures above so the
 set looks like one family.)

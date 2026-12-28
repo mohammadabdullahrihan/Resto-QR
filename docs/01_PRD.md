@@ -163,9 +163,9 @@ If a task needs anything below, **stop and ask the owner**. Do not "just add it"
 | ID | Non-goal | Why / when |
 |---|---|---|
 | NG-01 | Online payment gateway (SSLCommerz / ShurjoPay / aamarPay / bKash / Nagad merchant API) | Plan Phase 2. MVP = cash + manually entered TrxID. |
-| NG-02 | Split bills, itemised separate bills, receipt printing | Phase 2 (bill is one total per session; browser print of a plain bill is allowed, no thermal-printer integration). |
-| NG-03 | Subscription billing, plan-limit enforcement (free: 2 tables / 50 orders), invoices | Phase 2. Schema fields exist; **no enforcement logic** in MVP. |
-| NG-04 | Multi-branch per restaurant | Phase 2/3. One restaurant = one location. |
+| NG-02 | Split bills, itemised separate bills, receipt printing | Phase 2 (bill is one total per session; browser print of a plain bill is allowed, no thermal-printer integration). *D70: the public site lists a thermal receipt printer as "coming"; it is still not built.* |
+| NG-03 | Subscription billing, plan-limit enforcement (free: 2 tables / 50 orders), invoices | Phase 2. Schema fields exist; **no enforcement logic** in MVP. **Lifted narrowly by D67:** a *manual payment record* (the restaurant owner submits a bKash/Nagad TrxID, the super admin confirms it by hand, which extends `paidUntil` by 30 days) is built. Plan limits, invoices and automatic locking stay out. |
+| NG-04 | ~~Multi-branch per restaurant~~ | **Lifted by the owner on 2026-12-28 (D71), narrowly:** one restaurant is still one location. Several outlets of one owner form a *group* of separate restaurant accounts; the group owner gets one login, an outlet switcher, a combined sales view and a menu copy. Still out: shared stock, a shared customer list, per-outlet roles inside one account, a self-service "add outlet" (the super admin adds it, billed by hand at +৳1,000/month). |
 | NG-05 | Restaurant's own takeaway/delivery order link | Phase 2. |
 | NG-06 | Foodpanda/Pathao import (auto or manual-entry tool) | Phase 3. |
 | NG-07 | Inventory, advanced reports, accounting CSV, upsell suggestions | Phase 3. |
@@ -175,10 +175,10 @@ If a task needs anything below, **stop and ask the owner**. Do not "just add it"
 | NG-11 | Discounts / coupons UI | `discount` stays `0`; field exists for later. |
 | NG-12 | Multi-language beyond `bn` (default) + `en` (optional) | No third language. |
 | NG-13 | Super-admin 2FA **polish** (device management, trusted devices, SMS/email codes) | The API and the minimal login/enrolment screens are built (P1-22, P3-21) and enforced in production; anything beyond TOTP + recovery codes is out. |
-| NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. |
+| NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. *D70: a kitchen token printer is listed on the public site as "coming"; still not built.* |
 | NG-15 | Email/SMS notifications | Not in MVP (password reset is manual via owner/superadmin). |
 | NG-16 | Storing card data or holding customer funds | Never. RestoQR does not hold money. |
-| NG-17 | Self-service restaurant **checkout**, a pricing table with several plans, blog, testimonials, analytics or cookie tracking on the public page (the **contact form** is allowed since D43: it only stores a message for the super admin) | Needs the subscription work (NG-03) and a pricing decision. **Lifted for one thing (D54, owner):** a restaurant may open its own account with **Google sign-in only** (no passwords, no email sign-up), behind a Cloudflare Turnstile check; the super admin can still create restaurants. There is still no checkout, no plan table and no billing. It does show ONE price line (decision D29, owner-delegated; the owner confirms the figures before the pilot). |
+| NG-17 | Self-service restaurant **checkout**, a pricing table with several plans, blog, testimonials, analytics or cookie tracking on the public page (the **contact form** is allowed since D43: it only stores a message for the super admin; a single **time-limited offer** on the one price is allowed since D63: no checkout, a real end time; **a table comparing RestoQR with named competitors is allowed since D87** (only what their own pages say, no logos, dated); **a package table by number of outlets is allowed since D80**: the same features in every package, only the outlet count and the D76 discount differ, no feature gating) | Needs the subscription work (NG-03) and a pricing decision. **Lifted for one thing (D54, owner):** a restaurant may open its own account with **Google sign-in only** (no passwords, no email sign-up), behind a Cloudflare Turnstile check; the super admin can still create restaurants. There is still no checkout, no plan table and no billing. It does show ONE price line (decision D29, owner-delegated; the owner confirms the figures before the pilot). **D67:** the owner-side subscription page is a TrxID form, not a checkout; no card or gateway. |
 
 ## 8. Release gate for the MVP ("Phase 1" of the product plan)
 

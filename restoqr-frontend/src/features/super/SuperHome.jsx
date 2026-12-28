@@ -43,7 +43,16 @@ export default function SuperHome() {
       ),
     },
     { key: 'slug', header: t('super.col.slug'), render: (r) => <span dir="ltr">{r.slug}</span> },
-    { key: 'plan', header: t('super.col.plan'), render: (r) => <Badge tone="neutral">{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Badge> },
+    {
+      key: 'plan',
+      header: t('super.col.plan'),
+      render: (r) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <Badge tone="neutral">{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Badge>
+          {r.groupId && <Badge tone="info">{t('super.outlet.group')}</Badge>}
+        </span>
+      ),
+    },
     { key: 'status', header: t('super.col.status'), render: (r) => <RestaurantStatus status={r.subscriptionStatus} /> },
     { key: 'createdAt', header: t('super.col.created'), render: (r) => formatDay(r.createdAt) },
   ];
@@ -80,6 +89,7 @@ export default function SuperHome() {
       <p className="flex flex-wrap items-center gap-2">
         <RestaurantStatus status={r.subscriptionStatus} />
         <Badge tone="neutral">{t(`super.plan.${r.plan}`, { defaultValue: r.plan })}</Badge>
+        {r.groupId && <Badge tone="info">{t('super.outlet.group')}</Badge>}
       </p>
       <div className="space-y-1 rounded-xl bg-surface-2 p-3 text-sm text-text-2">
         {r.phone && (
@@ -109,7 +119,7 @@ export default function SuperHome() {
       <SuperNav />
       <div className="mb-6 rounded-3xl bg-brand-soft p-5 md:p-7">
         <div className="flex items-center gap-4 md:gap-6">
-          <Icon3D name="dashboard" size="2xl" className="hidden sm:block" />
+          <Icon3D name="kitchen" size="2xl" className="hidden sm:block" />
           <div className="min-w-0 flex-1">
             <PageHeader
               className="mb-0"
@@ -172,8 +182,8 @@ export default function SuperHome() {
           )}
           {loaded.length > 0 && (
             <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <StatTile art="dashboard" label={t('super.stats.total')} value={loaded.length} more={more} />
-              <StatTile art="shield" label={t('super.stats.active')} value={loaded.length - suspended} more={more} tone="success" />
+              <StatTile art="table" label={t('super.stats.total')} value={loaded.length} more={more} />
+              <StatTile art="check" label={t('super.stats.active')} value={loaded.length - suspended} more={more} tone="success" />
               <StatTile art="lock" label={t('super.stats.suspended')} value={suspended} more={more} tone={suspended ? 'danger' : undefined} />
               <Link to="/super/inquiries" className="block rounded-3xl" aria-label={`${t('super.stats.messages')}: ${unread}`}>
                 <StatTile art="inquiries" label={t('super.stats.messages')} value={unread} tone={unread ? 'danger' : undefined} />

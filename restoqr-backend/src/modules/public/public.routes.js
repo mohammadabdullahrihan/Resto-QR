@@ -9,6 +9,8 @@ import { wrap } from '../../utils/http.js';
 import publicOrdersRoutes from './publicOrders.routes.js';
 import publicCallsRoutes from './publicCalls.routes.js';
 import publicContactRoutes from '../inquiries/publicContact.routes.js';
+import publicOfferRoutes from '../offers/publicOffer.routes.js';
+import publicChatRoutes from './publicChat.routes.js';
 
 const router = Router();
 
@@ -42,5 +44,7 @@ router.get(
 mount(router, '/orders', publicOrdersRoutes);
 mount(router, '/calls', publicCallsRoutes);
 mount(router, '/contact', publicContactRoutes);
+mount(router, '/offer', publicOfferRoutes);
+mount(router, '/chat', publicChatRoutes);
 
 export default router;

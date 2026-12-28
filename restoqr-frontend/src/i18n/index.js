@@ -11,7 +11,7 @@ import { initReactI18next } from 'react-i18next';
 // never downloads admin/kitchen text, nor the language they are not reading.
 const CORE = ['common', 'errors', 'shell'];
 const STAFF_ERRORS = 'staffErrors';
-const PUBLIC = new Set([...CORE, 'customer', 'marketing']);
+const PUBLIC = new Set([...CORE, 'customer', 'marketing', 'chat']);
 const bundles = import.meta.glob('./locales/*/*.json', { import: 'default' });
 const LANGS = ['bn', 'en'];
 

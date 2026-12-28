@@ -131,6 +131,46 @@ export const contactLimiter = named(
   'contact form: 5 / hour / IP',
 );
 
+// Site chat (D79). Opening a chat saves a lead, so it is held like the contact form (a little looser: a shared café connection has several visitors).
+export const chatStartLimiter = named(
+  rateLimit({
+    windowMs: 60 * 60_000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'chat start: 10 / hour / IP',
+);
+
+// Site chat questions: every one can cost a model call, so bound them per address and (after the token is checked) per chat.
+export const chatIpLimiter = named(
+  rateLimit({
+    windowMs: 60 * 60_000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'chat message: 30 / hour / IP',
+);
+
+// Must run AFTER the chat token is verified (it reads req.chat). Keyed by the lead the token is bound to, so starting over does not reset it.
+export const chatTokenLimiter = named(
+  rateLimit({
+    windowMs: 60_000,
+    limit: 8,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => `chat|${req.chat?.inquiryId ?? ipKeyGenerator(req.ip)}`,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'chat message: 8 / min / chat token',
+);
+
 // Customer order submission: 10 per 10 minutes per (client IP, table). Must run AFTER authenticateTable.
 export const publicOrderLimiter = rateLimit({
   windowMs: 10 * 60_000,
@@ -156,4 +196,19 @@ export const approvalLimiter = named(
     handler: limited,
   }),
   'approve/deny: 10 failures / 5 min / user',
+);
+
+// Outlet switch (D71): every switch mints a new session (a refresh-token row) and rewrites the user, so bound it per user. A real owner
+// switches a few times an hour; the global API limiter alone (300 / min) would let a stuck client write thousands of rows.
+export const outletSwitchLimiter = named(
+  rateLimit({
+    windowMs: 10 * 60_000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => `outlet-switch|${req.user?.id ?? ipKeyGenerator(req.ip)}`,
+    skip: disabledInTest,
+    handler: limited,
+  }),
+  'outlet switch: 30 / 10 min / user',
 );

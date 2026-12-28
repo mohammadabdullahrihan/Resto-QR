@@ -1,0 +1,134 @@
+{
+  "chat": {
+    "launcher": {
+      "open": "Open chat",
+      "openUnread": "Open chat, there is a new answer",
+      "close": "Close chat"
+    },
+    "panel": {
+      "title": "RestoQR assistant",
+      "subtitle": "Automated assistant · usually answers right away",
+      "close": "Close chat"
+    },
+    "start": {
+      "title": "Enter your name and phone to begin",
+      "lead": "Then pick a question or type your own. An automated assistant answers.",
+      "name": "Name",
+      "phone": "Phone",
+      "phoneHint": "The number we can talk to you on",
+      "consent": "Your name and phone are kept only to answer your questions.",
+      "consentLink": "Privacy policy",
+      "submit": "Start",
+      "expired": "The chat has expired. Start again, your text is kept.",
+      "errors": {
+        "name": "Enter your name, at least 2 characters",
+        "nameLong": "Keep the name within 80 characters",
+        "phone": "That phone number does not look right, use 8 to 15 digits",
+        "server": "Please check this field and try again"
+      }
+    },
+    "thread": {
+      "log": "Chat messages",
+      "you": "You",
+      "assistant": "Assistant",
+      "typing": "The assistant is writing",
+      "greeting": "Hello {{name}}. I am RestoQR's automated assistant, not a person. Pick a question below or type your own.",
+      "greetingHuman": "If you do not get an answer, you can talk to a person with the buttons below.",
+      "chipsLabel": "Questions",
+      "chipsGroup": "Quick questions",
+      "input": "Your question",
+      "placeholder": "Type a question",
+      "send": "Send question",
+      "count": "{{count}}/500",
+      "fallback": "The assistant cannot answer right now, please talk to a person.",
+      "fallbackNoContact": "The assistant cannot answer right now. Write to us on the contact page and we will reply.",
+      "contactLink": "Go to the contact page"
+    },
+    "human": {
+      "group": "Talk to a person",
+      "whatsapp": "Talk to a person",
+      "call": "Call",
+      "newTab": "(opens in a new tab)"
+    },
+    "chips": {
+      "price": "Price and offer",
+      "what": "What is RestoQR",
+      "order": "How an order works",
+      "pay": "bKash/Nagad payment",
+      "outlets": "More than one outlet",
+      "setup": "Setup fee",
+      "offline": "If the internet is down",
+      "privacy": "Data and privacy",
+      "start": "How do I start"
+    },
+    "answers": {
+      "price": {
+        "intro": "One plan: every table, every staff member, every screen. We take no commission on your sales.",
+        "offerIntro": "A limited-time offer is running now. When it ends, the price goes back to the regular price.",
+        "more": [
+          "You can run it free for the first 30 days.",
+          "Apart from that, the only other cost is the one-time setup fee, {{setup}} per restaurant."
+        ]
+      },
+      "what": [
+        "RestoQR is table-ordering, kitchen and billing software for restaurants in Bangladesh. All in Bangla, English one tap away.",
+        "Guests scan the QR code on the table, see the menu in their phone's browser and order. No app and no login.",
+        "The waiter checks and confirms, and the order goes to the kitchen. The cashier records the bill and payment, and you see sales reports and approve refunds.",
+        "RestoQR is not a food delivery app. Today's product is for dining at the table.",
+        "Coming: connections to delivery apps such as Foodpanda or Pathao, and receipt printers. We do not say when until we are sure."
+      ],
+      "order": {
+        "intro": "An order goes through four steps:",
+        "steps": [
+          "The guest scans the table's QR code, looks at the menu and sends the order.",
+          "The order reaches the waiter's phone. They check it and confirm it, or reject it with a reason if it is wrong.",
+          "Only confirmed orders appear on the kitchen board. When the kitchen taps start and ready, the waiter and the guest know.",
+          "The cashier takes the bill. The server works out prices, VAT and service charge itself."
+        ]
+      },
+      "pay": [
+        "Your guests' bills: guests pay you directly, by cash, bKash, Nagad or card. The cashier records the payment, with the TrxID for bKash and Nagad. We never hold your sales money.",
+        "RestoQR's monthly price: send it by bKash or Nagad. On the Subscription page of your account, submit the TrxID and the number you sent from. When we check it by hand and confirm, your term extends by 30 days. That can take a little time.",
+        "There is no online payment gateway yet."
+      ],
+      "outlets": {
+        "intro": [
+          "With more than one branch, every outlet keeps its own menu, tables, staff and books. One login switches outlets in one click, and you can see the sales of all outlets together.",
+          "Setup fee: {{setup}} for the main restaurant, plus {{outlet}}, one time, for each extra outlet. For example, 3 outlets come to {{three}} in total.",
+          "Each outlet's monthly price is the same as the main restaurant's, at the offer price while an offer runs.",
+          "There is a package discount when you renew all outlets together:"
+        ],
+        "tier": "{{min}} or more outlets: {{percent}}% off",
+        "outro": "After the discount the total is rounded to the nearest 100 taka. If you renew outlets one by one there is no package discount."
+      },
+      "setup": [
+        "Setup is a one-time fee, {{setup}} per restaurant. You pay it only the first time.",
+        "We stay with you while you set up the menu and photos, prepare the tables and QR codes for printing, and open the waiter, kitchen and cashier accounts.",
+        "If you have extra outlets, {{outlet}} more is added for each, one time."
+      ],
+      "offline": [
+        "The waiter's app can take orders without internet. Orders wait on the phone and go through once, by themselves, when the connection returns.",
+        "A guest's QR order comes over the internet. If the guest has no internet the waiter takes the order by hand, and work does not stop.",
+        "Billing, refunds and menu changes need the internet."
+      ],
+      "privacy": {
+        "intro": [
+          "Each restaurant's data is kept apart from every other restaurant's, at the database level. One cannot see another's information.",
+          "A guest does not need a name, phone or account to order. Passwords and PINs are stored hashed. We do not use your information for advertising and we do not sell it."
+        ],
+        "link": "Read the privacy policy"
+      },
+      "start": {
+        "intro": "Getting started is simple:",
+        "steps": [
+          "On the Open a new restaurant page, sign up with Google, no password needed. Or our team can open the account for you.",
+          "Add your menu, dish photos and tables. We can help with this.",
+          "Print the table QR codes and put them on the tables, then give your waiters, kitchen and cashier their accounts."
+        ],
+        "outro": "You can run it free for the first 30 days.",
+        "register": "Open a new restaurant",
+        "contact": "Contact us"
+      }
+    }
+  }
+}

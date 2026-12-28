@@ -35,6 +35,7 @@ const schema = z.object({
   TOTP_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'TOTP_ENCRYPTION_KEY must be 64 hex characters').optional(),
   // Superadmin must have 2FA before doing anything. Defaults on in production, off elsewhere.
   SUPERADMIN_2FA_REQUIRED: z.enum(['true', 'false']).optional(),
+  DEV_SKIP_2FA: z.enum(['true', 'false']).optional(),
   // Error reporting (04 §3). Unset = Sentry is a no-op. The release tag comes from the deploy (git sha / version).
   SENTRY_DSN: z.string().url().optional(),
   SENTRY_RELEASE: z.string().max(200).optional(),
@@ -47,6 +48,14 @@ const schema = z.object({
   // Cloudflare Turnstile (D54): the site key is public (sent to the SPA), the secret never leaves here.
   TURNSTILE_SITE_KEY: z.string().max(200).optional(),
   TURNSTILE_SECRET_KEY: z.string().max(200).optional(),
+  // Manual subscription payments (D67). The bKash/Nagad number owners send the monthly fee to (unset = the page says to contact RestoQR and
+  // submitting is refused) and the fee in paisa when no site offer runs. Neither is a secret, but the number lives only in .env.
+  SUBSCRIPTION_PAY_NUMBER: z.string().regex(/^\+?[0-9]{10,15}$/, 'SUBSCRIPTION_PAY_NUMBER must be digits, optionally starting with +').optional(),
+  SUBSCRIPTION_FEE_PAISA: z.string().regex(/^[1-9][0-9]{0,8}$/, 'SUBSCRIPTION_FEE_PAISA must be a positive whole number of paisa').default('199900').transform(Number),
+  // Site chat (D79). The key of the Google Gemini API (Generative Language REST, plain fetch) answers a visitor's typed question; it is
+  // sent only in the x-goog-api-key header and never returned or logged. Unset = the chat answers nothing by itself and hands over to the team.
+  GEMINI_API_KEY: z.string().max(200).optional(),
+  GEMINI_MODEL: z.string().max(80).optional(), // default gemini-3.5-flash-lite (src/modules/public/chat.service.js)
   SEED_SUPERADMIN_EMAIL: z.string().email().optional(),
   SEED_SUPERADMIN_PASSWORD: z.string().min(10).optional(),
 });
@@ -63,7 +72,15 @@ if (!parsed.success) {
 export const env = {
   ...parsed.data,
   SUPERADMIN_2FA_REQUIRED: (parsed.data.SUPERADMIN_2FA_REQUIRED ?? (parsed.data.NODE_ENV === 'production' ? 'true' : 'false')) === 'true',
+  // Local development only (set by the root `npm run dev`): the superadmin password step does not ask for an authenticator code,
+  // because a local API cannot open a secret that the hosted API sealed with its own TOTP_ENCRYPTION_KEY. It only works when
+  // NODE_ENV is 'development'; any other value is ignored, and production refuses to start with it set (below).
+  DEV_SKIP_2FA: parsed.data.DEV_SKIP_2FA === 'true' && parsed.data.NODE_ENV === 'development',
 };
+if (parsed.data.DEV_SKIP_2FA === 'true' && parsed.data.NODE_ENV === 'production') {
+  console.error('Invalid environment configuration:\n  DEV_SKIP_2FA: must not be set in production (it turns the superadmin second factor off)');
+  process.exit(1);
+}
 if (env.SUPERADMIN_2FA_REQUIRED && !env.TOTP_ENCRYPTION_KEY) {
   console.error('Invalid environment configuration:\n  TOTP_ENCRYPTION_KEY: required when SUPERADMIN_2FA_REQUIRED is on (generate with `openssl rand -hex 32`)');
   process.exit(1);

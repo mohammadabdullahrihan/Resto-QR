@@ -15,6 +15,7 @@ export function toPublicUser(u) {
     isActive: u.isActive !== false,
     mustChangePassword: u.mustChangePassword === true,
     avatarUrl: u.avatarUrl ?? null,
+    isGroupOwner: Boolean(u.groupId && u.role === 'owner'), // D71: the group id itself never leaves the server
   };
 }
 
@@ -50,6 +51,7 @@ export function toTenantRestaurant(r) {
     },
     plan: r.plan,
     subscriptionStatus: r.subscriptionStatus,
+    paidUntil: r.paidUntil ?? null,
   };
 }
 
@@ -72,7 +74,102 @@ export function toSuperRestaurant(r) {
   return { ...toTenantRestaurant(r), createdAt: r.createdAt ?? null };
 }
 
-/** A contact-form message for the super admin's inbox (allowlist: nothing else of the document leaves the server). */
+/** One idle free restaurant on the platform's clean-up list (D86). Allowlist: no phone, settings, owner or any order or user content. */
+export function toIdleRestaurant({ restaurant, lastOrderAt, lastLoginAt, lastActivityAt, orders, idleDays }) {
+  return {
+    id: idOf(restaurant),
+    name: restaurant.name,
+    slug: restaurant.slug,
+    createdAt: restaurant.createdAt ?? null,
+    lastOrderAt: lastOrderAt ?? null,
+    lastLoginAt: lastLoginAt ?? null,
+    lastActivityAt,
+    orders,
+    idleDays,
+  };
+}
+
+/** Platform view of one restaurant's detail: the restaurant plus its outlet group (D71). `siblings` are the OTHER restaurants of the group. */
+export function toSuperRestaurantDetail(r, siblings = []) {
+  return {
+    ...toSuperRestaurant(r),
+    groupId: r.groupId ? idOf(r.groupId) : null,
+    outlets: siblings.map((s) => ({ id: idOf(s), name: s.name, slug: s.slug })),
+  };
+}
+
+/** One outlet in the group owner's switcher (D71). Allowlist: no plan, phone, settings or group id. */
+export function toOutletSummary(r, currentId) {
+  return {
+    id: idOf(r),
+    name: r.name,
+    slug: r.slug,
+    isCurrent: String(idOf(r)) === String(currentId),
+    subscriptionStatus: r.subscriptionStatus,
+    paidUntil: r.paidUntil ?? null,
+  };
+}
+
+/** One outlet's row of the group's combined sales (D71). `sales` is a salesReport result; money is integer paisa. */
+export function toOutletSales(r, sales) {
+  return { id: idOf(r), name: r.name, orders: sales.orders, gross: sales.gross, refunds: sales.refunds, net: sales.net };
+}
+
+/** The same row for today's overview, with the number of tables that have an open bill. */
+export function toOutletToday(r, sales, openTables) {
+  return { ...toOutletSales(r, sales), openTables };
+}
+
+/** One location of the owner's group on the subscription page (D76). Allowlist: no plan, phone, settings or group id. */
+export function toSubscriptionOutlet(r, currentId) {
+  return {
+    id: idOf(r),
+    name: r.name,
+    slug: r.slug,
+    subscriptionStatus: r.subscriptionStatus,
+    paidUntil: r.paidUntil ?? null,
+    current: String(idOf(r)) === String(currentId),
+  };
+}
+
+/** What renewing every non-suspended location together costs (D76); all four numbers are computed by the server. */
+export function toSubscriptionPackage(p) {
+  return p ? { discountPercent: p.discountPercent, count: p.count, totalPaisa: p.totalPaisa, plainTotalPaisa: p.plainTotalPaisa } : null;
+}
+
+/**
+ * A subscription payment as the restaurant's owner sees it (D67). Not the reviewer's id, not the submitter's. `covers` (D76) are the locations it
+ * renews, as restaurant documents the caller looked up (the payer itself when it names none); only id and name are used.
+ */
+export function toTenantSubscriptionPayment(p, covers = []) {
+  return {
+    id: idOf(p),
+    method: p.method,
+    trxId: p.trxId,
+    senderNumber: p.senderNumber,
+    expectedPaisa: p.expectedPaisa,
+    status: p.status,
+    rejectReason: p.rejectReason ?? null,
+    periodStart: p.periodStart ?? null,
+    periodEnd: p.periodEnd ?? null,
+    createdAt: p.createdAt ?? null,
+    reviewedAt: p.reviewedAt ?? null,
+    covers: covers.map((r) => ({ id: idOf(r), name: r.name })),
+  };
+}
+
+/** The same payment for the super admin's queue, with the restaurant it belongs to (`restaurant` is the restaurant document or null if it is gone). */
+export function toSuperSubscriptionPayment(p, restaurant, covers = []) {
+  return {
+    ...toTenantSubscriptionPayment(p),
+    covers: covers.map((r) => ({ id: idOf(r), name: r.name, slug: r.slug })),
+    restaurantId: idOf(p.restaurantId),
+    restaurant: restaurant ? { id: idOf(restaurant), name: restaurant.name, slug: restaurant.slug } : null,
+    reviewedBy: p.reviewedBy ? idOf(p.reviewedBy) : null,
+  };
+}
+
+/** A contact-form message or site-chat lead for the super admin's inbox (allowlist: nothing else of the document leaves the server). */
 export function toInquiry(i) {
   return {
     id: String(i._id),
@@ -82,10 +179,38 @@ export function toInquiry(i) {
     restaurantName: i.restaurantName ?? null,
     message: i.message,
     lang: i.lang,
+    source: i.source ?? 'contact', // rows from before D79 have no value
     status: i.status,
     createdAt: i.createdAt ?? null,
     readAt: i.readAt ?? null,
     handledAt: i.handledAt ?? null,
+  };
+}
+
+const percentOff = (regular, offer) => Math.round(((regular - offer) * 100) / regular);
+
+/** The running offer as the public website sees it (allowlist; no ids, no audit data). */
+export function toPublicOffer(o) {
+  return {
+    regularPaisa: o.regularPaisa,
+    offerPaisa: o.offerPaisa,
+    savePaisa: o.regularPaisa - o.offerPaisa,
+    percentOff: percentOff(o.regularPaisa, o.offerPaisa),
+    endsAt: new Date(o.endsAt).toISOString(),
+    labelBn: o.labelBn ?? null,
+    labelEn: o.labelEn ?? null,
+  };
+}
+
+/** The offer for the super admin's screen: the public fields plus whether it is switched on and really running. */
+export function toSuperOffer(o, now = new Date()) {
+  return {
+    ...toPublicOffer(o),
+    active: o.active,
+    running: Boolean(o.active && o.endsAt > now),
+    startedAt: o.startedAt ?? null,
+    endedAt: o.endedAt ?? null,
+    updatedAt: o.updatedAt ?? null,
   };
 }
 
@@ -351,7 +476,7 @@ const redact = (v) => {
 };
 
 /** One line of the audit trail. `actor` is the user document (name/role) or undefined if it is gone. */
-export function toAuditEntry(a, actor) {
+export function toAuditEntry(a, actor, context = null) {
   return {
     id: idOf(a),
     action: a.action,
@@ -363,6 +488,7 @@ export function toAuditEntry(a, actor) {
     before: a.before == null ? null : redact(a.before.toObject?.() ?? a.before),
     after: a.after == null ? null : redact(a.after.toObject?.() ?? a.after),
     ip: a.ip ?? null,
+    context: context ?? null, // the order, table, payment and refund details the owner reads the entry with; allowlisted in audit.service.js
     createdAt: a.createdAt,
   };
 }

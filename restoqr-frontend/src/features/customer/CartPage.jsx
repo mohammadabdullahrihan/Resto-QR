@@ -188,7 +188,7 @@ export default function CartPage() {
           } else if (code === 'NOT_FOUND') {
             refetchEntry(); // an item was removed from the menu: the fresh menu marks the line
             setFailure({ message: t('customer.cart.itemsGone') });
-          } else if (code === 'ORDERS_DISABLED') {
+          } else if (code === 'ORDERS_DISABLED' || code === 'PLAN_LIMIT') {
             refetchEntry();
             setFailure({ message: errorMessage(t, err) });
           } else if (code === 'NETWORK') {

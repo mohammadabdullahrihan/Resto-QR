@@ -51,11 +51,14 @@ function rng(seed) {
   return { next, int, pick, weighted, chance: (p) => next() < p };
 }
 
+// The sample restaurant is a paying one (D82): a paid plan and a month paid for, so the subscription page shows a running subscription, not "free, no payment yet".
+const PAID = { plan: 'qr_kitchen', paidUntil: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000) };
+
 /** Create the restaurant, people, menu and tables. Returns null when the restaurant already exists. */
 async function createFoundation() {
   return runUnscoped(async () => {
     if (await Restaurant.exists({ slug: SAMPLE.slug })) return null;
-    const restaurant = await Restaurant.create({ name: SAMPLE.name, slug: SAMPLE.slug, vatPercent: SAMPLE.vatPercent, serviceChargePercent: SAMPLE.serviceChargePercent, phone: SAMPLE.phone, address: SAMPLE.address });
+    const restaurant = await Restaurant.create({ name: SAMPLE.name, slug: SAMPLE.slug, vatPercent: SAMPLE.vatPercent, serviceChargePercent: SAMPLE.serviceChargePercent, phone: SAMPLE.phone, address: SAMPLE.address, ...PAID });
     const out = { restaurant, users: {}, items: [], tables: [] };
     try {
       await runWithTenant(restaurant._id, async () => {

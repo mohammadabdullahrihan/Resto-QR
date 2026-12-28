@@ -18,6 +18,9 @@ export const useRestaurants = () =>
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
+/** D86: free restaurants nobody has used for `days` days, longest idle first: { days, items }. */
+export const useIdleRestaurants = (days) => useQuery({ queryKey: ['super', 'idle', days], queryFn: () => api(`/super/restaurants/idle?days=${days}`) });
+
 /** One restaurant with its user/table counts: { restaurant, counts }. */
 export const useRestaurant = (id) => useQuery({ queryKey: superKeys.one(id), queryFn: () => api(`/super/restaurants/${id}`) });
 
@@ -28,6 +31,33 @@ export function useCreateRestaurant() {
     gcTime: 0, // the temporary password in the response must not linger in the mutation cache
     mutationFn: (body) => api('/super/restaurants', { method: 'POST', body }),
     onSuccess: () => qc.invalidateQueries({ queryKey: superKeys.list }),
+  });
+}
+
+/**
+ * Add an outlet to a restaurant's group (D71): { id (the source restaurant), name, slug, phone?, address? }. Resolves to the new outlet
+ * (VAT, service charge and plan start as the source's). The list and the source's detail (its sibling outlets) are refetched.
+ */
+export function useCreateOutlet() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }) => api(`/super/restaurants/${id}/outlets`, { method: 'POST', body }).then((r) => r.restaurant),
+    onSuccess: (_outlet, { id }) => {
+      qc.invalidateQueries({ queryKey: superKeys.list });
+      qc.invalidateQueries({ queryKey: superKeys.one(id) });
+    },
+  });
+}
+
+/** Delete a restaurant that never paid, with all its data (D82). The body carries its code. */
+export function useDeleteRestaurant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, confirmSlug }) => api(`/super/restaurants/${id}`, { method: 'DELETE', body: { confirmSlug } }),
+    onSuccess: (_res, { id }) => {
+      qc.invalidateQueries({ queryKey: superKeys.list });
+      qc.removeQueries({ queryKey: superKeys.one(id) });
+    },
   });
 }
 
@@ -74,5 +104,50 @@ export function useSetInquiryStatus() {
   return useMutation({
     mutationFn: ({ id, status }) => api(`/super/inquiries/${id}`, { method: 'PATCH', body: { status } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: inquiryKeys.all }),
+  });
+}
+
+// ---- S6 subscription payments (D67): TrxIDs the restaurants submitted. Keys start with ['super', 'payments'] so one invalidate refreshes the list, the tab counts and the nav badge.
+export const paymentKeys = {
+  all: ['super', 'payments'],
+  list: (status) => ['super', 'payments', 'list', status],
+  counts: ['super', 'payments', 'counts'],
+};
+
+/** Payments of one status ('pending' | 'confirmed' | 'rejected' | 'all'), newest first, cursor-paged: { items, nextCursor, counts } per page. */
+export const useSubscriptionPayments = (status) =>
+  useInfiniteQuery({
+    queryKey: paymentKeys.list(status),
+    queryFn: ({ pageParam }) => api(`/super/subscription-payments?limit=${LIMIT}&status=${status}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
+    initialPageParam: null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+
+/** { pending, confirmed, rejected } for the tabs and the nav badge: one cheap request (limit 1). Re-checked every minute. */
+export const usePaymentCounts = () =>
+  useQuery({
+    queryKey: paymentKeys.counts,
+    queryFn: () => api('/super/subscription-payments?limit=1&status=pending'),
+    select: (res) => res.counts,
+    refetchInterval: 60_000,
+  });
+
+const afterDecision = (qc) => qc.invalidateQueries({ queryKey: paymentKeys.all });
+
+/** Confirm a pending payment (extends the restaurant's paidUntil by 30 days on the server). Lists and counts are refetched, also on PAYMENT_STATE_INVALID. */
+export function useConfirmPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => api(`/super/subscription-payments/${id}/confirm`, { method: 'POST' }),
+    onSettled: () => afterDecision(qc),
+  });
+}
+
+/** Reject a pending payment with a reason (1-200 characters). */
+export function useRejectPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }) => api(`/super/subscription-payments/${id}/reject`, { method: 'POST', body: { reason } }),
+    onSettled: () => afterDecision(qc),
   });
 }

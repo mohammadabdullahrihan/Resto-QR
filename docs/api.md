@@ -3,7 +3,7 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-86 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+105 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## /
 
@@ -15,7 +15,7 @@
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
-| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(34 values), actorId?: string, from?: string, to?: string | — |
+| GET | `/api/v1/audit` | owner, manager (staff token) | query: limit?: integer, cursor?: string, action?: enum(43 values), actorId?: string, from?: string, to?: string | — |
 
 ## auth
 
@@ -82,6 +82,16 @@
 | PATCH | `/api/v1/orders/:id/reject` | owner, manager, waiter (staff token) | params: id: string<br>body: reasonCode: out_of_stock\|wrong_table\|duplicate\|kitchen_closed\|other, note?: string | — |
 | PATCH | `/api/v1/orders/:id/status` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string<br>body: status: preparing\|ready\|served | — |
 
+## outlets
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/outlets` | owner (staff token) | — | — |
+| POST | `/api/v1/outlets/copy-menu` | owner (staff token) | body: fromRestaurantId: string | — |
+| GET | `/api/v1/outlets/overview` | owner (staff token) | — | — |
+| GET | `/api/v1/outlets/report` | owner (staff token) | query: from?: string, to?: string | — |
+| POST | `/api/v1/outlets/switch` | owner (staff token) | body: restaurantId: string | outlet switch: 30 / 10 min / user |
+
 ## payments
 
 | Method | Path | Who | Request | Limits |
@@ -93,7 +103,10 @@
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
 | POST | `/api/v1/public/calls` | table token | body: type: waiter\|bill | — |
+| POST | `/api/v1/public/chat/message` | public | body: chatToken: string, message: string, history?: object[], lang?: bn\|en | chat message: 30 / hour / IP, chat message: 8 / min / chat token |
+| POST | `/api/v1/public/chat/start` | public | body: name: string, phone: string, lang?: bn\|en, website?: string | chat start: 10 / hour / IP |
 | POST | `/api/v1/public/contact` | public | body: name: string, phone: string, email?: string, restaurantName?: string, message: string, lang?: bn\|en, website?: string | contact form: 5 / hour / IP |
+| GET | `/api/v1/public/offer` | public | — | QR entry: 120 / 10 min / IP |
 | POST | `/api/v1/public/orders` | table token | body: clientOrderId: uuid, items: object[], tableNote?: string | — |
 | GET | `/api/v1/public/orders/:id` | table token | params: id: string | — |
 | POST | `/api/v1/public/orders/:id/cancel` | table token | params: id: string | — |
@@ -132,18 +145,30 @@
 | POST | `/api/v1/sessions/:id/bill` | owner, manager, cashier (staff token) | params: id: string | — |
 | POST | `/api/v1/sessions/:id/close` | owner, manager (staff token) | params: id: string<br>body: note?: string | — |
 
+## subscription
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/subscription` | owner (staff token) | — | — |
+| POST | `/api/v1/subscription/payments` | owner (staff token) | body: method: bkash\|nagad, trxId: string, senderNumber: string, restaurantIds?: string[] | — |
+
 ## super
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
 | GET | `/api/v1/super/inquiries` | superadmin (staff token) | query: status?: new\|read\|handled, limit?: integer, cursor?: string | — |
 | PATCH | `/api/v1/super/inquiries/:id` | superadmin (staff token) | params: id: string<br>body: status: new\|read\|handled | — |
+| DELETE | `/api/v1/super/offer` | superadmin (staff token) | — | — |
+| GET | `/api/v1/super/offer` | superadmin (staff token) | — | — |
+| PUT | `/api/v1/super/offer` | superadmin (staff token) | body: regularPaisa: integer, offerPaisa: integer, endsAt: string, labelBn?: string, labelEn?: string | — |
 | GET | `/api/v1/super/restaurants` | superadmin (staff token) | query: limit?: integer, cursor?: string | — |
 | POST | `/api/v1/super/restaurants` | superadmin (staff token) | body: name: string, slug: string, vatPercent?: number, serviceChargePercent?: number, plan?: free\|qr_basic\|qr_kitchen, phone?: string, address?: string, owner: object | — |
+| DELETE | `/api/v1/super/restaurants/:id` | superadmin (staff token) | params: id: string<br>body: confirmSlug: string | — |
 | GET | `/api/v1/super/restaurants/:id` | superadmin (staff token) | params: id: string | — |
+| POST | `/api/v1/super/restaurants/:id/outlets` | superadmin (staff token) | params: id: string<br>body: name: string, slug: string, phone?: string, address?: string | — |
 | PATCH | `/api/v1/super/restaurants/:id/suspend` | superadmin (staff token) | params: id: string | — |
 | PATCH | `/api/v1/super/restaurants/:id/unsuspend` | superadmin (staff token) | params: id: string | — |
-| GET | `/api/v1/super/restaurants/:id/view/audit` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, action?: enum(34 values), actorId?: string, from?: string, to?: string | — |
+| GET | `/api/v1/super/restaurants/:id/view/audit` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, action?: enum(43 values), actorId?: string, from?: string, to?: string | — |
 | GET | `/api/v1/super/restaurants/:id/view/menu` | superadmin (staff token) | params: id: string<br>query: categoryId?: string, active?: true\|false, available?: true\|false | — |
 | GET | `/api/v1/super/restaurants/:id/view/overview` | superadmin (staff token) | params: id: string | — |
 | GET | `/api/v1/super/restaurants/:id/view/refunds` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, status?: requested\|approved\|denied, paymentId?: string | — |
@@ -151,6 +176,10 @@
 | GET | `/api/v1/super/restaurants/:id/view/reports/top-items` | superadmin (staff token) | params: id: string<br>query: from?: string, to?: string, limit?: integer | — |
 | GET | `/api/v1/super/restaurants/:id/view/staff` | superadmin (staff token) | params: id: string<br>query: limit?: integer, cursor?: string, role?: owner\|manager\|cashier\|waiter\|kitchen, active?: true\|false | — |
 | GET | `/api/v1/super/restaurants/:id/view/tables` | superadmin (staff token) | params: id: string<br>query: active?: true\|false | — |
+| GET | `/api/v1/super/restaurants/idle` | superadmin (staff token) | query: days?: integer | — |
+| GET | `/api/v1/super/subscription-payments` | superadmin (staff token) | query: status?: pending\|confirmed\|rejected\|all, restaurantId?: string, limit?: integer, cursor?: string | — |
+| POST | `/api/v1/super/subscription-payments/:id/confirm` | superadmin (staff token) | params: id: string | — |
+| POST | `/api/v1/super/subscription-payments/:id/reject` | superadmin (staff token) | params: id: string<br>body: reason: string | — |
 
 ## tables
 

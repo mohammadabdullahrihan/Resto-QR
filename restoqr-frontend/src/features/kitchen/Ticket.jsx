@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, CheckCheck, Clock, Flame, Hourglass, StickyNote } from 'lucide-react';
+import { AlertTriangle, Check, CheckCheck, Clock, Flame, Hourglass, Printer, StickyNote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, cx } from '../../components/ui/index.js';
 import { elapsedSeconds, mmss } from '../../lib/format.js';
@@ -23,7 +23,7 @@ const BAR = { ok: 'bg-success', warn: 'bg-warning', late: 'bg-danger' };
 const toneFor = (seconds) => (seconds >= LATE_AFTER_S ? 'late' : seconds >= WARN_AFTER_S ? 'warn' : 'ok');
 
 /** One kitchen ticket: order no, table, timer, item lines (big quantity, notes highlighted), and the one big action. */
-export default function Ticket({ order, now, online, busy, onAdvance, onItemReady }) {
+export default function Ticket({ order, now, online, busy, onAdvance, onItemReady, onPrint }) {
   const { t } = useTranslation();
   const photos = useDishPhotos();
   const seconds = elapsedSeconds(order.confirmedAt ?? order.placedAt, now);
@@ -122,12 +122,18 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
         )}
 
         {order.pending && <p className="mt-3 text-base text-warning">{t('kitchen.queued')}</p>}
-        {action && (
-          <Button size="lg" className="mt-4 w-full" loading={busy} onClick={() => onAdvance(order)} aria-label={t(`kitchen.${action[1]}`, { orderNo: order.orderNo })}>
-            <ActionIcon aria-hidden="true" className="size-6" />
-            {t(`kitchen.${action[0]}`)}
+        <div className="mt-4 flex gap-2">
+          <Button variant="secondary" size="lg" className="shrink-0" onClick={() => onPrint(order)} aria-label={t('kitchen.print.tokenAria', { orderNo: order.orderNo })}>
+            <Printer aria-hidden="true" className="size-5" />
+            {t('kitchen.print.token')}
           </Button>
-        )}
+          {action && (
+            <Button size="lg" className="min-w-0 flex-1" loading={busy} onClick={() => onAdvance(order)} aria-label={t(`kitchen.${action[1]}`, { orderNo: order.orderNo })}>
+              <ActionIcon aria-hidden="true" className="size-6" />
+              {t(`kitchen.${action[0]}`)}
+            </Button>
+          )}
+        </div>
       </div>
     </article>
   );

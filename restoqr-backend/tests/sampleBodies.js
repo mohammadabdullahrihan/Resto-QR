@@ -29,6 +29,12 @@ export const BODY = {
   'POST /users': () => ({ name: 'n', role: 'cashier', email: `${uniq()}@x.test` }),
   'PATCH /users/:id': () => ({ name: 'n' }),
   'POST /users/:id/reset-pin': () => ({ pin: '654321' }),
+  'POST /outlets/switch': () => ({ restaurantId: GHOST }),
+  'POST /outlets/copy-menu': () => ({ fromRestaurantId: GHOST }),
+  'POST /super/restaurants/:id/outlets': () => ({ name: 'Branch', slug: `s-${uniq()}` }),
+  'DELETE /super/restaurants/:id': () => ({ confirmSlug: 'not-the-code' }),
+  'POST /subscription/payments': () => ({ method: 'bkash', trxId: `T${uniq().toUpperCase().padEnd(9, '0')}`, senderNumber: '01712345678' }),
+  'POST /super/subscription-payments/:id/reject': () => ({ reason: 'not found in the statement' }),
   'PATCH /super/inquiries/:id': () => ({ status: 'read' }),
   'POST /super/restaurants': () => ({ name: 'N', slug: `s-${uniq()}`, owner: { name: 'O', email: `${uniq()}@x.test` } }),
 };

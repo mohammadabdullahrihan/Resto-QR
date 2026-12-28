@@ -6,6 +6,7 @@ import { nextOrderNo } from '../../models/Counter.js';
 import { dhakaDate } from '../../utils/time.js';
 import { getTenantId } from '../../utils/tenantContext.js';
 import { runSerially } from '../../utils/keyedQueue.js';
+import { FREE_PLAN_MONTHLY_ORDERS, monthStartOf } from '../../utils/planLimits.js';
 import { AppError, conflict, forbidden, notFound } from '../../utils/errors.js';
 import { buildLines, totalsFor, loadRestaurant, toOrderItems } from './orderPricing.js';
 import { emitOrderNew, emitOrderConfirmed } from './orders.events.js';
@@ -39,6 +40,12 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
   const restaurant = await loadRestaurant(restaurantId);
   if (restaurant.subscriptionStatus === 'suspended') throw forbidden('This restaurant is currently unavailable', 'ACCOUNT_SUSPENDED');
   if (restaurant.settings?.ordersEnabled === false) throw new AppError(409, 'ORDERS_DISABLED', 'This restaurant is not taking orders right now');
+
+  if (restaurant.plan === 'free') {
+    // D85. Counted inside the tenant context, so only this restaurant's orders; the (restaurantId, orderDate, orderNo) index serves it.
+    const used = await Order.countDocuments({ orderDate: { $gte: monthStartOf() }, status: { $nin: ['rejected', 'cancelled'] } });
+    if (used >= FREE_PLAN_MONTHLY_ORDERS) throw new AppError(409, 'PLAN_LIMIT', 'This restaurant has used its free orders for this month');
+  }
 
   const table = await Table.findOne({ _id: tableId, isActive: true });
   if (!table) throw notFound();

@@ -20,6 +20,9 @@
     "OVER_REFUND": "More than what is left of the payment",
     "REFUND_STATE_INVALID": "This refund was already decided",
     "SELF_APPROVAL": "You cannot approve your own request",
-    "PIN_LOCKED": "PIN locked for now, try again in 5 minutes"
+    "PIN_LOCKED": "PIN locked for now, try again in 5 minutes",
+    "PAYMENT_PENDING": "Your previous payment is still waiting for review",
+    "PAYMENT_STATE_INVALID": "This payment was already decided",
+    "PAYMENTS_NOT_CONFIGURED": "Payments are not set up yet, contact RestoQR"
   }
 }

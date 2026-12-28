@@ -1,7 +1,18 @@
 import { User } from '../src/models/User.js';
 import { Restaurant } from '../src/models/Restaurant.js';
 import { Table } from '../src/models/Table.js';
-import { toPublicUser, toPublicRestaurant, toTenantRestaurant, toStaffOrder, toTable } from '../src/models/dto.js';
+import { SubscriptionPayment } from '../src/models/SubscriptionPayment.js';
+import {
+  toPublicUser,
+  toPublicRestaurant,
+  toTenantRestaurant,
+  toStaffOrder,
+  toTable,
+  toTenantSubscriptionPayment,
+  toSuperSubscriptionPayment,
+  toSubscriptionOutlet,
+  toSubscriptionPackage,
+} from '../src/models/dto.js';
 
 // Anything matching this must never appear in an API response, at any depth.
 const FORBIDDEN_KEY = /hash|secret|token|totp|lock|failed|attempt|^password$|^pin$/i;
@@ -26,7 +37,7 @@ const fullUser = () =>
 describe('toPublicUser', () => {
   test('exposes only the allowlisted fields', () => {
     const dto = toPublicUser(fullUser());
-    expect(Object.keys(dto).sort()).toEqual(['avatarUrl', 'email', 'id', 'isActive', 'mustChangePassword', 'name', 'restaurantId', 'role']);
+    expect(Object.keys(dto).sort()).toEqual(['avatarUrl', 'email', 'id', 'isActive', 'isGroupOwner', 'mustChangePassword', 'name', 'restaurantId', 'role']);
     expect(dto).toMatchObject({ name: 'Rina', role: 'manager', mustChangePassword: true, isActive: true });
     expect(typeof dto.id).toBe('string');
     expect(dto.restaurantId).toBe('64b7f0c2a1b2c3d4e5f60718');
@@ -57,6 +68,7 @@ describe('toPublicUser', () => {
       isActive: true,
       mustChangePassword: false,
       avatarUrl: null,
+      isGroupOwner: false,
     });
   });
 });
@@ -119,5 +131,38 @@ describe('toTable', () => {
       expect(keysDeep(out)).not.toContain('lastCallAt');
       expect(JSON.stringify(out)).not.toMatch(/lastCall/);
     }
+  });
+});
+
+describe('subscription payment covers (D76)', () => {
+  const payer = '64b7f0c2a1b2c3d4e5f60718';
+  const leaky = { _id: '64b7f0c2a1b2c3d4e5f60719', name: 'Gulshan', slug: 'gulshan', phone: '01700000000', groupId: '64b7f0c2a1b2c3d4e5f60718', passwordHash: 'leak', settings: { x: 1 } };
+  const payment = () =>
+    new SubscriptionPayment({ restaurantId: payer, method: 'bkash', trxId: 'COVERS0001', senderNumber: '01712345678', expectedPaisa: 399_800, submittedBy: payer, coversRestaurantIds: [leaky._id] });
+
+  test('the owner list carries only {id, name}; the super list adds the slug; nothing else of the restaurant leaves', () => {
+    const owner = toTenantSubscriptionPayment(payment(), [leaky]);
+    const sup = toSuperSubscriptionPayment(payment(), leaky, [leaky]);
+    expect(owner.covers).toEqual([{ id: leaky._id, name: 'Gulshan' }]);
+    expect(sup.covers).toEqual([{ id: leaky._id, name: 'Gulshan', slug: 'gulshan' }]);
+    for (const dto of [owner, sup]) {
+      expect(JSON.stringify(dto)).not.toMatch(/leak|01700000000|groupId|settings/);
+      expect(keysDeep(dto).filter((k) => FORBIDDEN_KEY.test(k))).toEqual([]);
+      expect(dto).not.toHaveProperty('coversRestaurantIds');
+      expect(dto).not.toHaveProperty('periods');
+    }
+  });
+
+  test('without a lookup the list is empty, never the raw ids', () => {
+    expect(toTenantSubscriptionPayment(payment()).covers).toEqual([]);
+    expect(toSuperSubscriptionPayment(payment(), null).covers).toEqual([]);
+  });
+
+  test('the subscription page outlet row and package are allowlists', () => {
+    const row = toSubscriptionOutlet({ ...leaky, subscriptionStatus: 'past_due', paidUntil: null, plan: 'qr_full' }, leaky._id);
+    expect(row).toEqual({ id: leaky._id, name: 'Gulshan', slug: 'gulshan', subscriptionStatus: 'past_due', paidUntil: null, current: true });
+    expect(toSubscriptionOutlet(leaky, payer).current).toBe(false);
+    expect(toSubscriptionPackage({ discountPercent: 10, count: 4, totalPaisa: 1, plainTotalPaisa: 2, secret: 'leak' })).toEqual({ discountPercent: 10, count: 4, totalPaisa: 1, plainTotalPaisa: 2 });
+    expect(toSubscriptionPackage(null)).toBeNull();
   });
 });

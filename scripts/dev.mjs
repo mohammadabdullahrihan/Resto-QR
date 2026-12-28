@@ -160,6 +160,7 @@ const apiEnv = {
   MONGODB_URI: mongoUri,
   PORT: String(API_PORT),
   CLIENT_ORIGINS: `http://localhost:${WEB_PORT},http://127.0.0.1:${WEB_PORT}`,
+  DEV_SKIP_2FA: 'true', // local runs never ask for the authenticator code (the hosted API's TOTP key is not on this machine); the API ignores it outside NODE_ENV=development
   LOG_LEVEL: process.env.LOG_LEVEL || 'warn', // one terminal shows three programs: keep the API to warnings and errors (LOG_LEVEL=info for every request)
 };
 const superEmail = beEnv.SEED_SUPERADMIN_EMAIL || 'super@restoqr.test';

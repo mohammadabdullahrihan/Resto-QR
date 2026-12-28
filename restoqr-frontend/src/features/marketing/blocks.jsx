@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, ExternalLink, Phone } from 'lucide-react';
 import { buttonClass, cx, WhatsAppIcon } from '../../components/ui/index.js';
-import { Reveal, Stagger, StaggerItem } from '../../components/motion/index.js';
+import { Reveal, ScrollGrow, Stagger, StaggerItem } from '../../components/motion/index.js';
 import { PhotoStack } from './Photos.jsx';
 import { CONTACT } from './site.js';
 
@@ -16,7 +16,7 @@ export const Group = (props) => <Stagger data-motion {...props} />;
 export const GroupItem = (props) => <StaggerItem data-motion {...props} />;
 
 /** The look of a soft card (the hero's): ring-tone border, wide soft shadow (add bg-surface, or bg-bg on a white band), a small lift on hover (the CSS `translate` property, so it never fights Framer's `transform`). */
-export const SOFT_CARD = 'rounded-3xl border-2 border-surface p-6 elevate-md transition-lift hover:-translate-y-1 hover:elevate-lg motion-reduce:hover:translate-y-0 md:p-8';
+export const SOFT_CARD = 'min-w-0 rounded-3xl border-2 border-surface p-6 elevate-md transition-lift hover:-translate-y-1 hover:elevate-lg motion-reduce:hover:translate-y-0 md:p-8';
 
 // tone: none = the page ground, alt = a white band, soft = a brand-tint band. Two sections never share a tone in a row.
 const TONES = { alt: 'bg-surface', soft: 'bg-brand-soft' };
@@ -81,6 +81,7 @@ export function ClosingCta() {
   const { t } = useTranslation();
   return (
     <Section>
+      <ScrollGrow>
       <Rise className="grid gap-8 rounded-3xl bg-primary p-8 text-primary-text elevate-lg md:p-14 lg:grid-cols-12 lg:items-end">
         <div className="lg:col-span-7">
           <PhotoStack className="mb-6" size="size-14" names={['kacchi-biryani', 'fried-hilsa', 'prawn-malaikari', 'gulab-jamun']} />
@@ -100,6 +101,7 @@ export function ClosingCta() {
           </Link>
         </div>
       </Rise>
+      </ScrollGrow>
     </Section>
   );
 }

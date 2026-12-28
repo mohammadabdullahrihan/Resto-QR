@@ -1,3 +1,4 @@
+import Compare from './CompareSection.jsx';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check } from 'lucide-react';
@@ -9,6 +10,7 @@ import RoleBadge from './RoleBadge.jsx';
 import { ClosingCta, Group, GroupItem, Heading, MoreLink, Rise, Section, SOFT_CARD } from './blocks.jsx';
 import { Fragment, VerifyFragment } from './Fragments.jsx';
 import { PriceCard } from './PricingSections.jsx';
+import Connects from './Connects.jsx';
 import { Strip } from './Photos.jsx';
 import { photo, photoSize, ROLES, STEPS, usePageMeta } from './site.js';
 
@@ -249,7 +251,9 @@ export default function HomePage() {
       <Roles />
       <ScreenTour />
       <Highlights />
+      <Connects />
       <PriceLine />
+      <Compare compact tone="soft" />
       <ClosingCta />
     </>
   );

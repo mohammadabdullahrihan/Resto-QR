@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Illustration } from '../../components/ui/index.js';
+import ShieldHero from './ShieldHero.jsx';
 import { MotionRoot, m } from '../../components/motion/index.js';
 import AuthTopBar, { SkipLink } from './AuthTopBar.jsx';
 import useArrivalFocus from './useArrivalFocus.js';
@@ -28,7 +29,7 @@ export default function AuthShell({ title, intro, scene, children, headingRef, h
           {/* The 3D picture sits half over the card's top edge (the home hero's language), then the title with real room below it. */}
           {scene && (
             <div className="-mt-14 mb-5 flex justify-center print:hidden">
-              <Illustration name={scene} />
+              {scene === 'shield' ? <ShieldHero /> : <Illustration name={scene} />}
             </div>
           )}
           <h1 id="auth-title" ref={heading} tabIndex={-1} className="type-title text-text focus:outline-none">

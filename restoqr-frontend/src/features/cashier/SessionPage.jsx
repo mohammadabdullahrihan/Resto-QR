@@ -7,10 +7,12 @@ import PageHeader from '../../components/PageHeader.jsx';
 import BackLink from '../../components/staff/BackLink.jsx';
 import SoftCard from '../../components/staff/SoftCard.jsx';
 import SuccessBurst from '../../components/staff/SuccessBurst.jsx';
+import PaperSelect from '../../components/staff/PaperSelect.jsx';
 import { Banner, Button, buttonClass, ConfirmDialog, cx, IconTile, LoadingStatus, Money, PriceTag, Skeleton, toast } from '../../components/ui/index.js';
 import { useAuthStore } from '../../stores/authStore.js';
 import { errorCode, errorMessage, isNetworkError } from '../../lib/errors.js';
 import { formatTaka } from '../../lib/money.js';
+import { getPaper, savePaper } from '../../lib/printPaper.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import BillOrders from './BillOrders.jsx';
 import PaymentForm from './PaymentForm.jsx';
@@ -30,6 +32,11 @@ export default function SessionPage() {
   const online = useOnline();
   const bill = useSessionBill(id);
   const restaurant = useRestaurant();
+  const [paper, setPaper] = useState(getPaper); // the device's receipt paper (D75), saved on this device
+  const changePaper = (value) => {
+    savePaper(value);
+    setPaper(value);
+  };
   const [deselected, setDeselected] = useState(() => new Set());
   const [billIssue, setBillIssue] = useState(null); // NOTHING_TO_BILL, or why opening the bill failed
   const [attempt, setAttempt] = useState(0);
@@ -156,10 +163,13 @@ export default function SessionPage() {
           title={t('cashier.bill.title', { table: session.tableLabel ? t('cashier.list.table', { label: session.tableLabel }) : '' })}
           actions={
             printable.length > 0 && (
-              <Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>
-                <Printer aria-hidden="true" className="size-5" />
-                {t('cashier.bill.print')}
-              </Button>
+              <div className="flex flex-wrap items-end gap-2">
+                <PaperSelect value={paper} onChange={changePaper} className="w-44" />
+                <Button variant="secondary" size="lg" disabled={!restaurant.data} onClick={print}>
+                  <Printer aria-hidden="true" className="size-5" />
+                  {t('cashier.bill.print')}
+                </Button>
+              </div>
             )
           }
         />
@@ -305,7 +315,7 @@ export default function SessionPage() {
         </section>
       )}
 
-      <PrintableBill restaurant={restaurant.data} tableLabel={session.tableLabel} orders={printable} payment={receipt?.payment} />
+      <PrintableBill restaurant={restaurant.data} tableLabel={session.tableLabel} orders={printable} payment={receipt?.payment} paper={paper} />
     </section>
   );
 }

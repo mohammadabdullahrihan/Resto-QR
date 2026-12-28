@@ -187,7 +187,7 @@ export default function HeroStage() {
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   return (
-    <div ref={stage} aria-hidden="true" onPointerMove={onMove} onPointerLeave={onLeave} className="relative mx-auto h-136 w-full max-w-7xl md:h-144 lg:h-136">
+    <div ref={stage} aria-hidden="true" onPointerMove={onMove} onPointerLeave={onLeave} className="relative isolate mx-auto h-136 w-full max-w-7xl md:h-144 lg:h-136">
       {/* The warm ground is the section behind (full width); these breathing discs sit on it, flat tones only. */}
       <m.div className="absolute -top-10 right-1/6 size-72 rounded-full bg-brand-soft-2 lg:size-96" animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} data-motion />
       <m.div className="absolute -bottom-10 left-1/6 size-64 rounded-full bg-brand-soft-2 lg:size-80" animate={{ scale: [1.06, 1, 1.06] }} transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }} data-motion />

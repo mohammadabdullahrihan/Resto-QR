@@ -107,6 +107,23 @@
 `ok #4ade80` (< 8 min, 11.34) · `warn #fbbf24` (8–15, 11.83) · `late #f87171` (> 15, 7.14). Colour is paired with the numeric `mm:ss`, and `late` also adds a ⚠ icon + pulsing border (respecting `prefers-reduced-motion`).
 **D39:** the kitchen board no longer uses the `kds-*`, `on-board` or `timer-*` tokens: a ticket's timer is `text-success` (ok) / `text-warning` (may be late, dashed 2 px edge) / `text-danger` (late, solid 2 px edge), so it reads in light and dark; a ready ticket never counts as late. The tokens below stay for the home-page product preview (always dark) and are still contrast-checked. Board tokens added in D33 (dark only; also verified by `check:contrast`): `--kds-glow #1f1410` (the board paints a 24 rem gradient from this to `kds-board` at the top), `--kds-ticket-2 #332f2d` (ticket header strip / inset), `--kds-edge #44403c` (ticket hairline). `on-board` and the three timer colours hold >= 4.5 on `kds-board`, `kds-glow`, `kds-ticket` and `kds-ticket-2`.
 
+### 2.5 Payment wallet themes (D68)
+The subscription payment panel (A10) wears the colours of the wallet the owner picks. **These values are approximations of the two brands' colours, not taken from or verified against their official guidelines; the owner may adjust them** (change the token values, keep the pairs below passing `npm run check:contrast`). Components use only the tokens (`bg-bkash text-bkash-fg`, `bg-bkash-soft`, `text-bkash-ink`, `border-bkash`, the same for `nagad`, and `bg-logo-plate`), never hex and never `dark:`.
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `bkash` / `bkash-fg` | fill (band, pay button, check, edge) / text on it | `#d6126a` / `#ffffff` (5.06) | `#d6126a` / `#ffffff` (5.06) |
+| `bkash-soft` / `bkash-ink` | pale wash (selected card, number block) / text on the wash and on a card | `#fde8f2` / `#b30f5a` (5.75; on surface 6.70) | `#3a1126` / `#ff5fa6` (5.78; on surface 6.32) |
+| `nagad` / `nagad-fg` | same roles | `#d91a21` / `#ffffff` (5.10) | `#d91a21` / `#ffffff` (5.10) |
+| `nagad-soft` / `nagad-ink` | same roles | `#fff0dc` / `#b5151b` (6.07; on surface 6.80) | `#3a1c0c` / `#ff8a4c` (6.65; on surface 7.64) |
+| `logo-plate` | the plate behind a full-colour logo | `#ffffff` | `#ffffff` |
+
+The fill stays the same in both themes because the white bKash logo is only legible on it. As a UI edge (selected ring, panel border) the fill is 5.06 / 5.10 on the light card and 3.53 / 3.50 on the dark card (>= 3, 1.4.11); `bkash-ink` / `nagad-ink` carry all text. The pairs are in `scripts/check-contrast.mjs`.
+
+**Logos (`components/PayBrandMark.jsx`, files in `public/brand/pay/`).** The real bKash and Nagad logos are used, only to show which payment method a screen means; they are the brands' registered trademarks and are never recoloured, restyled or animated. `bkash.webp` is the white-on-transparent version, so it sits on the bKash fill (on the band directly, elsewhere on a bKash-filled plate); `nagad.webp` is full colour, so it always sits on a `logo-plate` tile with a hairline ring. Fixed boxes (`sm` 80x32, `md` 112x48, `lg` 144x56) so nothing shifts; real `width`/`height`; `alt` = the wallet's name (empty on repeated small marks whose row already says it); if the picture fails to load the name is shown in the same box. Sources and terms: `public/brand/pay/README.txt`.
+
+**The panel.** Amount header (title, amount large, struck regular price while an offer runs) -> two radio cards (logo, name, one-line hint, round radio mark; a 2 px ring in the wallet colour slides to the chosen card) -> the themed panel: a solid band in the wallet colour (logo, "বিকাশে পাঠান", the amount to send), a three-step guide (large numerals in `*-ink`), the pay number at 36 px on the wash with a copy button, the TrxID and sender fields, the honesty line with the lock picture and the pay button in the wallet colour (`Button variant="bkash|nagad"`). Same layout for both wallets; only colour and copy change (colour transition 300 ms, words fade, nothing travels, so reduced motion needs no special case).
+
 ---
 
 ## 3. Theme rules (light / dark)
@@ -124,7 +141,7 @@
 ## 4. Typography
 
 **Family:** `Noto Sans Bengali` (self-hosted via `@fontsource/noto-sans-bengali` 5.3.1, weights 400/500/700; already wired) with fallback stack `ui-sans-serif, system-ui, sans-serif`. It also carries Latin glyphs, so one family serves both languages. **No external font CDN** (offline PWA + privacy).
-**Numerals:** use **Western digits (0–9)** for prices, order numbers and timers on all screens (unambiguous for cashiers and the kitchen); Bengali digits only inside translated prose strings. Currency prefix `৳` (U+09F3), no space: **`৳120`**. Thousand separators: none under 10,000, comma above (`৳12,500`).
+**Numerals:** use **Western digits (0–9)** for prices, order numbers and timers on all screens (unambiguous for cashiers and the kitchen); Bengali digits only inside translated prose strings. Currency prefix `৳` (U+09F3), no space: **`৳120`**. Thousand separators: none under 1,000, comma from 1,000 up (`৳999`, `৳1,500`, `৳12,500`; D81, it matches how the public site writes prices).
 **Bengali typesetting rule:** `line-height` ≥ **1.6** for body (matras/conjuncts clip at tighter values); never `letter-spacing` on Bengali; `text-transform: uppercase` is forbidden on Bengali strings.
 
 | Token | Size / line-height | Weight | Use |
@@ -268,6 +285,9 @@ Tones (`TONES`) are token pairs only: brand = `brand-soft-2`/`brand-soft-fg`, su
 - **Public product pages** (home, login): the RestoQR wordmark (`BrandLogo`, orange, light and dark PNGs in `public/brand/`).
 - **Restaurant areas** (staff header, customer menu header): the restaurant's own uploaded logo, never ours. With no upload the default is the RestoQR wordmark (staff) or its square mark `BrandMark` (customer). The owner changes it in Settings.
 - Customer first-load JS is at 149.7 kB of 150: do not add logo code to the customer bundle beyond `BrandMark`.
+
+### 7.18 Site chat (D79, `features/chat/`, flow in `02` H11)
+Public marketing pages only, lazy-loaded after idle. **Launcher:** a round `bg-primary text-primary-text` button (48 px on phones, 56 px from `sm`) fixed bottom-right with the safe-area insets (`chat-launcher` in `index.css`), `elevate-lg` (it floats), one `pop-in` on arrival and nothing after; its picture is one speech bubble with two text lines drawn as SVG in `currentColor` (the 3D set has no chat bubble; no sparkle, no face, no gradient, no glow). The unread dot is a `surface` disc ringed in `primary` (5.18 / 6.70 against the button). While its panel is open on a phone the button is hidden; from `sm` it turns into the close button under the panel. **Panel:** `role=dialog aria-modal`, `surface`, hairline `border-soft`, `rounded-3xl`, `elevate-lg`. Phones: a bottom sheet (`chat-panel`, 92 dvh, a scrim; the start form takes only the height it needs). From 40 rem: 380 px wide, up to 70 dvh (max 40 rem), anchored 4 rem above the launcher. **Header band:** `bg-primary text-primary-text` (never white on `brand-600` or lighter), the RestoQR square mark on a `surface` tile, *RestoQR সহায়ক* (`text-lg` bold) and the automated-assistant line, a 44 px close button whose hover is `primary-hover` and whose focus outline is `primary-text` (the page's orange outline would vanish on the band). **Body:** assistant bubbles `surface-2` / `text` (radius `2xl`, the corner by the speaker squared), the visitor's bubbles `primary` / `primary-text`; the quick questions are `Chip` pills (actions, so no `aria-pressed`) in a wrapped row inside the log until the first question, then one compact *প্রশ্নগুলো* disclosure above the composer (its list capped at 10 rem); the composer is a 2-500 character textarea (Enter sends, Shift+Enter newline, a counter from 400) with an icon send button named *প্রশ্ন পাঠান*; a permanent row of two buttons (*প্রতিনিধির সাথে কথা বলুন* on WhatsApp, *কল করুন*) sits under it, only when `VITE_CONTACT_PHONE` is set. Typing indicator: three dots fading in turn (`chat-dot`, opacity only; still under reduced motion). The log is `role=log aria-live=polite` and focusable; Esc closes; focus returns to the launcher. Contrast pairs used (all computed): `primary-text` on `primary` 5.18 / 7.73, on `primary-hover` 7.31 / 10.37; `primary` link on `surface-2` 4.75 / 5.85; `text-2` on `surface-2` 6.99 / 8.89.
 
 ## 8. Accessibility baseline (non-negotiable)
 - WCAG 2.2 AA. Keyboard reachable everywhere; visible focus; logical tab order.

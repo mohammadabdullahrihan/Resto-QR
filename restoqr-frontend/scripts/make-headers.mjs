@@ -43,6 +43,8 @@ const body = [
   '/assets/*',
   '  Cache-Control: public, max-age=31536000, immutable',
   '',
+  // Private areas: robots.txt stops crawlers reading them, this stops a leaked link from being listed in search results.
+  ...['/admin/*', '/staff/*', '/super/*', '/r/*', '/login', '/2fa', '/change-password', '/offline'].flatMap((p) => [p, '  X-Robots-Tag: noindex, nofollow', '']),
   '/sw.js',
   '  Cache-Control: no-cache',
   '',

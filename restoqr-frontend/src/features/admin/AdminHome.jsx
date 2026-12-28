@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
+import Area from '../../components/Area.jsx';
 import { useAuthStore } from '../../stores/authStore.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { EVENTS } from '../../lib/events.js';
@@ -20,6 +21,9 @@ import { useOpenSessions, usePendingRefundCount, usePlacedOrders, useSalesReport
 import { dayLabel, presetRange } from './ops/helpers.js';
 import { Count, Kpi, KpiGrid, MoneyCount, QueryError, SignedCount } from './ops/parts.jsx';
 import SalesChart from './SalesChart.jsx';
+
+// The owner's first-run guide (docs/02 A12): its own chunk and strings, fetched only for an owner.
+const FirstRunCard = lazy(() => import('./guide/FirstRunCard.jsx'));
 
 // Events that change today's numbers. The staff layout already refetches orders/sessions on these; the
 // dashboard also refreshes the report and the refund badge (a payment arrives as an order:status).
@@ -82,6 +86,14 @@ export default function AdminHome() {
   return (
     <section className="space-y-8">
       <PageHeader title={t('ops.dashboard.title')} subtitle={t('ops.dashboard.subtitle', { date: dayLabel(day) })} />
+
+      {role === 'owner' && (
+        <Suspense fallback={null}>
+          <Area name="guide">
+            <FirstRunCard />
+          </Area>
+        </Suspense>
+      )}
 
       {failed.length > 0 && <QueryError error={failed[0].error} onRetry={() => failed.forEach((q) => q.refetch())} />}
 

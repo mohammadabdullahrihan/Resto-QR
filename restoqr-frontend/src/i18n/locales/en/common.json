@@ -91,5 +91,13 @@
     "paid": "Paid",
     "rejected": "Rejected",
     "cancelled": "Cancelled"
+  },
+  "print": {
+    "paper": "Paper",
+    "paperOption": {
+      "80": "80 mm receipt",
+      "58": "58 mm receipt",
+      "a4": "A4 paper"
+    }
   }
 }

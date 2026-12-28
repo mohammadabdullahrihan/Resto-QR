@@ -152,7 +152,7 @@ describe('the super admin inbox', () => {
   test('the DTO is an allowlist: no internal field, hash, token or address leaves the server', async () => {
     await seed();
     const { body } = await request(app).get('/api/v1/super/inquiries').set('Authorization', `Bearer ${superToken}`);
-    expect(Object.keys(body.items[0]).sort()).toEqual(['createdAt', 'email', 'handledAt', 'id', 'lang', 'message', 'name', 'phone', 'readAt', 'restaurantName', 'status']);
+    expect(Object.keys(body.items[0]).sort()).toEqual(['createdAt', 'email', 'handledAt', 'id', 'lang', 'message', 'name', 'phone', 'readAt', 'restaurantName', 'source', 'status']);
     expect(keysDeep(body).filter((k) => FORBIDDEN_KEY.test(k))).toEqual([]);
     const raw = await runUnscoped(() => Inquiry.findOne().lean());
     expect(Object.keys(toInquiry(raw))).not.toContain('__v');

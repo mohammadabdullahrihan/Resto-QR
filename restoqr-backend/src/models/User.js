@@ -27,6 +27,8 @@ const userSchema = new mongoose.Schema(
     // Google sign-in through Firebase (D54): the Firebase user id of the linked Google account, and its profile photo. Never superadmin.
     googleSub: { type: String, trim: true, maxlength: 128, select: false },
     avatarUrl: { type: String, trim: true, maxlength: 500, match: /^https:\/\/[a-z0-9.-]*googleusercontent\.com\//i },
+    // Outlet group (D71): only a group OWNER has it. The owner may switch to any active restaurant with the same groupId. Never returned as such (the API says isGroupOwner).
+    groupId: { type: mongoose.Schema.Types.ObjectId, default: null },
   },
   { timestamps: true },
 );
@@ -35,5 +37,7 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ email: 1 }, { unique: true, sparse: true });
 userSchema.index({ googleSub: 1 }, { unique: true, sparse: true });
 userSchema.index({ restaurantId: 1, role: 1 });
+// Only group owners carry a groupId (everyone else stores null), so the index holds just those few rows.
+userSchema.index({ groupId: 1 }, { partialFilterExpression: { groupId: { $type: 'objectId' } } });
 
 export const User = mongoose.model('User', userSchema);

@@ -43,6 +43,7 @@ export const AUDIT_ACTIONS = list(
   'restaurant.suspend',
   'restaurant.unsuspend',
   'restaurant.update',
+  'restaurant.delete',
   'user.create',
   'user.update',
   'user.deactivate',
@@ -72,8 +73,20 @@ export const AUDIT_ACTIONS = list(
   'auth.2fa_recovery_used',
   'auth.2fa_reset',
   'restaurant.self_register',
+  'offer.set',
+  'offer.end',
   'auth.google_link',
+  'subscription.payment.submit',
+  'subscription.payment.confirm',
+  'subscription.payment.reject',
+  'auth.outlet_switch',
+  'menu.copy',
+  'restaurant.outlet_create',
 );
 
 // ---- contact inquiries (D43) -------------------------------------------------------------------
 export const INQUIRY_STATUS = list('new', 'read', 'handled');
+
+// ---- subscription payments (D67, manual record: the owner submits a bKash/Nagad TrxID, the super admin confirms) --------------
+export const SUBSCRIPTION_PAYMENT_STATUSES = list('pending', 'confirmed', 'rejected');
+export const SUBSCRIPTION_PAYMENT_METHODS = list('bkash', 'nagad');

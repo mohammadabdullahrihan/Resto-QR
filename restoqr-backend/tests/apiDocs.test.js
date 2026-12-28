@@ -23,6 +23,8 @@ const PUBLIC = [
   'POST /api/v1/auth/google/register', // the same, to open a restaurant (D54)
   'GET /api/v1/public/r/:slug/t/:qrToken',
   'POST /api/v1/public/contact', // the website's contact form (D43): rate limited, honeypot, stores a message for the super admin
+  'POST /api/v1/public/chat/start', // the website's chat (D79): rate limited, honeypot, stores a lead for the super admin, hands back a signed chat token
+  'POST /api/v1/public/chat/message', // the chat token is its credential; rate limited per token and per address; no personal data reaches the model
 ];
 // Authenticated routes that deliberately have no role list: any signed-in staff member (own account).
 const ANY_SIGNED_IN = ['GET /api/v1/auth/me', 'POST /api/v1/auth/change-password'];

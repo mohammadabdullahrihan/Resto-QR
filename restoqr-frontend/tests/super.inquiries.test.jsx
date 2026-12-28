@@ -94,6 +94,17 @@ describe('S4 inquiries', () => {
     await waitFor(() => expect(screen.queryByText('করিম')).not.toBeInTheDocument());
   });
 
+  test('a lead that came from the site chat carries a quiet "Chat" label (row and dialog); a contact-form message does not (D79)', async () => {
+    inbox([inq({ source: 'chat', message: 'Chat started' }), inq({ id: 'i2', name: 'করিম', source: 'contact' }), inq({ id: 'i3', name: 'সালমা' })]);
+    renderScreen(<InquiriesPage />, { user: superadmin });
+    const chatRow = await screen.findByRole('button', { name: t('super.inquiries.open', { name: 'রহিম উদ্দিন' }) });
+    expect(chatRow).toHaveTextContent(t('super.inquiries.source.chat'));
+    expect(screen.getByRole('button', { name: t('super.inquiries.open', { name: 'করিম' }) })).not.toHaveTextContent(t('super.inquiries.source.chat'));
+    expect(screen.getByRole('button', { name: t('super.inquiries.open', { name: 'সালমা' }) })).not.toHaveTextContent(t('super.inquiries.source.chat'));
+    fireEvent.click(chatRow);
+    expect(await within(await screen.findByRole('dialog')).findByText(t('super.inquiries.source.chat'))).toBeInTheDocument();
+  });
+
   test('opening a new message shows it whole, marks it read with one PATCH, and offers call and WhatsApp', async () => {
     const api = inbox([inq({ email: 'rahim@example.com', message: '<b>bold</b> <img src=x onerror=alert(1)>\nসেকেন্ড লাইন' })]);
     renderScreen(<InquiriesPage />, { user: superadmin });

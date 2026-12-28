@@ -23,6 +23,29 @@ const localised = (kind) => {
 export const formatTime = (iso) => (iso ? time.format(new Date(iso)) : '');
 // Bangla puts a clumsy " এ " ("at") between the date and the time ("20 ডিসেম্বর এ 22:53"); a comma reads better.
 export const formatDateTime = (iso) => (iso ? localised('dateTime').format(new Date(iso)).replace(/\s+এ\s+/u, ', ') : '');
+// The full moment, for a place that has room: weekday, date, part of the day and a 12-hour clock, in Dhaka time
+// ("রোববার, ২০ ডিসেম্বর ২০২৬, রাত ১০:৫৩" / "Sunday, 20 December 2026, 10:53 pm"). Digits stay Western like everywhere else.
+const BN_PERIODS = [
+  [4, 'সকাল'],
+  [12, 'দুপুর'],
+  [16, 'বিকাল'],
+  [18, 'সন্ধ্যা'],
+  [20, 'রাত'],
+];
+const bnPeriod = (h) => (BN_PERIODS.slice().reverse().find(([from]) => h >= from) ?? [0, 'রাত'])[1];
+const dateParts = new Map();
+export function formatWhen(iso) {
+  if (!iso) return '';
+  const en = i18n.language === 'en';
+  const locale = en ? 'en-GB' : 'bn-BD-u-nu-latn';
+  if (!dateParts.has(locale)) dateParts.set(locale, make(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  const when = new Date(iso);
+  const hour = Number(time.format(when).slice(0, 2));
+  const minute = time.format(when).slice(3, 5);
+  const clock = `${hour % 12 === 0 ? 12 : hour % 12}:${minute}`;
+  const day = dateParts.get(locale).format(when);
+  return en ? `${day}, ${clock} ${hour < 12 ? 'am' : 'pm'}` : `${day}, ${bnPeriod(hour)} ${clock}`;
+}
 export const formatDay = (iso) => (iso ? localised('day').format(new Date(iso)) : '');
 /** 'YYYY-MM-DD' of an instant in Dhaka: what the reports API expects for `from`/`to`. */
 export const dhakaDate = (when = Date.now()) => dayKey.format(new Date(when));

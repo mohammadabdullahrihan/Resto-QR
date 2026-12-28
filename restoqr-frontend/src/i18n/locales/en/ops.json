@@ -167,7 +167,10 @@
           "create": "Restaurant created",
           "suspend": "Restaurant suspended",
           "unsuspend": "Restaurant unsuspended",
-          "update": "Restaurant edited"
+          "update": "Restaurant edited",
+          "delete": "Restaurant deleted",
+          "self_register": "Registered by themselves",
+          "outlet_create": "New outlet opened"
         },
         "user": {
           "create": "Staff added",
@@ -186,7 +189,8 @@
             "create": "Category added",
             "update": "Category edited",
             "delete": "Category deleted"
-          }
+          },
+          "copy": "Menu copied"
         },
         "table": {
           "create": "Table added",
@@ -214,10 +218,23 @@
           "password_change": "Password changed",
           "2fa_enable": "Two-factor turned on",
           "2fa_recovery_used": "Recovery code used",
-          "2fa_reset": "Two-factor reset"
+          "2fa_reset": "Two-factor reset",
+          "google_link": "Google account linked",
+          "outlet_switch": "Switched outlet"
         },
         "session": {
           "close_unpaid": "Table closed without payment"
+        },
+        "offer": {
+          "set": "Offer set or changed",
+          "end": "Offer ended"
+        },
+        "subscription": {
+          "payment": {
+            "submit": "Fee TrxID submitted",
+            "confirm": "Fee payment confirmed",
+            "reject": "Fee payment rejected"
+          }
         }
       },
       "entities": {
@@ -231,7 +248,112 @@
         "restaurant": "Restaurant"
       },
       "jsonLabel": "{{title}} (data)",
-      "viewLabel": "View details: {{action}}, {{time}}"
+      "viewLabel": "View details: {{action}}, {{time}}",
+      "fields": {
+        "amount": "Amount",
+        "price": "Price",
+        "total": "Total",
+        "subtotal": "Subtotal",
+        "method": "Paid by",
+        "trxId": "TrxID",
+        "status": "Status",
+        "reasonCode": "Reason",
+        "note": "Note",
+        "subscriptionStatus": "Subscription status",
+        "active": "Running",
+        "regularPaisa": "Regular price",
+        "offerPaisa": "Offer price",
+        "endsAt": "Ends",
+        "labelBn": "Offer name (Bangla)",
+        "labelEn": "Offer name (English)",
+        "name": "Name",
+        "nameBn": "Bangla name",
+        "nameEn": "English name",
+        "description": "Description",
+        "role": "Role",
+        "email": "Email",
+        "phone": "Phone",
+        "isAvailable": "Available",
+        "available": "Available",
+        "isActive": "Active",
+        "prepTimeMin": "Cooking time (min)",
+        "sortOrder": "Order",
+        "vatPercent": "VAT (%)",
+        "serviceChargePercent": "Service charge (%)",
+        "requireWaiterConfirm": "Waiter must confirm",
+        "ordersEnabled": "Taking orders",
+        "label": "Name",
+        "number": "Number",
+        "capacity": "Seats",
+        "lines": "Items",
+        "items": "Items",
+        "paidUntil": "Paid until",
+        "plan": "Plan",
+        "address": "Address"
+      },
+      "values": {
+        "placed": "New order",
+        "confirmed": "Confirmed",
+        "preparing": "Cooking",
+        "ready": "Ready",
+        "served": "Served",
+        "paid": "Paid",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled",
+        "active": "Active",
+        "past_due": "Overdue",
+        "suspended": "Suspended",
+        "cash": "Cash",
+        "bkash": "bKash",
+        "nagad": "Nagad",
+        "card": "Card",
+        "out_of_stock": "Item sold out",
+        "wrong_table": "Wrong table",
+        "duplicate": "Same order twice",
+        "kitchen_closed": "Kitchen closed",
+        "customer_request": "Customer asked",
+        "kitchen_issue": "Kitchen problem",
+        "wrong_item": "Wrong item",
+        "quality_issue": "Quality problem",
+        "long_wait": "Long wait",
+        "duplicate_charge": "Charged twice",
+        "customer_cancelled": "Customer cancelled",
+        "other": "Other reason",
+        "free": "Free",
+        "qr_basic": "QR Basic",
+        "qr_kitchen": "QR Kitchen",
+        "owner": "Owner",
+        "manager": "Manager",
+        "cashier": "Cashier",
+        "waiter": "Waiter",
+        "kitchen": "Kitchen"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "item": "Item",
+      "several": "Several details",
+      "whatChanged": "What changed",
+      "becomes": "changed to",
+      "context": {
+        "title": "What it is about",
+        "order": "Order",
+        "orderValue": "#{{no}}",
+        "table": "Table",
+        "method": "Paid by",
+        "paid": "Payment amount",
+        "refundAmount": "Refund amount",
+        "reason": "Reason",
+        "note": "Note",
+        "status": "Status",
+        "requestedBy": "Asked by",
+        "decidedBy": "Approved or denied by",
+        "date": "Order day",
+        "refundStatus": {
+          "requested": "Waiting for approval",
+          "approved": "Approved",
+          "denied": "Denied"
+        }
+      }
     },
     "staff": {
       "title": "Staff",
@@ -351,6 +473,247 @@
       "ratesHint": "Added to every bill at these rates",
       "orderingHint": "How guests' orders come in",
       "code": "Restaurant code"
+    },
+    "subscription": {
+      "title": "Subscription",
+      "subtitle": "Your plan, how long it runs and your payment history",
+      "plan": {
+        "free": "Free",
+        "qr_basic": "QR Basic",
+        "qr_kitchen": "QR Kitchen"
+      },
+      "planLabel": "Your plan",
+      "status": {
+        "ok": "Active",
+        "soon": "Ending soon",
+        "expired": "Expired",
+        "never": "No payment yet",
+        "okBody": "Pay the next fee any time before it ends.",
+        "soonBody": "Send the next fee now to keep the service running.",
+        "expiredBody": "Your period has passed. Send the fee to keep the service running.",
+        "neverBody": "Send the first fee and submit the TrxID. The period starts once it is confirmed.",
+        "until": "End date",
+        "left": "left",
+        "ago": "ago",
+        "daysUnit_one": "day",
+        "daysUnit_other": "days",
+        "today": "Ends today"
+      },
+      "pay": {
+        "title": "Pay the monthly fee",
+        "feeLabel": "This month's fee",
+        "period": "for {{count}} days",
+        "wasPrice": "Was {{price}}",
+        "offerEnds": "Offer runs until {{date}}",
+        "save": "{{amount}} off",
+        "formLabel": "Submit the TrxID",
+        "sendAmount": "To send",
+        "sendVia": {
+          "bkash": "Pay with bKash",
+          "nagad": "Pay with Nagad"
+        },
+        "walletHint": {
+          "bkash": "Send Money from bKash",
+          "nagad": "Send Money from Nagad"
+        },
+        "howto": {
+          "bkash": {
+            "1": "Open the bKash app and choose Send Money",
+            "2": "Send exactly {{amount}} to the number below",
+            "3": "Copy the TrxID from the confirmation message and paste it below"
+          },
+          "nagad": {
+            "1": "Open the Nagad app and choose Send Money",
+            "2": "Send exactly {{amount}} to the number below",
+            "3": "Copy the TrxID from the Nagad message and paste it below"
+          }
+        },
+        "trust": "The money goes straight to RestoQR's own number. No card details are taken. We confirm it by hand after checking the TrxID.",
+        "method": "Pay with",
+        "bkash": "bKash",
+        "nagad": "Nagad",
+        "number": "Send Money to this number",
+        "copy": "Copy the number",
+        "copied": "Copied",
+        "trxId": "TrxID",
+        "trxHint": "The 8 to 12 character code in the bKash or Nagad message",
+        "sender": "Number you sent from",
+        "senderHint": "Your bKash or Nagad number",
+        "submit": "Submit",
+        "errTrx": "Enter 8 to 12 letters or digits (A-Z, 0-9)",
+        "errSender": "Enter a valid mobile number, like 01XXXXXXXXX",
+        "submitted": "Submitted, waiting for review",
+        "duplicate": "This TrxID was already submitted",
+        "offline": "You are offline. Come back online to submit."
+      },
+      "notConfigured": {
+        "title": "Payments are not set up yet",
+        "body": "The number to receive payments has not been set. Contact RestoQR to pay the fee.",
+        "contact": "Tell us on WhatsApp",
+        "message": "Which number do I send my RestoQR subscription fee to?"
+      },
+      "pending": {
+        "title": "Waiting for review",
+        "body": "Your TrxID is being matched. Once it is confirmed your period extends by itself.",
+        "sentAt": "Submitted {{date}}"
+      },
+      "history": {
+        "title": "Payment history",
+        "label": "Payments",
+        "emptyTitle": "You have not submitted a payment yet",
+        "emptyBody": "Your first submitted fee will show up here.",
+        "status": {
+          "pending": "Waiting",
+          "confirmed": "Confirmed",
+          "rejected": "Rejected"
+        },
+        "reason": "Reason: {{reason}}",
+        "covers": "Valid until {{date}}",
+        "sentAt": "Submitted {{date}}",
+        "sender": "Sent from",
+        "outlets_one": "{{count}} outlets",
+        "outlets_other": "{{count}} outlets"
+      },
+      "loadError": "Could not load the payment details",
+      "group": {
+        "title": "Which locations to renew",
+        "listLabel": "Locations",
+        "quickLabel": "Quick choice",
+        "quick": {
+          "all": "All outlets",
+          "due": "Only expired or 7 days or less left",
+          "current": "Only this one"
+        },
+        "current": "This one",
+        "state": {
+          "expired": "Expired",
+          "never": "Never paid",
+          "suspended": "Suspended"
+        },
+        "daysLeft_one": "{{count}} day left",
+        "daysLeft_other": "{{count}} days left",
+        "until": "Until {{date}}",
+        "picked_one": "{{count}} outlet selected",
+        "picked_other": "{{count}} outlets selected",
+        "total": "Total to send",
+        "none": "Select at least one outlet, then submit.",
+        "formula_one": "{{count}} outlet × {{fee}} = {{total}}",
+        "formula_other": "{{count}} outlets × {{fee}} = {{total}}",
+        "packageOn": "Package: {{percent}}% off when you renew every outlet together",
+        "packageHint": "Renew every outlet together for {{percent}}% off and pay {{amount}} less."
+      },
+      "back": "Back to dashboard",
+      "extend": {
+        "show": "Extend my subscription",
+        "hide": "Close",
+        "title": "Extend your subscription",
+        "titleDue": "Send the fee to keep going"
+      },
+      "usage": {
+        "title": "This month's orders",
+        "of": "{{used}} / {{limit}}",
+        "hint": "The free plan takes {{limit}} orders a month. The count starts again next month. Paying removes the limit.",
+        "full": "This month's limit is used up and new orders are blocked. Send the fee below to lift it.",
+        "near": "You are close to the limit."
+      }
+    },
+    "outlets": {
+      "title": "Outlets",
+      "subtitle": "Sales of every outlet in one place, and one click to move to another",
+      "subtitleOne": "With more than one outlet, run them all from one login",
+      "loadError": "Could not load your outlets",
+      "offline": "Switching outlets and copying a menu need the internet",
+      "combined": {
+        "title": "All outlets together",
+        "periodLabel": "Period",
+        "range": "{{from}} to {{to}}",
+        "net": "Net sales, after refunds",
+        "orders": "Orders",
+        "refunds": "Refunds",
+        "average": "Average order",
+        "rankLabel": "Sales by outlet",
+        "ordersCount_one": "{{count}} order",
+        "ordersCount_other": "{{count}} orders",
+        "share": "{{percent}}% of the total",
+        "empty": "No outlet sold anything in this period"
+      },
+      "cards": {
+        "title": "Today, outlet by outlet",
+        "subtitle": "Today in Dhaka",
+        "net": "Sales today, after refunds",
+        "orders": "Paid orders",
+        "openTables": "Open tables",
+        "current": "Current",
+        "suspended": "Suspended",
+        "pastDue": "Overdue",
+        "todayFailed": "Today's figures could not be loaded",
+        "switch": "Go here",
+        "switchLabel": "Go to {{name}}",
+        "copy": "Copy this menu here",
+        "copyLabel": "Copy the menu of {{name}} into the current outlet",
+        "here": "You are in this outlet now"
+      },
+      "copy": {
+        "title": "Copy this menu?",
+        "body": "The menu of “{{from}}” will be added to “{{to}}”.",
+        "rules": {
+          "adds": {
+            "title": "It only adds.",
+            "body": "New categories and items come in. A category with the same name is reused."
+          },
+          "keeps": {
+            "title": "Nothing is deleted or changed.",
+            "body": "An item that already exists in the same category is skipped, and its price stays."
+          },
+          "photos": {
+            "title": "Photos are not copied.",
+            "body": "Add the photo to each new item yourself."
+          }
+        },
+        "confirm": "Copy the menu",
+        "doneTitle": "Menu copied",
+        "doneBody": "New things were added to the menu of “{{name}}”. Nothing that was there was deleted or changed.",
+        "nothingNew": "There was nothing new to add: everything is already there. Nothing changed.",
+        "viewMenu": "View the menu",
+        "figureCats": "Categories added",
+        "figureAdded": "Items added",
+        "figureSkipped": "Already there",
+        "cats_one": "{{count}} category",
+        "cats_other": "{{count}} categories",
+        "added_one": "{{count}} item added",
+        "added_other": "{{count}} items added",
+        "skipped_one": "{{count}} was already there",
+        "skipped_other": "{{count}} were already there"
+      },
+      "single": {
+        "title": "All your outlets on one login",
+        "body": "With more than one outlet, they join one group. You run every outlet from the owner's login, and each keeps its own books.",
+        "login": {
+          "title": "One login",
+          "body": "Sign in once and reach all of your outlets."
+        },
+        "switch": {
+          "title": "Switch outlet in one click",
+          "body": "Pick an outlet from the outlet menu and you are in its orders, menu and tables."
+        },
+        "sales": {
+          "title": "Combined sales",
+          "body": "See what all outlets sold today, in 7 days or in 30 days, and how much each one made, on one page."
+        },
+        "menu": {
+          "title": "Menu copy",
+          "body": "Copy the menu of one outlet into another. It only adds; nothing that is there gets deleted."
+        }
+      },
+      "add": {
+        "title": "Add a new outlet",
+        "body": "We add outlets by hand. Tell us, and we will open the new outlet and join it to your group. The fee is worked out separately and sent to you.",
+        "price": "+৳1,000",
+        "unit": "per outlet, one time with the setup",
+        "cta": "Tell us on WhatsApp",
+        "call": "Call us",
+        "message": "I would like to add a new outlet to my restaurant."
+      }
     }
   }
 }

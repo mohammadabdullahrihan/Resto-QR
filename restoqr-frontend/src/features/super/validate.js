@@ -46,3 +46,21 @@ export function toBody(f) {
     owner: { name: f.ownerName.trim(), email: f.ownerEmail.trim().toLowerCase() },
   };
 }
+
+/** The "add an outlet" dialog (D71): name and code are required, phone and address are optional. → { fieldPath: i18nKey }. */
+export function validateOutlet(f) {
+  const errors = {};
+  if (!f.name.trim()) errors.name = 'super.create.nameRequired';
+  if (!SLUG_RE.test(f.slug.trim().toLowerCase())) errors.slug = 'super.create.slugInvalid';
+  return errors;
+}
+
+/** Form state → the POST /super/restaurants/:id/outlets body (optional fields left out when empty). */
+export function outletBody(f) {
+  return {
+    name: f.name.trim(),
+    slug: f.slug.trim().toLowerCase(),
+    ...(f.phone.trim() && { phone: f.phone.trim() }),
+    ...(f.address.trim() && { address: f.address.trim() }),
+  };
+}

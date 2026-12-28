@@ -24,6 +24,7 @@ erDiagram
   users       ||--o{ refreshTokens : owns
   restaurants ||--o{ auditLogs : records
   restaurants ||--o{ counters : numbers
+  restaurants ||--o{ subscriptionPayments : "pays the monthly fee by TrxID (D67)"
   restaurants ||--o{ plans : "subscribes (RESERVED)"
   restaurants ||--o{ invoices : "billed (RESERVED)"
 ```
@@ -44,6 +45,7 @@ erDiagram
 | payments | yes | PLAN P2 |
 | refunds | yes | PLAN P2 |
 | approvalAttempts | yes | ✔B |
+| subscriptionPayments | yes (the TrxID index is platform-wide, §2.13e) | ✔B (D67) |
 | plans, invoices | plans: no · invoices: yes | RESERVED |
 
 **Response mappers (✔B `src/models/dto.js`):** `toPublicUser`, `toPublicRestaurant` (customer-safe), `toTenantRestaurant` (staff view). They are **allowlists**; API responses never serialize a Mongoose document directly.
@@ -66,9 +68,11 @@ erDiagram
 | `serviceChargePercent` | Number | 0–100, default 0 | |
 | `settings.requireWaiterConfirm` | Boolean | default `true` | `false` ⇒ QR orders auto-confirm (still allowed, but flagged as off-brand) |
 | `settings.ordersEnabled` | Boolean | default `true` | master switch for customer ordering |
-| `plan` | String enum `free\|qr_basic\|qr_kitchen` | default `free` | **no enforcement in MVP** |
+| `plan` | String enum `free\|qr_basic\|qr_kitchen` | default `free` | **Only one rule reads it (D85):** a `free` restaurant takes at most 300 orders per Dhaka calendar month (`utils/planLimits.js`; rejected and cancelled orders do not count); `qr_basic` and `qr_kitchen` have no limit. Nothing else differs between plans |
 | `subscriptionStatus` | enum `active\|past_due\|suspended` | default `active` | `suspended` blocks staff login + public ordering |
+| `paidUntil` | Date \| null | default `null` ✔B (D67) | the end of the month the restaurant has paid for; set only by the super admin confirming a subscription payment (`max(now, paidUntil) + 30 days`). **Informational:** nothing locks when it passes. `null` = never paid. Exposed by `toTenantRestaurant` / `toSuperRestaurant`, not to the floor view |
 | `timezone` | String | fixed `'Asia/Dhaka'`, `immutable` | ✔B (constant, not editable) |
+| `groupId` | ObjectId \| null | default `null`, index `{groupId:1}` | D71. Outlets of one owner share a `groupId` (the first outlet's `_id`); `null` = a stand-alone restaurant. Set only by the super admin ("add outlet"). It is NOT a tenant key: every tenant model is still scoped by `restaurantId` alone. |
 | `createdVia` | enum `admin\|self` | default `admin`, `immutable` | `self` = the owner opened it with Google sign-in (D54); `admin` = created by the super admin |
 | `createdAt`, `updatedAt` | Date | | |
 
@@ -84,6 +88,7 @@ erDiagram
 | `passwordHash` | String | `select:false` | bcrypt; required when `email` set |
 | `pinHash` | String | `select:false` | waiter/kitchen: **login PIN**; manager/owner: **refund-approval PIN** (cannot log in with it, Δ5) |
 | `role` | enum `superadmin\|owner\|manager\|cashier\|waiter\|kitchen` | required | |
+| `groupId` | ObjectId \| null | default `null`, partial index `{groupId:1}` | D71. Only a **group owner** (`role=owner`) has it. The owner may switch to any ACTIVE restaurant with the same `groupId`; the switch rewrites this user's `restaurantId` (so the signed token, the refresh path and `checkAccount` all agree). Never returned by the API as such (the API says `isGroupOwner`). |
 | `isActive` | Boolean | default `true` | inactive ⇒ cannot sign in, refresh fails |
 | `failedLoginAttempts` | Number | default 0 | email login |
 | `lockedUntil` | Date \| null | | 5-min lock after 5 failures |
@@ -126,7 +131,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 
 **Indexes:** `{restaurantId:1, createdAt:-1}` ✔B · PLAN `{restaurantId:1, action:1, createdAt:-1}`.
 **Immutability:** Mongoose hooks throw on any update/delete/replace; `save` throws unless `isNew` ✔B. (Production DB user for the app should additionally lack `update/remove` on this collection — ops task at launch.)
-**Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked` · `auth.password_change` · `restaurant.self_register` · `auth.google_link`.
+**Action catalogue (closed set):** `restaurant.create|suspend|unsuspend|update|delete` · `user.create|update|deactivate|pin_reset` · `menu.item.create|update|delete|price_change` · `menu.category.create|update|delete` · `table.create|update|qr_rotate` · `order.edit|reject|cancel` · `payment.create` · `refund.request|approve|deny` · `settings.update` · `auth.pin_locked` · `auth.password_change` · `restaurant.self_register` · `auth.google_link` · `offer.set|end` · `subscription.payment.submit|confirm|reject` (D67; `restaurantId` is the paying restaurant's, the actor is the owner who submitted or the super admin who decided) · `auth.outlet_switch` (D71; written in the TARGET outlet's trail, before/after = outlet ids and names) · `menu.copy` (D71; counts and the source outlet's name) · `restaurant.outlet_create` (D71; platform row, `restaurantId` null).
 
 ### 2.5 `tables` ✔B (P2-04)
 | Column | Type | Constraints |
@@ -273,6 +278,7 @@ Replaces the former `users.approvalFailedAttempts/approvalLockedUntil`: counting
 **Jobs:** *close-idle-sessions* closes `open|billing` sessions opened > 12 h ago with no order in `placed…served` (a new order attaching meanwhile cancels the close). *clean-orphan-images* deletes Cloudinary assets under `restoqr/` that are older than 24 h and referenced by no menu item or restaurant logo (skipped when Cloudinary is not configured).
 
 ### 2.13c `inquiries` ✔B (D43) — platform data, not tenant data (no `restaurantId`; only the super admin reads it)
+- **D79:** a `source` column (`contact` default | `chat`); the chat start writes `message: 'Chat started'` (12 characters, so the 10–1000 rule holds). The chat token is a signed value (HMAC with a server secret derived from the existing JWT secret, claim `inquiryId`, 2 h), not stored.
 | Column | Type | Notes |
 |---|---|---|
 | `name` | String | required, trimmed, 2–80 |
@@ -281,10 +287,44 @@ Replaces the former `users.approvalFailedAttempts/approvalLockedUntil`: counting
 | `restaurantName` | String? | optional, ≤ 80 |
 | `message` | String | required, 10–1000, plain text |
 | `lang` | `bn`\|`en` | the visitor's language (default `bn`) |
+| `source` | `contact`\|`chat` | default `contact` (D79; defined in the model, not in `enums.js`; rows from before D79 read as `contact`) |
 | `status` | `new`\|`read`\|`handled` | default `new` (`INQUIRY_STATUS` in `enums.js`, mirrored in the frontend) |
 | `readAt`, `handledAt` | Date? | set by the status change |
 | `createdAt`, `updatedAt` | Date | |
 **Indexes:** `{status: 1, createdAt: -1}`, `{createdAt: -1}`. **Privacy:** it holds the personal data a visitor typed (name, phone, maybe email). It is never returned by any public route, never logged (the request body is not logged), and the DTO `toInquiry` is an allowlist. No client IP is stored. **Retention (owner decision, D43):** the job `purge-handled-inquiries` (daily) deletes messages whose `handledAt` is older than 12 months; new and read ones are never deleted. The Contact page says so.
+
+### 2.13d `siteOffers` ✔B (D63) — platform data, not tenant data (no `restaurantId`; one document, `key: 'main'`)
+| Column | Type | Notes |
+|---|---|---|
+| `key` | String | `'main'`, unique, immutable: there is only ever one site offer |
+| `active` | Boolean | switched on by `PUT /super/offer`, off by `DELETE /super/offer` |
+| `regularPaisa` | Int | the real price that returns after the offer, integer paisa, 100..10,000,000 |
+| `offerPaisa` | Int | strictly lower than `regularPaisa` |
+| `endsAt` | Date | at least 1 minute and at most 90 days after the moment it is set |
+| `labelBn`, `labelEn` | String? | optional name shown on the strip (≤ 60); empty means the default words |
+| `startedAt`, `endedAt` | Date? | `startedAt` is kept while the offer keeps running; `endedAt` is set by *end now* |
+| `createdAt`, `updatedAt` | Date | |
+**Index:** unique `{key: 1}`. **Running** means `active && endsAt > now`; an expired offer is simply not shown, nothing has to switch it off. **Public shape:** `toPublicOffer` (prices, saving, percent, end time, names; no ids, no audit data). **Audit:** `offer.set` / `offer.end` with before and after, `restaurantId: null`.
+
+### 2.13e `subscriptionPayments` ✔B (D67) — a restaurant's monthly fee, paid by hand and recorded by TrxID
+A tenant collection (`restaurantId` is stamped and filtered by the tenant plugin). The owner submits it; the super admin reads and decides it unscoped (`runUnscoped`). The app cannot check a TrxID against bKash/Nagad and holds no money: the super admin matches it in the bKash/Nagad app by eye.
+| Column | Type | Constraints / default | Notes |
+|---|---|---|---|
+| `restaurantId` | ObjectId → restaurants | required | from the token, never the body |
+| `method` | enum `bkash\|nagad` | required | `SUBSCRIPTION_PAYMENT_METHODS` |
+| `trxId` | String | required, uppercase, `/^[A-Z0-9]{8,12}$/` | same shape as the cashier's mobile payments; stored upper-case so case never defeats the unique index |
+| `senderNumber` | String | required, `/^01[3-9][0-9]{8}$/` | the number the money came from; `+8801…`, `8801…` and `01…` are all stored as `01XXXXXXXXX` |
+| `expectedPaisa` | Int | required, ≥ 1 | the fee at submit time (running site offer's `offerPaisa`, else `SUBSCRIPTION_FEE_PAISA`) × the number of locations covered (D76); when the payment covers every non-suspended location of a group of four or more it is the package price `groupMonthlyPaisa(fee, count)` instead (`utils/pricing.js`); **never taken from the client** |
+| `status` | enum `pending\|confirmed\|rejected` | default `pending` | `SUBSCRIPTION_PAYMENT_STATUSES` |
+| `submittedBy` | ObjectId → users | required | the owner, from the token |
+| `reviewedBy`, `reviewedAt` | ObjectId → users, Date | set on confirm/reject | the super admin |
+| `coversRestaurantIds` | ObjectId[] → restaurants | optional; absent or empty means just `restaurantId` | D76: the locations of the owner's group this one payment renews; `expectedPaisa` is the fee × their count (or the package price, see above); every id is in the same `groupId` as the payer |
+| `rejectReason` | String | ≤ 200, set on reject | shown to the owner |
+| `periods` | `[{restaurantId, periodStart, periodEnd}]` | set on confirm (D76) | one entry per covered location |
+| `periodStart`, `periodEnd` | Date | set on confirm | the 30 days this payment bought: `periodStart = max(now, restaurant.paidUntil)`, `periodEnd = periodStart + 30 days` (= the new `restaurants.paidUntil`) |
+| `createdAt`, `updatedAt` | Date | | |
+**Indexes:** `{trxId: 1}` **unique, platform-wide** (a bKash TrxID cannot belong to two restaurants; partial on `trxId` being a string so a row without one never collides on null) · `{restaurantId: 1, createdAt: -1}` (the owner's history) · `{status: 1, createdAt: 1}` (the super admin's queue, oldest first) · `{restaurantId: 1, status: 1}` **unique, partial on `status: 'pending'`** (at most one pending submission per restaurant, enforced by the database so two quick taps cannot create two). This is a deliberate exception to "every tenant index starts with `restaurantId`": the tenant plugin only filters queries and stamps writes, it never touches indexes, so a platform-wide unique key works; a duplicate on it surfaces as `409 DUPLICATE {field: 'trxId'}` (a restaurant can learn only that *some* payment already used that TrxID, nothing about whose). A rejected TrxID stays used.
+**Invariants:** (1) the status moves only `pending → confirmed | rejected`, by a **conditional update** (`{_id, status: 'pending'}`), so of two simultaneous decisions exactly one wins and the other gets `PAYMENT_STATE_INVALID`; (2) confirming runs in one transaction: payment `confirmed`, `restaurants.paidUntil = max(now, paidUntil) + 30 days`, `subscriptionStatus` `past_due → active` (`suspended` stays suspended: a manual decision, and `active` is untouched), audit row; (3) submit, confirm and reject are each audited (`subscription.payment.submit|confirm|reject`, `restaurantId` = the paying restaurant, `before`/`after` carry `paidUntil` and status on confirm; no secrets); (4) the amount is server-derived on submit and never changes afterwards; (5) nothing is locked or downgraded automatically when `paidUntil` passes. **Shapes:** `toTenantSubscriptionPayment` (owner: no reviewer id, no restaurant block) and `toSuperSubscriptionPayment` (adds `restaurantId`, `restaurant {id, name, slug}`, `reviewedBy`); both are allowlists (D76: both add `covers`, the covered locations as `{id, name}`, super admin with `slug`; a payment without `coversRestaurantIds` lists just its payer; `periods` and `coversRestaurantIds` themselves are not sent).
 
 ### 2.14 `plans`, `invoices` RESERVED
 Specified in the plan (limits, billing periods, payment status) — **not built in MVP** (NG-03). Do not create models, routes or UI.
@@ -323,6 +363,7 @@ PostgreSQL RLS is replaced by a **fail-closed data-layer guard** (`plugins/tenan
 | refunds | — | CRU (approve/deny) | CRU (approve/deny) | C/R + submit an approver's PIN decision | — | — | — |
 | calls | — | R/U | R/U | R/U (sees and clears "bill please") | R/U | — | C (cooldown) |
 | auditLogs | — (own platform rows) | R | R | — | — | — | — |
+| subscriptionPayments (D67) | R all, confirm/reject | C/R own (owner only) | — | — | — | — | — |
 
 ---
 
@@ -372,7 +413,7 @@ sequenceDiagram
 4. `orders.clientOrderId` and `payments.idempotencyKey` replays return the original document, never a duplicate.
 5. A `paid` order has exactly one `paymentId`; `Σ approved refunds ≤ payment.amount`.
 6. A payment's `amount` equals Σ `total` of its `orderIds`; all those orders were `served` and unpaid.
-7. `trxId` is unique per restaurant.
+7. `trxId` is unique per restaurant (cashier payments) and, for `subscriptionPayments`, unique across the whole platform; a restaurant has at most one `pending` subscription payment (D67).
 8. `auditLogs` and decided `refunds` are immutable.
 9. Soft-deleted menu items (`isActive:false`) remain resolvable for historical orders (snapshots make this display-safe) and are excluded from public menus.
 10. Deleting a table/category with dependants is refused (`409 IN_USE`) — deactivate instead.
@@ -380,7 +421,7 @@ sequenceDiagram
 ---
 
 ## 6. Data lifecycle
-- **Retention:** orders, payments, refunds, auditLogs kept indefinitely in MVP (financial records). `calls` TTL 30 d. `refreshTokens` TTL by `expiresAt`.
+- **Retention:** orders, payments, refunds, auditLogs kept indefinitely in MVP (financial records), **except** a restaurant that never paid and is not in a group: the super admin may delete it with all its data (D82, `DELETE /super/restaurants/:id`). `calls` TTL 30 d. `refreshTokens` TTL by `expiresAt`.
 - **Backups:** Atlas continuous/daily snapshots; monthly restore drill.
 - **PII:** staff name/email only. No customer PII in MVP.
 - **Seeds:** `npm run seed` (✔B) creates superadmin (from env) + demo restaurant `demo`; extend (P2) with categories/items/tables for local dev. Seeds never run in production except the superadmin bootstrap.

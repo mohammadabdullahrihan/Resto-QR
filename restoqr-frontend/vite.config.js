@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -22,11 +22,41 @@ const devSampleDishes = () => ({
   },
 });
 
+// Build only: the share-preview tags that need the site's own address (og:url, og:image, twitter:image). Link-preview robots do not run
+// scripts, so these must be in the HTML itself. Without a real https VITE_PUBLIC_APP_URL nothing is added (never a placeholder address).
+const seoHtml = () => {
+  let origin = null;
+  return {
+    name: 'restoqr-seo-html',
+    apply: 'build',
+    configResolved(config) {
+      const set = String(loadEnv(config.mode, config.envDir || process.cwd(), 'VITE_').VITE_PUBLIC_APP_URL ?? '').trim();
+      try {
+        const u = new URL(set);
+        if (u.protocol === 'https:' && u.hostname.includes('.') && !/your[-_ ]?domain|example\.|placeholder/i.test(set)) origin = u.origin;
+      } catch {
+        /* no usable address */
+      }
+    },
+    transformIndexHtml(html) {
+      if (!origin) return html;
+      const tags = `    <meta property="og:url" content="${origin}/" />
+    <meta property="og:image" content="${origin}/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:image" content="${origin}/og.png" />
+`;
+      return html.replace('    <!-- og:url', `${tags}    <!-- og:url`);
+    },
+  };
+};
+
 const API = process.env.VITE_DEV_API_TARGET || 'http://localhost:5000';
 
 export default defineConfig({
   plugins: [
     devSampleDishes(),
+    seoHtml(),
     react(),
     tailwindcss(),
     VitePWA({

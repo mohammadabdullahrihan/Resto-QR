@@ -62,6 +62,13 @@ const SPEC = {
   'GET /sessions/:id': ['owner', 'manager', 'cashier', 'waiter'],
   'POST /sessions/:id/bill': OMC,
   'POST /sessions/:id/close': OM,
+  'GET /outlets': OWNER,
+  'POST /outlets/switch': OWNER,
+  'GET /outlets/overview': OWNER,
+  'GET /outlets/report': OWNER,
+  'POST /outlets/copy-menu': OWNER,
+  'GET /subscription': OWNER,
+  'POST /subscription/payments': OWNER,
   'GET /tables': R5,
   'POST /tables': OM,
   'GET /tables/:id': R5,
@@ -78,6 +85,8 @@ const SPEC = {
   'POST /users/:id/reset-pin': OWNER,
   'GET /super/restaurants': ['superadmin'],
   'POST /super/restaurants': ['superadmin'],
+  'POST /super/restaurants/:id/outlets': ['superadmin'],
+  'GET /super/restaurants/idle': ['superadmin'],
   'GET /super/restaurants/:id': ['superadmin'],
   'GET /super/restaurants/:id/view/overview': ['superadmin'],
   'GET /super/restaurants/:id/view/menu': ['superadmin'],
@@ -87,10 +96,17 @@ const SPEC = {
   'GET /super/restaurants/:id/view/reports/sales': ['superadmin'],
   'GET /super/restaurants/:id/view/reports/top-items': ['superadmin'],
   'GET /super/restaurants/:id/view/audit': ['superadmin'],
+  'DELETE /super/restaurants/:id': ['superadmin'],
   'PATCH /super/restaurants/:id/suspend': ['superadmin'],
   'PATCH /super/restaurants/:id/unsuspend': ['superadmin'],
   'GET /super/inquiries': ['superadmin'],
   'PATCH /super/inquiries/:id': ['superadmin'],
+  'GET /super/subscription-payments': ['superadmin'],
+  'POST /super/subscription-payments/:id/confirm': ['superadmin'],
+  'POST /super/subscription-payments/:id/reject': ['superadmin'],
+  'GET /super/offer': ['superadmin'],
+  'PUT /super/offer': ['superadmin'],
+  'DELETE /super/offer': ['superadmin'],
 };
 
 // Routes where the route-level list is wider than the matrix because the service decides per request.
@@ -194,7 +210,7 @@ describe('what stays public', () => {
   test('exactly these routes need no token', () => {
     const open = routes.filter((r) => r.auth === 'none').map(keyOf).sort();
     expect(open).toEqual(
-      ['GET /', 'GET /auth/google/config', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /auth/google', 'POST /auth/google/register', 'POST /public/contact', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
+      ['GET /', 'GET /auth/google/config', 'GET /health', 'GET /public/r/:slug/t/:qrToken', 'POST /auth/google', 'POST /auth/google/register', 'POST /public/contact', 'POST /public/chat/start', 'POST /public/chat/message', 'GET /public/offer', 'POST /auth/2fa/verify', 'POST /auth/login', 'POST /auth/logout', 'POST /auth/pin-login', 'POST /auth/refresh'].sort(),
     );
   });
 });

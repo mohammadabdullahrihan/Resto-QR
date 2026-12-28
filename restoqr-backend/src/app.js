@@ -29,6 +29,8 @@ import paymentsRoutes from './modules/payments/payments.routes.js';
 import refundsRoutes from './modules/refunds/refunds.routes.js';
 import reportsRoutes from './modules/reports/reports.routes.js';
 import auditRoutes from './modules/audit/audit.routes.js';
+import subscriptionRoutes from './modules/subscription/subscription.routes.js';
+import outletsRoutes from './modules/outlets/outlets.routes.js';
 
 export function createApp() {
   const app = express();
@@ -71,6 +73,8 @@ export function createApp() {
   mount(app, '/api/v1/refunds', refundsRoutes);
   mount(app, '/api/v1/reports', reportsRoutes);
   mount(app, '/api/v1/audit', auditRoutes);
+  mount(app, '/api/v1/subscription', subscriptionRoutes);
+  mount(app, '/api/v1/outlets', outletsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

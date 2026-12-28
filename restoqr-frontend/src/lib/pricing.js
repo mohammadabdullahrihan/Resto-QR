@@ -83,3 +83,31 @@ export function computeTotals(items, vatPercent = 0, serviceChargePercent = 0, d
 
   return { lines, subtotal, vat, serviceCharge, discount, total: subtotal + vat + serviceCharge - discount };
 }
+
+// ---- the platform's own subscription: a group renewed together (D76) --------------------------------------------------------------------------
+// Every location pays the same monthly fee. When a group renews ALL its (non-suspended) locations in one payment and there are at least four of
+// them, it gets a package price: a percentage off the sum, the result rounded to the nearest whole 100 taka. The tiers are the owner's to change;
+// this function is the only place they live (the server charges with it, the public pricing page shows examples computed with it).
+export const GROUP_DISCOUNT_TIERS = [
+  { minLocations: 11, percent: 20 },
+  { minLocations: 6, percent: 15 },
+  { minLocations: 4, percent: 10 },
+];
+
+/** The discount percent for a group of `count` locations renewed together (0 below four). */
+export function groupDiscountPercent(count) {
+  return GROUP_DISCOUNT_TIERS.find((tier) => count >= tier.minLocations)?.percent ?? 0;
+}
+
+/**
+ * The monthly price, in paisa, of `count` locations renewed together at `feePaisa` each. Under four locations there is no package: the plain sum.
+ * From four: the sum less the tier's percent, rounded to the nearest 10 000 paisa (100 taka, half up) so a package price is a round number.
+ */
+export function groupMonthlyPaisa(feePaisa, count) {
+  if (!isInt(feePaisa) || feePaisa < 1) throw new RangeError('feePaisa must be a positive integer (paisa)');
+  if (!isInt(count) || count < 1) throw new RangeError('count must be a positive integer');
+  const sum = feePaisa * count;
+  const percent = groupDiscountPercent(count);
+  if (percent === 0) return sum;
+  return Math.floor((sum * (100 - percent)) / 100 / 10_000 + 0.5) * 10_000;
+}

@@ -1,5 +1,5 @@
 import { cx } from '../../components/ui/index.js';
-import { Stagger, StaggerItem } from '../../components/motion/index.js';
+import { Parallax, Stagger, StaggerItem } from '../../components/motion/index.js';
 import { photo, photoSize } from './site.js';
 
 // Decorative dish photos (CC0, see public/brand/dishes/CREDITS.md): alt is empty because the text beside them says the same, width and
@@ -44,26 +44,28 @@ export function Mosaic({ left, right, className }) {
 /** A row of tall and short photos side by side: a counter full of dishes. Tiles are [photo, aspect class]. */
 export function Strip({ tiles, cols = 'grid-cols-2 sm:grid-cols-4', className }) {
   return (
-    <Stagger data-motion aria-hidden="true" className={cx('grid items-end gap-3 md:gap-4', cols, className)}>
-      {tiles.map(([name, aspect, extra]) => (
-        <StaggerItem data-motion key={name} className={cx('overflow-hidden rounded-3xl border-2 border-surface elevate-soft', aspect, extra)}>
-          <Pic name={name} className="size-full" />
-        </StaggerItem>
-      ))}
-    </Stagger>
+    <Parallax distance={14}>
+      <Stagger data-motion aria-hidden="true" className={cx('grid items-end gap-3 md:gap-4', cols, className)}>
+        {tiles.map(([name, aspect, extra]) => (
+          <StaggerItem data-motion key={name} className={cx('overflow-hidden rounded-3xl border-2 border-surface elevate-soft', aspect, extra)}>
+            <Pic name={name} className="size-full" />
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </Parallax>
   );
 }
 
 /** Big round plate with small ones around it: the "plate" visual of the pricing page. */
 export function PlateSpread({ className }) {
   return (
-    <div aria-hidden="true" className={cx('relative aspect-square w-full', className)}>
+    <Parallax distance={22} aria-hidden="true" className={cx('relative aspect-square w-full', className)}>
       <div className="absolute inset-4 overflow-hidden rounded-full border-4 border-surface elevate-lg">
         <Pic name="fish-curry" className="size-full" />
       </div>
       <Pic name="samosa" className="absolute -right-2 top-4 size-20 rounded-full border-4 border-surface elevate-md md:size-24" />
       <Pic name="rasmalai" className="absolute -left-2 bottom-8 size-16 rounded-full border-4 border-surface elevate-md md:size-20" />
       <Pic name="lemonade" className="absolute -bottom-2 right-10 size-16 rounded-full border-4 border-surface elevate-md" />
-    </div>
+    </Parallax>
   );
 }

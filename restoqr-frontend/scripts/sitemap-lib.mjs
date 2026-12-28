@@ -1,7 +1,7 @@
 // What `make-sitemap.mjs` writes, kept free of file and process access so tests/sitemap.test.js can check it.
 
 /** The public pages (docs/02 §4.0), in the order of the site's header, then the two legal pages. Keep in step with features/marketing/routes.jsx (tests/sitemap.test.js checks it). */
-export const PUBLIC_PATHS = ['/', '/features', '/how-it-works', '/pricing', '/about', '/contact', '/privacy', '/terms'];
+export const PUBLIC_PATHS = ['/', '/features', '/how-it-works', '/pricing', '/about', '/contact', '/privacy', '/terms', '/guest-privacy', '/guest-terms'];
 
 // App areas that are not for search engines: staff, admin and super screens, sign-in screens, and the customer menu (its URL carries the table token).
 export const PRIVATE_PATHS = ['/admin', '/staff', '/super', '/login', '/change-password', '/2fa', '/offline', '/r/'];

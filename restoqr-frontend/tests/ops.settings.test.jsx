@@ -23,8 +23,8 @@ describe('Restaurant settings (A9)', () => {
     expect(screen.getByLabelText(t('ops.settings.vat'))).toHaveValue('5');
     expect(screen.getByLabelText(t('ops.settings.serviceCharge'))).toHaveValue('10');
     expect(screen.getByRole('switch', { name: new RegExp(t('ops.settings.ordersEnabled')) })).toBeChecked();
-    // ৳1000 + 5% VAT + 10% service = ৳1150
-    expect(screen.getByText('৳1150')).toBeInTheDocument();
+    // ৳1,000 + 5% VAT + 10% service = ৳1,150
+    expect(screen.getByText('৳1,150')).toBeInTheDocument();
     expect(screen.getByText('৳50')).toBeInTheDocument();
   });
 

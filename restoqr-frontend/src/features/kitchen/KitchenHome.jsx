@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { MonitorCheck, MonitorOff, UtensilsCrossed } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,9 @@ import { useNow } from '../../lib/useNow.js';
 import { advanceOrder, markItemReady, useKitchenOrders, useWakeLock, useWithMoves } from './api.js';
 import StockDialog from './StockDialog.jsx';
 import Ticket from './Ticket.jsx';
+import PrintableToken from './PrintableToken.jsx';
+import PaperSelect from '../../components/staff/PaperSelect.jsx';
+import { getPaper, savePaper } from '../../lib/printPaper.js';
 
 const COLUMNS = ['confirmed', 'preparing', 'ready'];
 
@@ -34,6 +37,24 @@ export default function KitchenHome() {
   const wake = useWakeLock();
   const [busy, setBusy] = useState({});
   const [announcement, setAnnouncement] = useState('');
+  // Printing a token (D75): the order to print is put on the page (a portal into <body>), then the browser's print dialog opens on the next frame;
+  // when it closes the token goes away. The paper is the device's own setting.
+  const [paper, setPaper] = useState(getPaper);
+  const [tokenOrder, setTokenOrder] = useState(null);
+  useEffect(() => {
+    if (!tokenOrder) return undefined;
+    const clear = () => setTokenOrder(null);
+    window.addEventListener('afterprint', clear, { once: true });
+    const frame = requestAnimationFrame(() => window.print());
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('afterprint', clear);
+    };
+  }, [tokenOrder]);
+  const changePaper = (value) => {
+    savePaper(value);
+    setPaper(value);
+  };
   const [stockOpen, setStockOpen] = useState(false);
   const offline = query.fetchStatus === 'paused' || (query.isError && isNetworkError(query.error));
 
@@ -87,6 +108,7 @@ export default function KitchenHome() {
             </span>
           </p>
         </div>
+        <PaperSelect value={paper} onChange={changePaper} className="w-44" />
         <Button variant="secondary" onClick={() => setStockOpen(true)}>
           <UtensilsCrossed aria-hidden="true" className="size-5" />
           {t('kitchen.stock.open')}
@@ -130,7 +152,7 @@ export default function KitchenHome() {
                 <AnimatedList as="div" className="space-y-4">
                   {list.map((order, i) => (
                     <ListItem as="div" key={order.id} index={i}>
-                      <Ticket order={order} now={now} online={online} busy={busy[order.id]} onAdvance={advance} onItemReady={itemReady} />
+                      <Ticket order={order} now={now} online={online} busy={busy[order.id]} onAdvance={advance} onItemReady={itemReady} onPrint={setTokenOrder} />
                     </ListItem>
                   ))}
                 </AnimatedList>
@@ -139,6 +161,7 @@ export default function KitchenHome() {
           })}
         </div>
       )}
+      {tokenOrder && <PrintableToken order={tokenOrder} paper={paper} />}
     </section>
   );
 }

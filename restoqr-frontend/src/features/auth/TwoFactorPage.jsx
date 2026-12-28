@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, KeyRound, Printer, QrCode, Smartphone } from 'lucide-react';
-import { Banner, Button, buttonClass, Input, Spinner, toast } from '../../components/ui/index.js';
+import { Check, Copy, Printer } from 'lucide-react';
+import { Banner, Button, buttonClass, Icon3D, Input, Spinner, toast } from '../../components/ui/index.js';
+import { m, useReducedMotion, SPRING, SPRING_SOFT } from '../../components/motion/index.js';
 import AuthSkeleton from './AuthSkeleton.jsx';
 import { activateTwoFactor, logout, startTwoFactorEnrolment, HOME_BY_ROLE } from '../../lib/auth.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
@@ -123,11 +124,11 @@ function RecoveryCodes({ codes, onContinue }) {
         data-print-codes
         aria-label={t('auth.enroll.recoveryList')}
         dir="ltr"
-        className="grid grid-cols-2 gap-2 rounded-3xl border border-border-soft bg-surface-2 p-3 print:gap-4 print:p-0"
+        className="grid grid-cols-1 gap-2 rounded-3xl border border-border-soft bg-surface-2 p-3 print:grid-cols-2 print:gap-4 print:p-0"
       >
         {codes.map((c) => (
           <li key={c} className="rounded-xl bg-surface px-2 py-2 text-center print:break-inside-avoid print:p-0 print:text-left">
-            <code className="select-all text-base font-medium print:text-2xl">{c}</code>
+            <code className="select-all whitespace-nowrap text-lg font-medium print:text-2xl">{c}</code>
           </li>
         ))}
       </ul>
@@ -153,26 +154,46 @@ function RecoveryCodes({ codes, onContinue }) {
 }
 
 const STEPS = [
-  ['start', Smartphone, 'auth.enroll.stepStart'],
-  ['scan', QrCode, 'auth.enroll.stepScan'],
-  ['codes', KeyRound, 'auth.enroll.stepSave'],
+  ['start', 'lock', 'auth.enroll.stepStart'],
+  ['scan', 'qr', 'auth.enroll.stepScan'],
+  ['codes', 'receipt', 'auth.enroll.stepSave'],
 ];
 
-/** Where the setup stands: three round steps joined by a line (done = green tick, now = brand, later = grey). The words say the same. */
+/** Where the setup stands: three round steps joined by a line that fills as you go (done = green tick that pops in, now = a 3D picture on a brand tile that floats, later = the same picture, faded). The words say the same. */
 function Steps({ stage }) {
   const { t } = useTranslation();
+  const still = useReducedMotion();
   const at = STEPS.findIndex(([key]) => key === stage);
   return (
     <ol aria-label={t('auth.enroll.stepsList')} className="mb-6 flex">
-      {STEPS.map(([key, Icon, label], i) => (
+      {STEPS.map(([key, art, label], i) => (
         <li key={key} aria-current={i === at ? 'step' : undefined} className="relative flex flex-1 flex-col items-center gap-1 text-center">
-          {i > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-5 h-1 w-full -translate-y-1/2 rounded-full ${i <= at ? 'bg-success' : 'bg-border-soft'}`} />}
-          <span
+          {i > 0 && (
+            <span aria-hidden="true" className="absolute right-1/2 top-7 h-1 w-full -translate-y-1/2 overflow-hidden rounded-full bg-border-soft">
+              <m.span className="block h-full origin-left rounded-full bg-success" initial={false} animate={{ scaleX: i <= at ? 1 : 0 }} transition={{ ...SPRING_SOFT, delay: i <= at ? 0.1 : 0 }} />
+            </span>
+          )}
+          <m.span
             aria-hidden="true"
-            className={`relative z-10 flex size-10 items-center justify-center rounded-full ring-4 ring-surface ${i === at ? 'bg-primary text-primary-text' : i < at ? 'bg-success-bg text-success' : 'bg-surface-2 text-text-3'}`}
+            className={`relative z-10 flex size-14 items-center justify-center rounded-full ring-4 ring-surface ${i === at ? 'bg-brand-soft' : i < at ? 'bg-success-bg text-success' : 'bg-surface-2'}`}
+            initial={false}
+            animate={{ scale: i === at ? 1.08 : 1 }}
+            transition={SPRING}
           >
-            {i < at ? <Check className="size-5" /> : <Icon className="size-5" />}
-          </span>
+            {i < at ? (
+              <m.span key="done" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={SPRING}>
+                <Check className="size-6" />
+              </m.span>
+            ) : (
+              <m.span
+                className="block"
+                animate={i === at && !still ? { y: [0, -3, 0] } : { y: 0 }}
+                transition={i === at && !still ? { duration: 3.2, ease: 'easeInOut', repeat: Infinity } : { duration: 0.2 }}
+              >
+                <Icon3D name={art} size="md" className={i === at ? '' : 'opacity-50 grayscale'} />
+              </m.span>
+            )}
+          </m.span>
           <span className={`text-sm ${i === at ? 'font-bold text-text' : 'text-text-2'}`}>{t(label)}</span>
         </li>
       ))}

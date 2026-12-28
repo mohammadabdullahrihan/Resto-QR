@@ -55,6 +55,18 @@ function pairs(theme, name) {
     add(k, `${k}-bg`, TEXT, `${k} text on its tint`);
     for (const bg of surfaces) add(k, bg, TEXT, `${k} text on page`);
   }
+  // Payment wallet themes (D68): text on the wallet fill, ink on its wash and on the card, the fill as a UI edge on the page and the wash.
+  for (const w of ['bkash', 'nagad']) {
+    add(`${w}-fg`, w, TEXT, `text on the ${w} fill`);
+    add(`${w}-ink`, `${w}-soft`, TEXT, `${w} ink on its wash`);
+    for (const bg of surfaces) {
+      add(`${w}-ink`, bg, TEXT, `${w} ink on the card`);
+      add(w, bg, UI, `${w} ring/edge on the card`);
+    }
+    add(w, `${w}-soft`, UI, `${w} ring on its wash`);
+    add('text', `${w}-soft`, TEXT, `body text on the ${w} wash`);
+    add('text-2', `${w}-soft`, TEXT, `secondary text on the ${w} wash`);
+  }
   for (const s of statuses) add(`status-${s}-fg`, `status-${s}-bg`, TEXT, `status chip ${s}`);
   return out;
 }

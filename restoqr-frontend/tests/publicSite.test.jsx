@@ -51,13 +51,13 @@ describe('each page', () => {
     const desc = document.head.querySelector('meta[name="description"]').getAttribute('content');
     expect(desc.length).toBeGreaterThan(60);
     expect(desc.length).toBeLessThanOrEqual(200);
-    // Header: Home and the five pages, theme, language, Sign up, Login. Footer: the talk-to-us button, the same six pages, the two legal pages, open-a-restaurant and Login.
+    // Header: Home and the five pages, theme, language, Sign up, Login. Footer: the talk-to-us button, the same six pages, open-a-restaurant and Login, then the bottom row: the four legal pages and back to top.
     const nav = screen.getByRole('navigation', { name: 'মূল মেনু' });
     expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/', '/features', '/how-it-works', '/pricing', '/about', '/contact']);
     expect(screen.getByRole('banner')).toContainElement(screen.getAllByRole('link', { name: 'লগইন' })[0]);
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'সাইন আপ' })).toHaveAttribute('href', '/register'); // owners can open a restaurant themselves
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/contact', '/', '/features', '/how-it-works', '/pricing', '/about', '/contact', '/privacy', '/terms', '/register', '/login']);
+    expect(within(footer).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/contact', '/', '/features', '/how-it-works', '/pricing', '/about', '/contact', '/register', '/login', '/privacy', '/terms', '/guest-privacy', '/guest-terms', '#main']);
     expect(within(footer).getByRole('link', { name: 'নতুন রেস্টুরেন্ট খুলুন' })).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: /মূল অংশে যান/ })).toHaveAttribute('href', '#main'); // the skip link
     // Headings never skip a level (h1 -> h2 -> h3).

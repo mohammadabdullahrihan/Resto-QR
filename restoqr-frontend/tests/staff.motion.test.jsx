@@ -28,7 +28,7 @@ describe('CountUp', () => {
         <CountUp value={999900} format={formatTaka} step={100} duration={0.05} />
       </MotionRoot>,
     );
-    await waitFor(() => expect(container).toHaveTextContent('৳9999'));
+    await waitFor(() => expect(container).toHaveTextContent('৳9,999'));
   });
 
   test('the end value is exact even when the paisa are not whole taka', async () => {
@@ -88,7 +88,7 @@ describe('SoftCard and SuccessBurst', () => {
 
 describe('admin navigation pill', () => {
   test('one pill sits in the current entry and moves to the next one', async () => {
-    mockApi({ 'GET /restaurant': { restaurant: { name: 'ডেমো', logo: null } } });
+    mockApi({ 'GET /restaurant': { restaurant: { name: 'ডেমো', logo: null } }, 'GET /outlets': { outlets: [] } });
     useAuthStore.setState({ user: { id: 'u1', name: 'T', role: 'owner' }, accessToken: 't', status: 'authenticated', limited: null });
     const router = createMemoryRouter(
       [{ path: '/admin', element: <AdminLayout />, children: [{ index: true, element: <p>home</p> }, { path: 'menu', element: <p>menu page</p> }] }],

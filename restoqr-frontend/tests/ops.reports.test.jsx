@@ -21,11 +21,11 @@ describe('Sales report (A6)', () => {
   test("shows the server's figures verbatim for today, plus the best sellers", async () => {
     const fetch = mockApi({ 'GET /reports/sales': { ...SALES, byDay: [SALES.byDay[0]] }, 'GET /reports/top-items': TOP });
     renderScreen(<ReportsPage />, { user: { role: 'manager' } });
-    expect(await screen.findByText('৳9200')).toBeInTheDocument(); // gross
+    expect(await screen.findByText('৳9,200')).toBeInTheDocument(); // gross
     expect(screen.getByText('৳400')).toBeInTheDocument(); // vat
     expect(screen.getByText('৳800')).toBeInTheDocument(); // service
     expect(screen.getByText('৳300')).toBeInTheDocument(); // refunds
-    expect(screen.getByText('৳8900')).toBeInTheDocument(); // net
+    expect(screen.getByText('৳8,900')).toBeInTheDocument(); // net
     expect(await screen.findByText('বিরিয়ানি')).toBeInTheDocument();
     expect(fetch.calls('GET /reports/sales')[0].query).toEqual({ from: dhakaDate(), to: dhakaDate() });
     expect(fetch.calls('GET /reports/top-items')[0].query.limit).toBe('10');
@@ -34,7 +34,7 @@ describe('Sales report (A6)', () => {
   test('the 7-day preset asks for the last 7 Dhaka days and lists every day', async () => {
     const fetch = mockApi({ 'GET /reports/sales': SALES, 'GET /reports/top-items': TOP });
     renderScreen(<ReportsPage />, { user: { role: 'owner' } });
-    await screen.findByText('৳9200');
+    await screen.findByText('৳9,200');
     fireEvent.click(screen.getByRole('tab', { name: t('ops.reports.range.days7') }));
     await waitFor(() => expect(fetch.calls('GET /reports/sales').at(-1).query).toEqual({ from: addDays(dhakaDate(), -6), to: dhakaDate() }));
     expect(await screen.findByRole('table', { name: t('ops.reports.byDay.title') })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('Sales report (A6)', () => {
   test('custom range: validates before asking, then sends both days', async () => {
     const fetch = mockApi({ 'GET /reports/sales': SALES, 'GET /reports/top-items': TOP });
     renderScreen(<ReportsPage />, { user: { role: 'owner' } });
-    await screen.findByText('৳9200');
+    await screen.findByText('৳9,200');
     fireEvent.click(screen.getByRole('tab', { name: t('ops.reports.range.custom') }));
     expect(await screen.findByText(t('ops.reports.pickRange'))).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(t('ops.reports.from')), { target: { value: '2026-12-10' } });
@@ -120,11 +120,11 @@ describe('Audit log (A7)', () => {
     expect(names[1]).toContain(t('ops.audit.actions.refund.approve'));
     fireEvent.click(views[0]);
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(t('ops.audit.before'))).toBeInTheDocument();
-    const json = within(dialog).getByText(/"vatPercent": 7.5/);
-    expect(json).toHaveAttribute('tabindex', '0'); // a scrollable <pre> must be reachable by keyboard
-    expect(json).toHaveAttribute('role', 'region');
-    expect(json).toHaveAccessibleName();
+    // D82: plain words, never raw data: a labelled line per changed field, and no <pre> / JSON anywhere in the view.
+    expect(within(dialog).getByText(t('ops.audit.whatChanged'))).toBeInTheDocument();
+    expect(within(dialog).getByText(t('ops.audit.fields.vatPercent'))).toBeInTheDocument();
+    expect(dialog.querySelector('pre')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/[{}"]/);
   });
 
   test('empty list and error with Retry', async () => {

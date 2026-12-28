@@ -4,10 +4,10 @@ import { Group, GroupItem, Rise, Section, SOFT_CARD } from './blocks.jsx';
 import { buttonClass, cx, Icon3D } from '../../components/ui/index.js';
 import { usePageMeta } from './site.js';
 
-// /privacy and /terms (docs/02 §4.0 H7, H8): plain-language pages linked from the footer. The text is in the marketing strings
+// /privacy and /terms (docs/02 §4.0 H7, H8) and, for a restaurant's guests, /guest-privacy and /guest-terms (H9, H10): plain-language pages linked from the footer. The text is in the marketing strings
 // (`marketing.legal.<kind>`): a title, a lead and a list of sections, each with paragraphs and an optional bullet list. It describes what the
 // product really does today; when a practice changes, change the text and the date (`marketing.legal.updated`) with it.
-const ART = { privacy: 'shield', terms: 'audit' };
+const ART = { privacy: 'shield', terms: 'audit', guestPrivacy: 'shield', guestTerms: 'audit' };
 
 export default function LegalPage({ kind }) {
   const { t } = useTranslation();
@@ -28,7 +28,7 @@ export default function LegalPage({ kind }) {
             {t(`marketing.legal.${kind}.lead`)}
           </GroupItem>
           <GroupItem as="p" className="mt-4 text-base font-medium text-text">
-            {t('marketing.legal.updatedLabel')}: {t('marketing.legal.updated')}
+            {t('marketing.legal.updatedLabel')}: {t(`marketing.legal.${kind}.updated`, { defaultValue: t('marketing.legal.updated') })}
           </GroupItem>
         </Group>
       </Section>

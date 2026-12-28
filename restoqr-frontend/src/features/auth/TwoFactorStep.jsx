@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Illustration, Input } from '../../components/ui/index.js';
+import { Banner, Button, Input } from '../../components/ui/index.js';
+import ShieldHero from './ShieldHero.jsx';
 import Enter from './Enter.jsx';
 import { verifyTwoFactor } from '../../lib/auth.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
@@ -20,6 +21,7 @@ export default function TwoFactorStep({ challengeToken, onDone, onBack }) {
   const [fieldError, setFieldError] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState(0); // bumped on every refused code so the shield rocks
 
   function switchMode() {
     setRecovery((r) => !r);
@@ -44,6 +46,7 @@ export default function TwoFactorStep({ challengeToken, onDone, onBack }) {
       if (errorCode(err) === 'CHALLENGE_INVALID') onBack(errorMessage(t, err));
       else {
         setError(errorMessage(t, err));
+        setWrong((n) => n + 1);
         setCode('');
         setBusy(false);
       }
@@ -53,7 +56,7 @@ export default function TwoFactorStep({ challengeToken, onDone, onBack }) {
   return (
     <form onSubmit={submit} noValidate className="space-y-4" aria-labelledby="twofactor-title">
       <div className="flex justify-center">
-        <Illustration name="shield" />
+        <ShieldHero shake={wrong} />
       </div>
       <h2 id="twofactor-title" className="text-2xl font-bold">
         {t('auth.twoFactor.title')}

@@ -1,22 +1,26 @@
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '../../lib/format.js';
 import { Money } from '../../components/ui/index.js';
+import { pageFor } from '../../lib/printPaper.js';
 import { sum } from './constants.js';
 
 /**
  * The plain bill that `window.print()` sends to the printer (docs/02 X2). Invisible on screen; the print rules
  * at the end of index.css hide everything else while this element is on the page. Totals are the sums of the
  * orders' own server-computed amounts: nothing is recalculated here.
- * Width: `w-full w-receipt` = at most the receipt column (22 rem). The paper size itself cannot be set per element
- * (`@page` is global), so the printer's own page setup decides it.
+ * Paper (D75): on '80' or '58' (a thermal roll) the element names its own CSS page (`data-page`, see index.css) so the browser asks for a page
+ * that wide and about that tall, and the text is set to the roll's printable width; on 'a4' it keeps the document's page and the receipt column
+ * (`w-full w-receipt`, at most 22 rem).
  */
-export default function PrintableBill({ restaurant, tableLabel, orders, payment }) {
+export default function PrintableBill({ restaurant, tableLabel, orders, payment, paper = 'a4' }) {
   const { t } = useTranslation();
   if (!orders.length) return null;
   const vat = orders[0].vatPercent;
   const service = orders[0].serviceChargePercent;
+  const items = orders.reduce((n, o) => n + o.items.length, 0);
+  const lines = 10 + orders.length + Math.ceil(items * (paper === '58' ? 1.6 : 1.2)) + (payment ? (payment.trxId ? 5 : 3) + (payment.tendered != null ? 2 : 0) : 0);
   return (
-    <div data-print-bill className="hidden w-full w-receipt print:block">
+    <div data-print-bill data-paper={paper} data-page={pageFor(paper, lines)} className="hidden w-full w-receipt print:block">
       <h2 className="text-center text-xl font-bold">{restaurant?.name}</h2>
       <p className="text-center">
         {t('cashier.print.table', { label: tableLabel ?? '' })} · {formatDateTime(payment?.paidAt ?? new Date().toISOString())}

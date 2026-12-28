@@ -1,0 +1,764 @@
+{
+  "guide": {
+    "firstRun": {
+      "title": "Get started",
+      "lead": "Do these five jobs to get your restaurant running. Whatever RestoQR can see for itself is ticked automatically.",
+      "progress": "{{done}} of {{total}} done",
+      "meter": "Checklist progress",
+      "list": "The five first steps",
+      "done": "Done",
+      "todo": "To do",
+      "next": "Next step",
+      "open": "Open",
+      "qrTick": "It is printed",
+      "qrTickHint": "RestoQR cannot see this one, so tick it yourself once it is printed.",
+      "dismiss": "Close",
+      "dismissHint": "You can open the checklist again from the top of the guide page.",
+      "readGuide": "Read the full guide",
+      "allDone": "All steps done. Your restaurant is ready to work."
+    },
+    "steps": {
+      "menu": {
+        "title": "Build your menu",
+        "text": "Add a category and at least one item.",
+        "action": "Open the menu"
+      },
+      "tables": {
+        "title": "Add your tables",
+        "text": "Write each table's name; each one gets its own QR.",
+        "action": "Open tables"
+      },
+      "qr": {
+        "title": "Print the QR sheet",
+        "text": "Print it on A4 paper and put one QR on every table.",
+        "action": "Open the QR sheet"
+      },
+      "staff": {
+        "title": "Add your staff",
+        "text": "Add at least one waiter or kitchen person, with their PIN.",
+        "action": "Open staff"
+      },
+      "order": {
+        "title": "Place a test order",
+        "text": "Scan a table QR and order, then follow it from the kitchen to the bill.",
+        "action": "Open the waiter screen"
+      }
+    },
+    "bar": {
+      "label": "Next step",
+      "progress": "{{done}}/{{total}} done",
+      "open": "Open",
+      "dismiss": "Close",
+      "announce": "Next step: {{title}}"
+    },
+    "page": {
+      "title": "Restaurant guide",
+      "subtitle": "The whole manual for running your restaurant, from the first step to the prices.",
+      "contents": "Contents",
+      "contentsShow": "Show the contents",
+      "contentsHide": "Hide the contents",
+      "current": "You are here",
+      "skip": "Skip the contents",
+      "pdf": "Download PDF",
+      "pdfHint": "Your browser's **Print** dialog will open. Choose **Save as PDF** instead of a printer. The file name already has your restaurant's name in it.",
+      "reopen": "Open the checklist again",
+      "reopenHint": "The “Get started” checklist on the dashboard and the next-step bar will come back.",
+      "open": "Open {{name}}",
+      "back": "Back to dashboard"
+    },
+    "labels": {
+      "tip": "Tip",
+      "warn": "Careful",
+      "soon": "Coming soon"
+    },
+    "price": {
+      "col": {
+        "item": "What",
+        "amount": "Price",
+        "note": "How it works"
+      },
+      "monthly": {
+        "label": "Monthly fee",
+        "note": "Per restaurant, for {{period}} days"
+      },
+      "setup": {
+        "label": "Setup",
+        "note": "Once, per restaurant"
+      },
+      "outlet": {
+        "label": "Each extra outlet",
+        "note": "Once, added to the setup: with 3 outlets the setup is {{setup3}}"
+      },
+      "perOutlet": {
+        "label": "Monthly fee of each outlet",
+        "amount": "Same as the main restaurant",
+        "note": "Each outlet has its own period"
+      },
+      "was": "Was {{price}}",
+      "asOf": "Prices as of {{when}}.",
+      "commission": "Commission on your sales",
+      "none": "None",
+      "commissionNote": "Your money comes straight to you"
+    },
+    "tiers": {
+      "col": {
+        "range": "Renewed together",
+        "discount": "Discount",
+        "example": "Example"
+      },
+      "range": "{{from}} to {{to}} outlets",
+      "rangeOpen": "{{from}} or more outlets",
+      "discount": "{{percent}}% off",
+      "example": "{{count}} outlets: {{total}} instead of {{plain}}"
+    },
+    "print": {
+      "docTitle": "RestoQR-Guide-{{name}}",
+      "cover": "User guide",
+      "restaurant": "Restaurant",
+      "by": "Downloaded by",
+      "at": "Date and time",
+      "dhaka": "{{date}}, {{time}} (Dhaka time)",
+      "downloadedBy": "Downloaded by: {{name}} ({{role}}) · {{when}}",
+      "contents": "Contents",
+      "prices": "The prices in this guide are as of the time of download."
+    },
+    "sections": [
+      {
+        "id": "start",
+        "title": "Your first five steps",
+        "lead": "These five jobs take you from an empty account to your first test order.",
+        "blocks": [
+          {
+            "p": "With RestoQR a guest scans the QR code on the table and orders. A waiter checks every order, the kitchen cooks it and the cashier takes the bill. You set the restaurant up once, and then everyone works from their own screen."
+          },
+          {
+            "steps": [
+              "**Menu**: open the Menu page, add a category (for example Rice), then add items with a name, a price and, if you can, a photo. Items marked In stock are the ones guests see.",
+              "**Tables**: open **Tables & QR** and add every table, for example 1, 2 or Garden 1. Each table gets its own QR code.",
+              "**Print the QR sheet**: choose **Print QR sheet**, print on A4 paper, cut the cards and put one on every table. When it is done, tick the step in the checklist on your dashboard.",
+              "**Staff**: open the Staff page and add your waiters, kitchen, cashier and manager. Waiters and kitchen sign in with a PIN, the cashier and manager with an email and a password.",
+              "**A test order**: scan one table's QR on your own phone and place an order, then follow it on the waiter, kitchen and cashier screens. The **Waiter**, **Kitchen** and **Cashier** buttons in the header take you to every screen."
+            ]
+          },
+          {
+            "warn": "A test order is a real order. If you take payment for it, it counts in your sales. To keep your reports clean, finish the test with **Close table without payment** on the cashier's bill page instead (possible once the order is served)."
+          },
+          {
+            "tip": "The “Get started” checklist on your dashboard remembers on this device what is done. RestoQR ticks the menu, tables, staff and order steps by itself. You can close the checklist, and open it again from the top of this page."
+          }
+        ]
+      },
+      {
+        "id": "roles",
+        "title": "Who does what",
+        "lead": "Everyone signs in and sees only the screen for their own job. The owner can open them all.",
+        "blocks": [
+          {
+            "list": [
+              "**Guest**: no sign-in. Scans the table QR, browses the menu, sends an order and follows it, can call the waiter or ask for the bill, and can cancel an order before the waiter has checked it.",
+              "**Waiter**: checks each new order (confirm, change or reject), takes orders by hand, answers calls and marks food as served.",
+              "**Kitchen**: sees confirmed orders, starts cooking, marks them ready, switches dishes to sold out and prints tokens.",
+              "**Cashier**: opens a table's bill, takes payment in cash, bKash, Nagad or card, prints the bill and asks for refunds.",
+              "**Manager**: everything the waiter, kitchen and cashier do, plus menu, tables, refund approval, reports and the audit log. Not staff, settings, outlets or subscription.",
+              "**Owner**: everything, plus staff, settings, outlets and subscription."
+            ]
+          },
+          {
+            "p": "The owner and the manager move between screens with the **Admin**, **Waiter**, **Kitchen** and **Cashier** buttons in the header."
+          },
+          {
+            "tip": "Nobody can do more than their role allows, even by typing a different address. Give each person the smallest role that fits the job."
+          }
+        ]
+      },
+      {
+        "id": "menu",
+        "title": "Menu and photos",
+        "lead": "Everything a guest sees comes from here: categories, items, prices and photos.",
+        "blocks": [
+          {
+            "p": "On the Menu page the categories are on the left and the items of the chosen category on the right. You can move a category up or down; guests see them in that order."
+          },
+          {
+            "steps": [
+              "Press **Add category**, type the Bangla name (the English name is optional) and save.",
+              "Choose the category and press **Add item**.",
+              "Enter the Bangla name, the price (in taka, for example 120 or 120.50) and the category. The rest is optional.",
+              "Press **Save item**. The item shows on the guest menu at once."
+            ]
+          },
+          {
+            "h": "The fields of an item"
+          },
+          {
+            "list": [
+              "**Name** (Bangla required, English optional) and **description**.",
+              "**Variants**: for example half and full. Each price difference is added to the base price (use a minus for less).",
+              "**Preparation time** (0 to 180 minutes) and **tags** (separate with commas).",
+              "**Available now** and **Show on the menu**: turning off the first shows the item as sold out, turning off the second hides it from the menu completely."
+            ]
+          },
+          {
+            "p": "**Photo**: choose a JPG, PNG or WebP image. A large photo is shrunk automatically before it uploads. A photo helps the guest recognise the dish."
+          },
+          {
+            "p": "**The In stock / Sold out switch**: the switch next to each item changes at once. A sold-out item cannot be added to the cart. The kitchen can flip the same switch."
+          },
+          {
+            "p": "**Changing a price**: the new price applies to later orders only. Earlier orders and bills do not change. Every price change is written to the audit log."
+          },
+          {
+            "p": "**Deleting**: a deleted item leaves the menu. If it was ordered before, it is only hidden, so old bills stay correct."
+          },
+          {
+            "fix": {
+              "q": "A category that still has items cannot be deleted.",
+              "a": "Move the items to another category first, or turn the category off instead."
+            }
+          },
+          {
+            "soon": "Changing the price of many items at once, also across several outlets: coming. For now every price is edited on its own."
+          }
+        ]
+      },
+      {
+        "id": "tables",
+        "title": "Tables and the QR sheet",
+        "lead": "Every table has its own QR code; a guest who scans it lands on the menu for that table.",
+        "blocks": [
+          {
+            "steps": [
+              "On the **Tables & QR** page press **Add table**.",
+              "Type the table name (required). If you like, add a section (for example Hall) and the seats; an empty seat field counts as 4.",
+              "Save. Every table needs its own name."
+            ]
+          },
+          {
+            "h": "Printing the QR sheet"
+          },
+          {
+            "steps": [
+              "Press **Print QR sheet**. Each A4 page holds 6 tables. Every card shows the restaurant name, the table name, the QR and “Scan to order”.",
+              "Look at the line “The QR opens” on the page. The address must be your real website address.",
+              "In the print dialog choose A4 paper, print, cut the cards and put one on every table."
+            ]
+          },
+          {
+            "fix": {
+              "q": "The sheet warns that the QR will only open on this computer.",
+              "a": "You opened the admin from your computer's own address (localhost). Sign in from the real website address and print again, otherwise the QR will not open on a guest's phone."
+            }
+          },
+          {
+            "warn": "Pressing **New QR** stops the old printed QR of that table at once. Only do it when a QR is lost or misused, and print and place the new one straight away."
+          },
+          {
+            "p": "A table you **deactivate** has a QR that does not work; you can activate it again later."
+          },
+          {
+            "p": "**Customer preview** is a picture of what a guest sees after scanning, drawn from your real menu, photos and prices. Nothing in it places an order. The button below opens the real page in a new tab, but an order placed there is a real order."
+          }
+        ]
+      },
+      {
+        "id": "staff",
+        "title": "Staff and PINs",
+        "lead": "Only the owner can add staff, change a PIN or turn someone off.",
+        "blocks": [
+          {
+            "h": "How each person signs in"
+          },
+          {
+            "list": [
+              "**Waiter and kitchen**: the restaurant code and a PIN of 4 to 6 digits. The restaurant code is shown on the Settings page. A PIN must be unique inside your restaurant.",
+              "**Cashier and manager**: an email and a password. A temporary password is shown only once, and they must change it the first time they sign in."
+            ]
+          },
+          {
+            "h": "Adding a person"
+          },
+          {
+            "steps": [
+              "On the **Staff** page press **Add staff**.",
+              "Choose the role and type the name. For a waiter or kitchen give a PIN (or press **Generate**); for a cashier or manager give an email.",
+              "Press **Add**. Copy or write down the PIN or password that is shown: once you close the box it is never shown again.",
+              "Tell the person the PIN or password."
+            ]
+          },
+          {
+            "p": "**Refund approval PIN**: a manager and the owner have a separate 6-digit PIN that is used only to approve refunds; it cannot be used to sign in. Set it from the Staff page with **Set approval PIN**. After saving it can never be viewed again."
+          },
+          {
+            "p": "**Reset PIN**, **Deactivate** (the person can no longer sign in; you can reactivate later) and **Edit** (name and role) are on every row. When you change a role the person is signed out at once."
+          },
+          {
+            "p": "A role can only change inside its sign-in kind: between waiter and kitchen, or between cashier and manager. To move someone across, add them as new staff."
+          },
+          {
+            "fix": {
+              "q": "A staff member forgot their PIN.",
+              "a": "On the Staff page press **Reset PIN** on their row and give a new one."
+            }
+          }
+        ]
+      },
+      {
+        "id": "order",
+        "title": "How an order travels",
+        "lead": "Every order follows the same road to the bill, and no order reaches the kitchen before a waiter has seen it.",
+        "blocks": [
+          {
+            "steps": [
+              "The **guest** picks items from the menu and presses **Send order**. The order shows as “Awaiting check”.",
+              "The **waiter** sees the new order in the inbox with a sound, can open it, change quantities, remove or add items, and then **Confirm**; or **Reject** with a reason. Only after Confirm does the kitchen see it.",
+              "The **kitchen** presses **Start cooking**, then **Ready**.",
+              "The **waiter** serves the food and presses **Mark served**.",
+              "The **cashier** opens the table's bill and takes payment. The order becomes “Paid” and the table closes."
+            ]
+          },
+          {
+            "p": "On their phone the guest sees: waiter is checking, sent to the kitchen, being cooked, ready, served. If the order is rejected they see the reason and can change the cart and order again."
+          },
+          {
+            "p": "A guest can cancel only while the order is still “Awaiting check”. After that a manager or the owner cancels it with a reason, and it is recorded in the audit log."
+          },
+          {
+            "p": "A guest can also press **Call waiter** and **Ask for bill**. The same button can be pressed again after a minute."
+          },
+          {
+            "p": "When a waiter takes an order by hand it needs no separate check; the waiter is the check, so it goes straight to the kitchen as confirmed."
+          },
+          {
+            "p": "If you turn off **Waiter must confirm orders** in Settings, QR orders go straight to the kitchen without a check. We suggest leaving it on."
+          },
+          {
+            "warn": "A confirmed order cannot be edited. To change it, a manager cancels it with a reason and a new order is placed."
+          }
+        ]
+      },
+      {
+        "id": "waiter",
+        "title": "The waiter's screen",
+        "lead": "The waiter checks orders here, takes orders by hand and answers calls.",
+        "blocks": [
+          {
+            "p": "The **Order inbox** has three tabs: **New** (waiting for a check), **In progress** (from confirmed to ready) and **Calls**. Each card shows the table, how long it has waited (amber after 2 minutes, red after 5), the number of items and the total."
+          },
+          {
+            "p": "Press **Turn sound on** once on every device. A browser will not play sound without a tap. After that a new order plays a sound."
+          },
+          {
+            "h": "Checking an order"
+          },
+          {
+            "steps": [
+              "Open the card. You can change quantities, remove items or add new ones with **Add item**. If you remove something by mistake you can bring it back.",
+              "When it is right press **Confirm**. The order goes to the kitchen.",
+              "To refuse it press **Reject** and choose a reason: item sold out, wrong table, the same order sent twice, kitchen closed or another reason. The guest sees the reason."
+            ]
+          },
+          {
+            "p": "**Taking an order by hand**: press **New order**, choose the table, choose the items (you can search by name) and press **Send**. This works even without internet."
+          },
+          {
+            "p": "The **Tables** tab shows each table's state in colour and in words: free, has orders, calling the waiter, bill requested. Tap a table to see its orders or to take an order there."
+          },
+          {
+            "p": "The **Calls** tab shows guests calling the waiter or asking for the bill. When it is dealt with press **I handled it**."
+          },
+          {
+            "fix": {
+              "q": "Confirm and Reject do not work and the top says “Offline”.",
+              "a": "These two need the internet. When the connection returns the list updates by itself; then try again."
+            }
+          }
+        ]
+      },
+      {
+        "id": "kitchen",
+        "title": "The kitchen board and the token",
+        "lead": "The kitchen sees only confirmed orders, and never any prices.",
+        "blocks": [
+          {
+            "p": "The board has three columns: **New**, **Cooking**, **Ready**. On a phone you see one column at a time. Every ticket shows the order number, the table, the waiting time and each item with quantity, variant and note."
+          },
+          {
+            "steps": [
+              "Press **Start cooking** on a new order. The ticket moves to Cooking.",
+              "When it is cooked press **Ready**. The waiter is told.",
+              "If you pressed by mistake, press **Undo** within five seconds to go back."
+            ]
+          },
+          {
+            "p": "The waiting time changes colour: green under 8 minutes, amber from 8 to 15, red over 15. The words “Running late” are written as well, not only the colour."
+          },
+          {
+            "p": "Press **Turn sound on** once; after that a newly confirmed order plays its own tune, different from the waiter's and the cashier's so they cannot be mixed up. Where the browser allows it the screen stays awake."
+          },
+          {
+            "p": "**Menu items sold out / back**: press the button, search for an item or use the **Sold out only** filter, then flip the item's switch. The change reaches the guest menu at once. It needs the internet."
+          },
+          {
+            "h": "Printing a token"
+          },
+          {
+            "p": "Every ticket has a **Token** button. It prints the order number, table, time, every item with quantity, variant and note, and the table's note. There are no prices on it."
+          },
+          {
+            "p": "Choose the **Paper** in the header: 80 mm receipt, 58 mm receipt or A4. The choice is remembered on this device only."
+          },
+          {
+            "soon": "Printing straight to a printer with no dialog (a thermal printer): coming. For now the browser's print dialog opens every time, and you choose the printer and press **Print**."
+          }
+        ]
+      },
+      {
+        "id": "cashier",
+        "title": "The cashier: cash, bKash, Nagad, TrxID, receipt paper",
+        "lead": "The cashier sees a table's bill and takes the payment; the server does the arithmetic, so nobody adds anything up by hand.",
+        "blocks": [
+          {
+            "p": "The first page lists the open tables: the table, the number of orders, the running total and how long it has been open. When a table asks for the bill (with sound on) a sound plays and a message “Table N wants the bill” stays until you dismiss it."
+          },
+          {
+            "steps": [
+              "Open the table from the list. Every order shows with its state.",
+              "Only served orders can be paid. Orders that are not served yet are marked “Not served yet”.",
+              "Check the bill: subtotal, VAT, service charge and total.",
+              "Choose the payment method and fill in the fields (see below).",
+              "Press **Take payment**. The orders become “Paid”, and when every order is settled the table session closes.",
+              "If needed press **Print bill**."
+            ]
+          },
+          {
+            "h": "The payment methods"
+          },
+          {
+            "list": [
+              "**Cash**: type how much cash was received. Less than the bill is refused; more shows the change to give back.",
+              "**bKash** and **Nagad**: type the TrxID from the guest's payment message. It is 8 to 12 letters or digits, in capitals. The same TrxID cannot be used twice.",
+              "**Card**: the guest pays on your own card machine and the cashier only records it here. RestoQR does not process card payments."
+            ]
+          },
+          {
+            "p": "In the Bangla screens cash is written “ক্যাশ”, and the name “নগদ” belongs only to the Nagad wallet. That is why cash and Nagad are separate buttons."
+          },
+          {
+            "h": "Receipt paper"
+          },
+          {
+            "p": "Beside **Print bill** the **Paper** list has three choices: 80 mm receipt (the default), 58 mm receipt and A4 paper. Choose the width of your receipt printer's roll. The choice is remembered on this device only; on another device you choose again."
+          },
+          {
+            "p": "The printed bill shows the restaurant name, table, time, the items of every order, the subtotal, VAT, service charge, total and the payment method (with the TrxID, or the change)."
+          },
+          {
+            "warn": "**Close table without payment** is for managers and the owner only, and only for a party that left without paying. It cancels every unpaid order of the table, writes the amount off, cannot be undone and is recorded in the audit log. It is refused while an order is still being cooked or served."
+          },
+          {
+            "fix": {
+              "q": "It says “This TrxID has already been used”.",
+              "a": "Check the TrxID against the message again. A TrxID works once in a restaurant. If it really is a new payment, tell the manager."
+            }
+          },
+          {
+            "fix": {
+              "q": "The billing page says it needs the internet.",
+              "a": "Bills, payments and refunds always come from the server, so they cannot be done offline. Carry on when the connection is back; the page updates by itself."
+            }
+          },
+          {
+            "soon": "Taking payment online through a card or a payment gateway: coming. For now the cashier records bKash and Nagad payments by hand, with the TrxID."
+          }
+        ]
+      },
+      {
+        "id": "refunds",
+        "title": "Refunds",
+        "lead": "A cashier asks for a refund, but a manager or the owner approves it with their own PIN, so money going back stays under control.",
+        "blocks": [
+          {
+            "h": "Asking for a refund"
+          },
+          {
+            "steps": [
+              "The cashier presses **Request refund** beside a paid order.",
+              "They type the amount (never more than what is left of the payment) and choose a reason: wrong item, food quality, long wait, charged twice, guest cancelled or other. A note is required for “Other”.",
+              "After **Send request** the state is “Waiting for manager approval”. No money moves yet."
+            ]
+          },
+          {
+            "h": "Approving it"
+          },
+          {
+            "steps": [
+              "On the same device: press **Manager PIN**, choose the approver (a manager or the owner) from the list and type their 6-digit approval PIN on the keypad.",
+              "Or later a manager or the owner opens the **Refunds** page in their own sign-in and presses **Approve** or **Deny** on a pending request, and enters the PIN."
+            ]
+          },
+          {
+            "p": "You cannot approve your own request; another manager or the owner has to."
+          },
+          {
+            "p": "After approval the refunded amount is taken off your sales in the reports. A refund record can never be edited or deleted, and every step is in the audit log."
+          },
+          {
+            "p": "The **Refunds** page has three tabs: Pending, Approved and Denied. The dashboard shows how many are pending."
+          },
+          {
+            "warn": "Three wrong PINs for the same approver lock that pair for five minutes. If someone seems to be guessing, the owner can change that approver's PIN on the Staff page."
+          }
+        ]
+      },
+      {
+        "id": "reports",
+        "title": "Reports and the audit log",
+        "lead": "How much you sold, and who changed what, both can be read here.",
+        "blocks": [
+          {
+            "p": "The **Dashboard** shows today's numbers: orders, sales, sales after refunds, average bill, open tables, orders waiting for a check and refunds waiting for approval. Below are a 7-day chart and the popular items."
+          },
+          {
+            "p": "On the **Reports** page choose the period: today, 7 days, 30 days or your own (up to 366 days). Days are counted in Dhaka time. The cards are: paid orders, gross sales, VAT, service charge, refunds and net (after refunds). Below are a day-by-day table and the best-selling items."
+          },
+          {
+            "p": "A sale counts on the day payment was taken, and a refund on the day it was approved. So the net figure of a day can even be below zero."
+          },
+          {
+            "p": "The **Audit log** is the record book: who did what and when, newest first. You can filter by action, person and date, and **View** on a row shows the data before and after the change. It can be read but never edited or deleted."
+          },
+          {
+            "p": "The log holds menu and price changes, staff changes, payments, refund requests and decisions, settings changes, renewed QR codes, cancelled or rejected orders, and tables closed without a bill."
+          }
+        ]
+      },
+      {
+        "id": "settings",
+        "title": "Settings: VAT, service charge, logo, waiter confirmation",
+        "lead": "The restaurant's name, the bill rates, the logo and how orders arrive are all set on this page.",
+        "blocks": [
+          {
+            "list": [
+              "**Name, phone and address**: the name is printed on the guest menu, the bill and the QR sheet.",
+              "**VAT (%) and service charge (%)**: 0 to 100, up to 2 decimals. Each is worked out separately on the subtotal, never one on top of the other. An example bill is shown below the fields.",
+              "**Logo**: choose a JPG, PNG or WebP with **Choose logo**. The image is shrunk, uploaded and saved by itself; there is no separate Save. The logo shows on the guest menu and in your header. **Replace logo** and **Remove logo** change or remove it.",
+              "**Accept orders from QR**: when turned off, guests can see the menu but cannot send an order. Useful at closing time or on a holiday.",
+              "**Waiter must confirm orders**: when on, an order reaches the kitchen only after a waiter confirms it.",
+              "**Restaurant code**: needed for the waiters' and kitchen's PIN sign-in. It never changes."
+            ]
+          },
+          {
+            "p": "New rates apply to later orders only; earlier orders keep their totals. Check the rates with your accountant; filing VAT is the restaurant's own duty."
+          },
+          {
+            "p": "Every change in Settings is written to the audit log."
+          }
+        ]
+      },
+      {
+        "id": "outlets",
+        "title": "Outlets",
+        "lead": "With several branches you run them all from one sign-in and read all their sales together.",
+        "blocks": [
+          {
+            "p": "Every outlet is its own restaurant account, with its own menu, tables, staff and books. Only the owner's sign-in is one. RestoQR opens a new outlet for you; you cannot add one yourself yet."
+          },
+          {
+            "list": [
+              "**One sign-in, switching**: with two or more outlets a menu with the current outlet's name appears at the top of every admin page. Choose another and you land on that outlet's dashboard.",
+              "**All outlets together**: on the **Outlets** page the total orders, sales, refunds, net sales and average bill for today, 7 days or 30 days, and a ranking of how much each outlet sold. Each outlet's orders, sales and open tables for today are shown as well.",
+              "**Copying a menu**: on the card of the outlet whose menu you want press **Copy this menu here**; it is added to the outlet you are in now. It only adds: nothing is deleted or changed. An item with the same name in the same category is skipped and keeps its price. Photos are not copied; add them to the new items yourself."
+            ]
+          },
+          {
+            "p": "Switching outlet or copying a menu needs the internet. If some work on this device has not been sent yet, send it first."
+          },
+          {
+            "p": "Every outlet pays its own monthly fee, the same as the main restaurant. The details are in “Subscription and prices”."
+          },
+          {
+            "soon": "Changing item prices across all outlets at once: coming. For now each outlet is edited on its own."
+          }
+        ]
+      },
+      {
+        "id": "subscription",
+        "title": "Subscription and prices",
+        "lead": "What RestoQR costs, how you pay it, and how to renew several outlets together, all in one place.",
+        "blocks": [
+          {
+            "p": "RestoQR charges one monthly fee per restaurant and a one-time setup. It takes no commission on your sales, and your money never passes through RestoQR. The prices below are read live from the site right now."
+          },
+          {
+            "prices": "RestoQR prices"
+          },
+          {
+            "ifOffer": "An offer is running now: the monthly fee is {{offerPrice}} instead of the regular {{regular}}. While it runs, the Subscription page also shows the offer price as your fee. The offer runs until {{ends}}."
+          },
+          {
+            "ifNoOffer": "No offer is running right now; the monthly fee is the regular {{regular}}."
+          },
+          {
+            "p": "The monthly fee covers {{period}} days. The **setup** is paid once: we stay beside you until your menu, photos, tables and staff accounts are live. Each extra outlet adds {{outlet}} to the setup, once, not monthly: for example with 3 outlets the setup comes to {{setup3}}."
+          },
+          {
+            "h": "The package for several outlets"
+          },
+          {
+            "p": "Every outlet pays the same monthly fee as the main restaurant (the offer price while an offer runs). When you renew all your outlets together and there are four or more, you get a discount off the sum, and the amount is rounded to the nearest 100 taka."
+          },
+          {
+            "tiers": "Discount for renewing together"
+          },
+          {
+            "p": "If you renew only some outlets, or one, there is no discount: the price is the fee × the number of outlets."
+          },
+          {
+            "h": "How to pay: bKash or Nagad"
+          },
+          {
+            "steps": [
+              "Open the **Subscription** page in the admin. At the top you see the state of your period and this month's fee.",
+              "Choose **bKash** or **Nagad**. The steps below then appear in that wallet's colours.",
+              "Open that app, choose **Send Money**, and send exactly the amount shown on the page to the number shown on the page. The number and the amount are written on that page.",
+              "Copy the TrxID from the confirmation message into the box on the page, type the number you sent from, and press **Submit**.",
+              "We check the TrxID by hand and confirm it, and then your period grows by 30 days. Meanwhile the state is “Waiting for review”; at the end it becomes “Confirmed”, or “Rejected” with a reason."
+            ]
+          },
+          {
+            "p": "The money goes straight to RestoQR's own number, and no card details are taken. Only one payment can wait for review at a time."
+          },
+          {
+            "p": "**The number to pay is not printed in this guide.** It is shown only inside your account, on the Subscription page."
+          },
+          {
+            "h": "Renewing one, several or all outlets"
+          },
+          {
+            "p": "With several outlets the payment area starts with **Which locations to renew**: each outlet's name, a “This one” tag on the current one, and its state (expired, days left, or never paid). A suspended outlet cannot be chosen."
+          },
+          {
+            "p": "There are three quick choices: **All outlets**, **Only expired or 7 days or less left** and **Only this one**. The top shows “number of outlets × fee = total”, and exactly that total is what you send in the wallet. One payment has one TrxID, and once confirmed each chosen outlet's period grows by 30 days on its own."
+          },
+          {
+            "h": "How you are told the period is ending"
+          },
+          {
+            "p": "The card at the top of the Subscription page says the state: “Active”, “Ending soon” (7 days or less, in yellow) and “Expired” (in red), with the end date and the days left. There are no SMS or email reminders, so look at the page now and then and renew before the end date."
+          },
+          {
+            "soon": "Paying the monthly fee online through a card or a gateway: coming. For now it is bKash or Nagad and the TrxID."
+          }
+        ]
+      },
+      {
+        "id": "offline",
+        "title": "When the internet is down",
+        "lead": "The waiter's app keeps working for a while without the internet; whatever needs the server's numbers does not.",
+        "blocks": [
+          {
+            "h": "What still works offline"
+          },
+          {
+            "list": [
+              "**The waiter taking an order by hand.** The order is kept on the device and the card says “Waiting to sync”.",
+              "**Marking served**, and the kitchen's **Start cooking** and **Ready**: these are kept as well.",
+              "A badge at the top says “Offline” and how many orders are waiting to sync. When the internet comes back they are sent by themselves, and the same order is never created twice."
+            ]
+          },
+          {
+            "h": "What needs the internet"
+          },
+          {
+            "list": [
+              "The waiter's **Confirm** and **Reject**.",
+              "Bills, taking payment and refunds.",
+              "Editing the menu, the sold-out switch and switching outlet.",
+              "The guest's QR order: it travels through the cloud, so it works if the guest has mobile data even when the restaurant's broadband is down, but not when nobody has any connection."
+            ]
+          },
+          {
+            "p": "When nobody has a connection the waiter takes orders by hand in the waiter's app (or on paper, and enters them later). The kitchen receives an order once the connection is back."
+          },
+          {
+            "tip": "Open the waiter's app once with the internet every day before work starts, so the menu is saved on the device. Otherwise you may see “Menu not cached” when taking an order by hand offline."
+          },
+          {
+            "warn": "Signing out while something is still waiting to sync shows a warning, because that order exists only on this device. Do not sign out before the connection is back."
+          }
+        ]
+      },
+      {
+        "id": "trouble",
+        "title": "When something goes wrong",
+        "lead": "What goes wrong most often, and what to do about each.",
+        "blocks": [
+          {
+            "fix": {
+              "q": "A guest says the QR will not open, or shows “This QR code is not working”.",
+              "a": "The table may be deactivated, or its QR was renewed so the old printed one is dead. Check on Tables & QR that the table is active, and print the new QR if needed. If the earlier party's bill has just been settled, ask the guest to scan the QR again."
+            }
+          },
+          {
+            "fix": {
+              "q": "New orders do not show on the waiter's screen.",
+              "a": "Check whether a lost-connection warning is shown at the top, and whether **Turn sound on** was pressed. Check that **Accept orders from QR** is on in Settings. Reload the page."
+            }
+          },
+          {
+            "fix": {
+              "q": "A guest cannot add an item to the cart.",
+              "a": "The item may be marked sold out, or accepting orders from QR is turned off in Settings. Check the item's switch on the Menu page and the Settings page."
+            }
+          },
+          {
+            "fix": {
+              "q": "The price of an item on a bill is wrong.",
+              "a": "The price is fixed at the moment of ordering, so correcting the menu only applies to later orders. A manager can cancel the wrong running order with a reason and have it placed again; if it was already paid, refund the difference through the refund steps."
+            }
+          },
+          {
+            "fix": {
+              "q": "A table will not close.",
+              "a": "A session stays open while any order of the table is still being cooked or served. Serve or cancel them. If the party left, a manager or the owner can use **Close table without payment**."
+            }
+          },
+          {
+            "fix": {
+              "q": "Someone cannot sign in.",
+              "a": "Five wrong passwords or PINs lock the account for five minutes; wait a little. If a PIN is forgotten use **Reset PIN** on the Staff page. If an email password is forgotten, tell us. A deactivated account cannot sign in either."
+            }
+          },
+          {
+            "fix": {
+              "q": "Printing looks wrong, text is cut off or the paper is wrong.",
+              "a": "Match the **Paper** list of the bill or token to your printer's roll (80 or 58 mm, otherwise A4). In the print dialog keep the scale at 100% and set the margins to “Default” or “None”."
+            }
+          },
+          {
+            "fix": {
+              "q": "The page says “Something went wrong”.",
+              "a": "Press **Reload**. If it does not help, check that the internet is working, and write to us about what you were doing."
+            }
+          }
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "How to reach us",
+        "lead": "If you are stuck, or need to know something, tell us.",
+        "blocks": [
+          {
+            "p": "On the **Contact** page of the RestoQR website, send the form with your name, phone number, restaurant name and message; we read every message. If that page shows a call or WhatsApp button you can also talk to us directly from there."
+          },
+          {
+            "p": "When you write, tell us the name of the restaurant and what you were doing on which page; it helps us understand quickly."
+          },
+          {
+            "p": "Where to find the number to pay: on the **Subscription** page of the admin. No phone or payment number is printed in this guide."
+          }
+        ]
+      }
+    ]
+  }
+}

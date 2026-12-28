@@ -2,8 +2,8 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { startDb, stopDb, clearDb, bearer, makeSuperadmin, loginAs, SUPER_EMAIL, SUPER_PASSWORD } from './helpers.js';
 import { seedWorld, tokensOf } from './apiWorld.js';
-import { Restaurant } from '../src/models/index.js';
-import { runUnscoped } from '../src/plugins/tenant.js';
+import { Restaurant } from '../src/models/Restaurant.js';
+import { runUnscoped } from '../src/utils/tenantContext.js';
 
 // D59: the superadmin can look inside any restaurant, read only. Proven here: it shows the right restaurant's data and
 // nobody else's, only the superadmin can use it, nothing can be changed through it, and no secret leaves.

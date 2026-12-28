@@ -5,11 +5,11 @@ import { objectId } from '../../utils/zod.js';
 // Control characters (except tab and newline) have no place in a message and can confuse other systems.
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-const clean = (v) => (typeof v === 'string' ? v.replace(CONTROL, '') : v);
+export const clean = (v) => (typeof v === 'string' ? v.replace(CONTROL, '') : v);
 const emptyToUndefined = (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
 
 // Spaces, "+", "-", "(", ")" and "." are what people type in a phone number; the rest must be digits (8-15).
-const phone = z
+export const phone = z
   .string()
   .trim()
   .max(30)

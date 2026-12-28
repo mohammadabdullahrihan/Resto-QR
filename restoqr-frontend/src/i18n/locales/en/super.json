@@ -108,7 +108,11 @@
       "label": "Super admin menu",
       "restaurants": "Restaurants",
       "inquiries": "Inquiries",
-      "newCount": "{{count}} new messages"
+      "newCount": "{{count}} new messages",
+      "offer": "Offer",
+      "payments": "Payments",
+      "pendingCount": "{{count}} payments waiting",
+      "idle": "Idle"
     },
     "inquiries": {
       "title": "Inquiries",
@@ -124,6 +128,9 @@
         "new": "New",
         "read": "Read",
         "handled": "Handled"
+      },
+      "source": {
+        "chat": "Chat"
       },
       "listLabel": "Inquiries",
       "empty": "No messages",
@@ -215,6 +222,162 @@
         "filter": "By state",
         "empty": "No refunds"
       }
+    },
+    "offer": {
+      "title": "Offer",
+      "subtitle": "Run a limited-time offer with the regular price struck through on the website",
+      "prices": "Prices",
+      "regular": "Regular price (৳)",
+      "regularHint": "The price that returns after the offer ends",
+      "offerPrice": "Offer price (৳)",
+      "offerHint": "Must be lower than the regular price",
+      "when": "When it ends",
+      "endsAt": "Offer ends at",
+      "endsHint": "Up to 90 days ahead. At this time the offer switches itself off and the regular price returns.",
+      "presets": "Quick picks",
+      "days": "{{count}} days",
+      "words": "Offer name",
+      "labelBn": "Bangla name (optional)",
+      "labelHint": "For example: Launch offer. Empty shows \"Limited-time offer\".",
+      "labelEn": "English name (optional)",
+      "start": "Start the offer",
+      "update": "Update the offer",
+      "end": "End the offer now",
+      "endConfirm": "Yes, end it now",
+      "keep": "No, keep it",
+      "started": "The offer is live",
+      "updated": "The offer was updated",
+      "ended": "The offer ended, the regular price is back",
+      "runningUntil": "The offer is running and ends {{date}}",
+      "notRunning": "No offer is running. The last one ran until {{date}}.",
+      "none": "No offer has been made yet. Start one with two prices and an end time.",
+      "offline": "You are offline. Start the offer when you are back online.",
+      "preview": "How it looks on the website",
+      "previewBar": "The strip above every public page",
+      "previewCard": "The price card",
+      "previewEmpty": "Enter both prices and an end time to see the preview.",
+      "honest": "Visitors see the real price {{regular}} and the real end time {{date}}. When time runs out the offer disappears by itself and never restarts.",
+      "errPrice": "Enter a valid amount in taka",
+      "errLower": "The offer price must be lower than the regular price",
+      "errEnd": "Set a valid end time",
+      "errPast": "The end time must be at least a minute from now",
+      "errFar": "An offer can run for 90 days at most"
+    },
+    "payments": {
+      "title": "Payments",
+      "subtitle": "Match the fees restaurants submit in the bKash or Nagad app, then confirm them",
+      "tabsLabel": "Payment status",
+      "tab": {
+        "pending": "Waiting",
+        "confirmed": "Confirmed",
+        "rejected": "Rejected",
+        "all": "All"
+      },
+      "listLabel": "Submitted payments",
+      "col": {
+        "restaurant": "Restaurant",
+        "method": "Method",
+        "trx": "TrxID",
+        "sender": "Sent from",
+        "amount": "Amount",
+        "sent": "Submitted",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "method": {
+        "bkash": "bKash",
+        "nagad": "Nagad"
+      },
+      "status": {
+        "pending": "Waiting",
+        "confirmed": "Confirmed",
+        "rejected": "Rejected"
+      },
+      "copyTrx": "Copy the TrxID",
+      "copied": "Copied",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "confirmFor": "Confirm: {{name}}",
+      "rejectFor": "Reject: {{name}}",
+      "openRestaurant": "Open restaurant: {{name}}",
+      "confirmTitle": "Confirm this payment?",
+      "confirmBody": "Confirming {{name}}'s {{amount}} payment extends the period until {{date}}.",
+      "confirmBodyDays": "Confirming {{name}}'s {{amount}} payment extends the period by {{count}} days.",
+      "confirmCheck": "First match the TrxID {{trx}} and the amount in the bKash or Nagad app.",
+      "confirmAction": "Yes, confirm",
+      "confirmed": "Payment confirmed",
+      "rejectTitle": "Reject this payment?",
+      "rejectBody": "TrxID {{trx}} from {{name}} will be rejected. The restaurant can see the reason.",
+      "reason": "Reason for rejecting",
+      "reasonHint": "Up to 200 characters",
+      "reasonErr": "Write a reason",
+      "rejectAction": "Reject",
+      "keep": "No, keep it",
+      "rejected": "Payment rejected",
+      "stateChanged": "The list was reloaded",
+      "reasonShown": "Reason: {{reason}}",
+      "sentAt": "Submitted {{date}}",
+      "empty": {
+        "pending": "No payment is waiting",
+        "pendingBody": "New TrxIDs show up here as they come in.",
+        "confirmed": "Nothing confirmed yet",
+        "rejected": "No payment was rejected",
+        "all": "No payment has been submitted yet"
+      },
+      "errorTitle": "Could not load the payments",
+      "stale": "The list could not be refreshed",
+      "more": "Show more",
+      "covers_one": "{{count}} outlets",
+      "covers_other": "{{count}} outlets",
+      "coversTitle_one": "These {{count}} outlets will be extended",
+      "coversTitle_other": "These {{count}} outlets will be extended",
+      "confirmBodyGroup": "Confirming {{name}}'s {{amount}} payment extends each of these {{count}} outlets by {{days}} days."
+    },
+    "outlet": {
+      "title": "Add an outlet",
+      "intro": "A new outlet will be opened in the group of “{{name}}”. It is a separate restaurant account, and the owner can move between the two with one login.",
+      "inherits": "VAT, service charge and plan start the same as this restaurant's. They can be changed separately later.",
+      "submit": "Add outlet",
+      "created": "“{{name}}” was added",
+      "duplicate": "That code is already taken. Pick another.",
+      "group": "Group",
+      "groupBody": "This restaurant is an outlet of a group. The other outlets of the same group:",
+      "groupCount_one": "{{count}} outlet",
+      "groupCount_other": "{{count}} outlets",
+      "open": "Details of {{name}}"
+    },
+    "delete": {
+      "action": "Delete restaurant",
+      "title": "Delete {{name}}?",
+      "warning": "This cannot be undone. All of this restaurant's data will be erased for good.",
+      "list": [
+        "The staff and their logins",
+        "The menu, categories and tables",
+        "All orders, bills, payments and refunds",
+        "This restaurant's audit log"
+      ],
+      "typeLabel": "To confirm, type the restaurant code: {{slug}}",
+      "confirm": "Delete for good",
+      "done": "{{name}} was deleted"
+    },
+    "idle": {
+      "title": "Idle restaurants",
+      "subtitle": "Free restaurants nobody has used for a long time, the longest idle first",
+      "window": "Idle for at least",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "rule": "Only free restaurants that never paid and are not part of an outlet group appear here. Nothing is deleted from this list: press \"Review\" to open the restaurant, check it, and delete it yourself.",
+      "col": {
+        "idle": "Idle",
+        "last": "Last used",
+        "orders": "Orders ever"
+      },
+      "neverUsed": "Never used",
+      "lastUsed": "Last used: {{date}}",
+      "ordersEver": "Orders so far: {{count}}",
+      "review": "Review",
+      "emptyTitle": "No free restaurant has been idle for more than {{count}} days",
+      "emptyBody": "Pick a shorter window to see more."
     }
   }
 }

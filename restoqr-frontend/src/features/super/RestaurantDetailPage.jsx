@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Tag } from 'lucide-react';
+import { ChevronRight, Tag } from 'lucide-react';
 import PageHeader from '../../components/PageHeader.jsx';
 import BackLink from '../../components/staff/BackLink.jsx';
 import { Badge, Banner, Button, Card, Chip, ChipRow, EmptyState, LoadingStatus, Skeleton } from '../../components/ui/index.js';
@@ -10,9 +10,11 @@ import { useOnline } from '../../lib/syncQueue.js';
 import FadeIn from '../../components/staff/FadeIn.jsx';
 import { KpiSkeleton } from '../../components/staff/Skeletons.jsx';
 import { InitialsTile } from '../admin/tiles.jsx';
+import AddOutletDialog from './AddOutletDialog.jsx';
 import { useRestaurant } from './api.js';
 import RestaurantStatus from './RestaurantStatus.jsx';
 import SuspendDialog from './SuspendDialog.jsx';
+import DeleteRestaurantDialog from './DeleteRestaurantDialog.jsx';
 import AuditTab from './view/AuditTab.jsx';
 import MenuTab from './view/MenuTab.jsx';
 import OverviewTab from './view/OverviewTab.jsx';
@@ -40,6 +42,9 @@ export default function RestaurantDetailPage() {
   const online = useOnline();
   const query = useRestaurant(id);
   const [confirming, setConfirming] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
 
   const back = <BackLink to="/super">{t('super.detail.back')}</BackLink>;
 
@@ -92,6 +97,9 @@ export default function RestaurantDetailPage() {
   const { restaurant: r } = query.data;
   const suspended = r.subscriptionStatus === 'suspended';
   const Tab = TAB_VIEW[tab];
+  const siblings = r.outlets ?? []; // the other outlets of this restaurant's group (D71), without itself
+  // Only a never-paid, stand-alone restaurant can be deleted (D82); the server checks it again and refuses the rest.
+  const deletable = r.plan === 'free' && !r.paidUntil && siblings.length === 0;
 
   return (
     <section className="mx-auto max-w-5xl">
@@ -105,9 +113,19 @@ export default function RestaurantDetailPage() {
               title={r.name}
               subtitle={<span dir="ltr">{r.slug}</span>}
               actions={
-                <Button variant={suspended ? 'primary' : 'danger'} size="lg" disabled={!online} onClick={() => setConfirming(true)}>
-                  {t(suspended ? 'super.action.unsuspend' : 'super.action.suspend')}
-                </Button>
+                <>
+                  <Button variant="secondary" size="lg" disabled={!online} onClick={() => setAdding(true)}>
+                    {t('super.outlet.title')}
+                  </Button>
+                  <Button variant={suspended ? 'primary' : 'danger'} size="lg" disabled={!online} onClick={() => setConfirming(true)}>
+                    {t(suspended ? 'super.action.unsuspend' : 'super.action.suspend')}
+                  </Button>
+                  {deletable && (
+                    <Button variant="secondary" size="lg" disabled={!online} onClick={() => setDeleting(true)}>
+                      {t('super.delete.action')}
+                    </Button>
+                  )}
+                </>
               }
             />
             <p className="mt-3 flex flex-wrap items-center gap-2">
@@ -119,6 +137,34 @@ export default function RestaurantDetailPage() {
           </div>
         </div>
       </div>
+
+      {siblings.length > 0 && (
+        <section aria-labelledby="group-title" className="mb-4 rounded-2xl border border-border-soft bg-surface p-4 md:p-5">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h2 id="group-title" className="type-subheading text-text">
+              {t('super.outlet.group')}
+            </h2>
+            <p className="type-meta">{t('super.outlet.groupCount', { count: siblings.length + 1 })}</p>
+          </div>
+          <p className="type-meta">{t('super.outlet.groupBody')}</p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {siblings.map((o) => (
+              <li key={o.id}>
+                <Link to={`/super/restaurants/${o.id}`} aria-label={t('super.outlet.open', { name: o.name })} className="flex min-h-14 items-center gap-3 rounded-xl border border-border-soft px-3 py-2 transition-ui hover:border-border-strong hover:bg-surface-2">
+                  <InitialsTile name={o.name} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate type-label text-text">{o.name}</span>
+                    <span dir="ltr" className="block truncate text-caption text-text-2">
+                      {o.slug}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-text-3" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Banner tone="info" className="mb-4">
         {t('super.view.readonly')}
@@ -143,6 +189,8 @@ export default function RestaurantDetailPage() {
       </FadeIn>
 
       <SuspendDialog restaurant={confirming ? r : null} onClose={() => setConfirming(false)} />
+      {deleting && <DeleteRestaurantDialog restaurant={r} onClose={() => setDeleting(false)} onDeleted={() => navigate('/super', { replace: true })} />}
+      {adding && <AddOutletDialog restaurant={r} onClose={() => setAdding(false)} />}
     </section>
   );
 }

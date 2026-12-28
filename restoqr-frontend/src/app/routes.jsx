@@ -27,7 +27,7 @@ const authPage = (el) => <Suspense fallback={<AuthSkeleton />}>{el}</Suspense>;
 // brochure, so it goes straight to the login screen.
 const isInstalledApp = () => window.matchMedia?.('(display-mode: standalone)').matches === true || window.navigator.standalone === true;
 
-// Every public page (/, /features, /how-it-works, /pricing, /about, /contact, /privacy, /terms) goes through this guard before anything of the site loads.
+// Every public page (/, /features, /how-it-works, /pricing, /about, /contact, /privacy, /terms, /guest-privacy, /guest-terms) goes through this guard before anything of the site loads.
 function PublicGate() {
   const { user, status } = useAuthStore();
   if (status === 'loading') return <SiteSkeleton />;

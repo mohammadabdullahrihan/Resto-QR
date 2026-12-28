@@ -84,6 +84,19 @@
   --status-cancelled-fg: #57534e;
   --status-cancelled-bg: #f5f5f4;
 
+  /* Payment wallet themes (D68): approximations of the wallets' colours, NOT checked against their official brand guidelines. The owner may adjust them.
+     fill = the wallet's colour (band, button, ring), fg = text on the fill, soft = a pale wash, ink = text on the wash and on a card. */
+  --bkash: #d6126a;
+  --bkash-fg: #ffffff;
+  --bkash-soft: #fde8f2;
+  --bkash-ink: #b30f5a;
+  --nagad: #d91a21;
+  --nagad-fg: #ffffff;
+  --nagad-soft: #fff0dc;
+  --nagad-ink: #b5151b;
+  /* The plate behind a full-colour logo (Nagad): white in both themes, so the artwork is always seen on the background it was made for. */
+  --logo-plate: #ffffff;
+
   /* Kitchen board: always dark, whatever the user's theme. */
   --kds-board: #0c0a09;
   --kds-glow: #1f1410;
@@ -161,6 +174,17 @@
   --status-rejected-bg: #450a0a;
   --status-cancelled-fg: #a8a29e;
   --status-cancelled-bg: #1c1917;
+
+  /* Payment wallet themes (D68), dark: the fill stays the wallet's colour (the white bKash logo needs it), the wash goes dark and the ink becomes a light accent. */
+  --bkash: #d6126a;
+  --bkash-fg: #ffffff;
+  --bkash-soft: #3a1126;
+  --bkash-ink: #ff5fa6;
+  --nagad: #d91a21;
+  --nagad-fg: #ffffff;
+  --nagad-soft: #3a1c0c;
+  --nagad-ink: #ff8a4c;
+  --logo-plate: #ffffff;
 }
 
 /* ---- 3. Tailwind theme: expose the tokens as utilities ------------------------------------ */
@@ -215,6 +239,16 @@
   --color-status-rejected-bg: var(--status-rejected-bg);
   --color-status-cancelled-fg: var(--status-cancelled-fg);
   --color-status-cancelled-bg: var(--status-cancelled-bg);
+
+  --color-bkash: var(--bkash);
+  --color-bkash-fg: var(--bkash-fg);
+  --color-bkash-soft: var(--bkash-soft);
+  --color-bkash-ink: var(--bkash-ink);
+  --color-nagad: var(--nagad);
+  --color-nagad-fg: var(--nagad-fg);
+  --color-nagad-soft: var(--nagad-soft);
+  --color-nagad-ink: var(--nagad-ink);
+  --color-logo-plate: var(--logo-plate);
 
   --color-kds-board: var(--kds-board);
   --color-kds-glow: var(--kds-glow);
@@ -321,6 +355,61 @@
 @utility elevate-raised { box-shadow: var(--elevation-raised); }
 
 @utility max-h-sheet { max-height: 90dvh; }
+
+/* The site chat (docs/02 H11). The launcher and its panel sit bottom-right, clear of the notch and the home bar. On phones the panel is
+   a bottom sheet (92dvh); from 40rem it is a 380px card above the launcher. The conversation view has a fixed height so it does not jump
+   as messages arrive; the start form uses the panel's natural height. */
+@utility chat-launcher {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@utility chat-panel {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  max-height: 92dvh;
+  @media (min-width: 40rem) {
+    inset-inline: auto max(1rem, env(safe-area-inset-right));
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4rem);
+    width: 23.75rem;
+    max-height: min(70dvh, 40rem);
+  }
+}
+@utility chat-panel-tall {
+  height: 92dvh;
+  @media (min-width: 40rem) {
+    height: min(70dvh, 40rem);
+  }
+}
+/* The composer grows with what is typed where the browser supports it (field-sizing), and stops at about five lines. */
+@utility chat-input {
+  field-sizing: content;
+  max-height: 8rem;
+}
+@keyframes rq-chat-dot {
+  0%, 80%, 100% { opacity: 0.35; }
+  40% { opacity: 1; }
+}
+/* The typing dots: three, softly fading in turn. Reduced motion leaves them still. */
+@keyframes rq-chat-unread {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}
+/* The unread dot on the chat button breathes so it is noticed; still under reduced motion. */
+@utility chat-unread {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rq-chat-unread 1.6s ease-in-out infinite;
+  }
+}
+@utility chat-dot {
+  opacity: 0.6;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rq-chat-dot 1.2s ease-in-out infinite;
+    &:nth-child(2) { animation-delay: 0.2s; }
+    &:nth-child(3) { animation-delay: 0.4s; }
+  }
+}
 @utility min-h-screen-dvh { min-height: 100dvh; }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 @utility pt-safe { padding-top: env(safe-area-inset-top); }
@@ -400,6 +489,17 @@
     background-color: var(--surface-2);
   }
 }
+/* Wallet buttons (D68): the pay button takes the chosen wallet's fill. Flat, like every other button. */
+@utility ui-btn-bkash {
+  color: var(--bkash-fg);
+  background-color: var(--bkash);
+  &:not(:disabled, [aria-disabled='true']):hover { opacity: 0.9; }
+}
+@utility ui-btn-nagad {
+  color: var(--nagad-fg);
+  background-color: var(--nagad);
+  &:not(:disabled, [aria-disabled='true']):hover { opacity: 0.9; }
+}
 @utility ui-btn-danger {
   color: var(--danger-contrast);
   background-color: var(--danger);
@@ -467,6 +567,14 @@
 
 /* ---- 5. Base ------------------------------------------------------------------------------- */
 @layer base {
+  /* No inner scrollbars anywhere (owner, 2026-12-28): the chat, lists, tables and sheets still scroll with the wheel, a finger or the keys, but
+     draw no bar. The page's own scrollbar (on <html>) stays. `:where` keeps this at zero specificity, so a component can still opt back in. */
+  :where(*:not(html)) {
+    scrollbar-width: none;
+  }
+  :where(*:not(html))::-webkit-scrollbar {
+    display: none;
+  }
   *,
   ::before,
   ::after {
@@ -700,12 +808,113 @@
   [data-print-bill] { color: black; background: white; }
 }
 
+/* receipt paper (D75): a thermal roll is 80 or 58 mm wide with about 72 or 48 mm printable. A page cannot be "as tall as the content" (`size: 80mm auto`
+   is not valid), so there is one named page per width and height (the heights are lib/printPaper.js HEIGHTS); an element picks its page with
+   `data-page`, and a receipt longer than 297 mm runs on to a second page. The global A4 page above stays the default for everything else. */
+@media print {
+  @page r80-100 { size: 80mm 100mm; margin: 4mm; }
+  @page r80-150 { size: 80mm 150mm; margin: 4mm; }
+  @page r80-200 { size: 80mm 200mm; margin: 4mm; }
+  @page r80-297 { size: 80mm 297mm; margin: 4mm; }
+  @page r58-100 { size: 58mm 100mm; margin: 5mm; }
+  @page r58-150 { size: 58mm 150mm; margin: 5mm; }
+  @page r58-200 { size: 58mm 200mm; margin: 5mm; }
+  @page r58-297 { size: 58mm 297mm; margin: 5mm; }
+  [data-page='r80-100'] { page: r80-100; }
+  [data-page='r80-150'] { page: r80-150; }
+  [data-page='r80-200'] { page: r80-200; }
+  [data-page='r80-297'] { page: r80-297; }
+  [data-page='r58-100'] { page: r58-100; }
+  [data-page='r58-150'] { page: r58-150; }
+  [data-page='r58-200'] { page: r58-200; }
+  [data-page='r58-297'] { page: r58-297; }
+  [data-print-bill][data-paper='80'], [data-print-token][data-paper='80'] { width: 72mm; max-width: none; font-size: 11pt; line-height: 1.35; }
+  [data-print-bill][data-paper='58'], [data-print-token][data-paper='58'] { width: 48mm; max-width: none; font-size: 9pt; line-height: 1.3; }
+}
+/* kitchen token (D75): drawn into <body> by a portal, so printing hides every other child of <body> (the app, toasts) and keeps only the token. */
+@media print {
+  body:has(> [data-print-token]) > :not([data-print-token]) { display: none; }
+  [data-print-token] { color: black; background: white; }
+}
+
 /* auth (2FA recovery codes): printing keeps only the code list, black on white, so the paper copy is legible whatever the theme. */
 @media print {
   body:has([data-print-codes]) header,
   body:has([data-print-codes]) nav,
   body:has([data-print-codes]) .z-toast { display: none; }
   [data-print-codes], [data-print-codes] * { color: black; background: white; border-color: black; }
+}
+
+/* admin Restaurant guide (A12, D77). The contents rail is as tall as the screen minus the sticky header (it scrolls inside itself when the list is longer). */
+@utility max-h-rail { max-height: calc(100dvh - 8rem); }
+
+/* First-run guide: the sidebar entry of the next step gets a soft ring and the brand tint. It breathes three times when it appears, then rests; under reduced
+   motion it only has the ring (the words "next step" are also in the entry for a screen reader, so colour is not the only cue). */
+.guide-nudge { background-color: var(--brand-soft); box-shadow: 0 0 0 2px var(--brand-edge); color: var(--text); }
+@media (prefers-reduced-motion: no-preference) {
+  .guide-nudge { animation: rq-ring 1.8s ease-out 3; }
+}
+
+/* The printed manual (the PDF): the browser's own print dialog on a layout of the WHOLE guide, mounted only while printing (GuidePrint.jsx). Everything else on the page
+   drops out. A4 portrait with 14 mm margins on its own named page; page 1 is the cover, the rest one table whose <thead> (mark and restaurant name) and <tfoot>
+   (who downloaded it, and when) repeat on every page. Headings keep with what follows; steps, notes, questions and price rows never split. Black on white (the print
+   palette above), sizes in pt. */
+@media print {
+  /* The page number sits in the bottom margin where the browser supports page-margin boxes (current Chrome and Edge); elsewhere it is simply left out and
+     the footer line still says who downloaded it and when. */
+  @page guide { size: A4 portrait; margin: 14mm 14mm 16mm; @bottom-right { content: counter(page); color: black; font-size: 8.5pt; } }
+  body:has([data-print-guide]) header,
+  body:has([data-print-guide]) nav,
+  body:has([data-print-guide]) .z-toast,
+  body:has([data-print-guide]) [data-guide-bar] { display: none; }
+  body:has([data-print-guide]) main { padding: 0; }
+  body:has([data-print-guide]) [data-admin-shell] { display: block; max-width: none; }
+  section:has(> [data-print-guide]) { max-width: none; }
+  section:has(> [data-print-guide]) > :not([data-print-guide]) { display: none; }
+  [data-print-guide] { page: guide; color: black; background: white; font-size: 10pt; line-height: 1.55; }
+
+  .guide-cover { break-after: page; padding-top: 10mm; }
+  .guide-cover-mark { width: 24mm; height: auto; }
+  .guide-cover-title { margin-top: 12mm; font-size: 30pt; font-weight: 700; line-height: 1.25; }
+  .guide-print .guide-cover-name { margin-top: 3mm; font-size: 20pt; font-weight: 500; line-height: 1.3; }
+  .guide-cover-facts { margin-top: 12mm; border-top: 0.5pt solid black; }
+  .guide-cover-facts > div { display: flex; gap: 6mm; padding: 2.5mm 0; border-bottom: 0.5pt solid black; }
+  .guide-cover-facts dt { flex: none; width: 40mm; font-weight: 500; }
+  .guide-cover-contents { margin-top: 14mm; font-size: 14pt; font-weight: 700; }
+  .guide-cover-list { margin-top: 4mm; columns: 2; column-gap: 10mm; }
+  .guide-cover-list li { display: flex; gap: 3mm; padding: 1.2mm 0; font-size: 10.5pt; break-inside: avoid; }
+  .guide-cover-n { flex: none; width: 6mm; text-align: right; }
+  .guide-print .guide-cover-note { margin-top: 10mm; font-size: 9pt; }
+
+  .guide-doc { width: 100%; border-collapse: collapse; }
+  .guide-doc thead { display: table-header-group; }
+  .guide-doc tfoot { display: table-footer-group; }
+  .guide-doc th, .guide-doc td { padding: 0; text-align: left; font-weight: 400; vertical-align: top; }
+  .guide-run-head { display: flex; align-items: center; gap: 3mm; margin-bottom: 4mm; padding-bottom: 2.5mm; border-bottom: 0.5pt solid black; font-size: 9pt; font-weight: 500; }
+  .guide-run-mark { width: 6mm; height: auto; }
+  .guide-run-foot { margin-top: 4mm; padding-top: 2.5mm; border-top: 0.5pt solid black; font-size: 8.5pt; }
+
+  .guide-print .guide-sec { margin: 0; padding: 0 0 5mm; border: 0; }
+  .guide-print .guide-h2 { margin-top: 6mm; font-size: 16pt; line-height: 1.3; break-after: avoid; }
+  .guide-print .guide-h2-num { display: inline-block; width: 9mm; }
+  .guide-print .guide-lead { margin-top: 1.5mm; font-size: 10.5pt; break-after: avoid; }
+  .guide-print .guide-h3 { margin-top: 5mm; font-size: 12pt; line-height: 1.4; break-after: avoid; }
+  .guide-print p, .guide-print li, .guide-print dt, .guide-print dd, .guide-print figcaption { font-size: 10pt; line-height: 1.55; }
+  .guide-print .guide-p, .guide-print .guide-callout, .guide-print .guide-fix { margin-top: 2.5mm; orphans: 3; widows: 3; }
+  .guide-print .guide-steps, .guide-print .guide-list, .guide-print .guide-facts { margin-top: 2.5mm; }
+  .guide-print .guide-steps { display: block; }
+  .guide-print .guide-step > span:last-child { font-size: 10pt; line-height: 1.55; }
+  .guide-print .guide-step { gap: 3mm; margin-top: 1.5mm; break-inside: avoid; }
+  .guide-print .guide-num { width: 5.5mm; height: 5.5mm; margin-top: 0.8mm; border: 0.5pt solid black; font-size: 8.5pt; }
+  .guide-print .guide-list { padding-left: 5mm; }
+  .guide-print .guide-list > li { margin-top: 1.5mm; break-inside: avoid; }
+  .guide-print .guide-callout, .guide-print .guide-fix { padding: 2.5mm 3.5mm; border: 0.5pt solid black; border-radius: 1.5mm; break-inside: avoid; }
+  .guide-print .guide-callout .rounded-full { padding: 0 2mm; border: 0.5pt solid black; }
+  .guide-print .guide-facts { break-inside: avoid; }
+  .guide-print .guide-facts dl { border: 0.5pt solid black; border-radius: 1.5mm; }
+  .guide-print .guide-fact { padding: 1.8mm 3.5mm; break-inside: avoid; border-top: 0.5pt solid black; }
+  .guide-print .guide-fact:first-child { border-top: 0; }
+  .guide-print .guide-fact dd:first-of-type { font-size: 11pt; font-weight: 700; }
 }
 
 /* The two copies of the RestoQR logo (components/BrandLogo.jsx): the one made for light surfaces by default, the dark one under a
@@ -848,7 +1057,7 @@
    mouse move. HeroStage eases --hero-x / --hero-y (-1 to 1) toward the pointer; each piece follows by its depth level (px for a full swing). ---- */
 @utility hero-layer {
   translate: calc(var(--hero-x, 0) * var(--hero-d, 0) * 1px) calc(var(--hero-y, 0) * var(--hero-d, 0) * 1px);
-  &:hover { z-index: 30; }
+  &:hover { z-index: 30; } /* only against the other pieces: HeroStage's root is `isolate`, so this can never rise above the sticky header (z-header 20) */
 }
 @utility hero-d-1 { --hero-d: 8; }
 @utility hero-d-2 { --hero-d: 16; }
