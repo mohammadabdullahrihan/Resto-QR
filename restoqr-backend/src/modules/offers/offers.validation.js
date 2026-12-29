@@ -20,6 +20,7 @@ export const offerSchema = z
   .strict()
   .superRefine((v, ctx) => {
     if (v.offerPaisa >= v.regularPaisa) ctx.addIssue({ code: 'custom', path: ['offerPaisa'], message: 'the offer price must be lower than the regular price' });
+    if (!(v.endsAt instanceof Date)) return; // zod still runs this check after a field failed: a bad `endsAt` was already reported as an issue
     const ahead = v.endsAt.getTime() - Date.now();
     if (ahead < MIN_AHEAD_MS) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'the end must be at least a minute from now' });
     if (ahead > MAX_OFFER_DAYS * 86_400_000) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: `the end can be at most ${MAX_OFFER_DAYS} days from now` });

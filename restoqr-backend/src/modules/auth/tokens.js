@@ -44,8 +44,9 @@ export function verifyAccessToken(token) {
 // table's session closes (paid / idle), the epoch moves on and a token with an older `ge` is "stale":
 // it may still read, but may not write (middleware/tableAuth.js requireFreshTable). Tokens issued
 // before `ge` existed carry none and count as 0.
-export function signTableToken({ restaurantId, tableId, rot = 0, ge = 0 }) {
-  return jwt.sign({ typ: 'table', restaurantId: String(restaurantId), tableId: String(tableId), rot, ge }, env.JWT_TABLE_SECRET, {
+// `pid` (takeaway tables only, D98) is a random id of one visitor: their orders carry it, and it is all they may read or cancel.
+export function signTableToken({ restaurantId, tableId, rot = 0, ge = 0, pid }) {
+  return jwt.sign({ typ: 'table', restaurantId: String(restaurantId), tableId: String(tableId), rot, ge, ...(pid && { pid }) }, env.JWT_TABLE_SECRET, {
     expiresIn: env.TABLE_TOKEN_TTL,
   });
 }
@@ -56,6 +57,7 @@ export function verifyTableToken(token) {
     throw new Error('not a table token');
   }
   if (payload.ge !== undefined && !Number.isFinite(payload.ge)) throw new Error('not a table token');
+  if (payload.pid !== undefined && !/^[A-Za-z0-9_-]{16,40}$/.test(payload.pid)) throw new Error('not a table token');
   return { ...payload, ge: payload.ge ?? 0 };
 }
 

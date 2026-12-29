@@ -106,6 +106,43 @@ describe('A3 tables', () => {
   });
 });
 
+describe('A3 takeaway link (D98)', () => {
+  const link = { id: 'tk1', label: 'টেকঅ্যাওয়ে', kind: 'takeaway', section: null, capacity: 1, isActive: true, qrToken: 'tokTk', qrRotatedAt: null };
+
+  test('with none, the owner can switch it on: one request with the fixed name and the kind, then a confirmation', async () => {
+    const fetch = mockApi({ ...list, 'POST /tables': [201, { table: link }] });
+    show();
+    await screen.findByText('T1');
+    fireEvent.click(screen.getByRole('button', { name: 'টেকঅ্যাওয়ে লিংক চালু করুন' }));
+    await waitFor(() => expect(fetch.calls('POST /tables')).toHaveLength(1));
+    expect(fetch.calls('POST /tables')[0].body).toEqual({ label: 'টেকঅ্যাওয়ে', kind: 'takeaway' });
+    expect(await screen.findByText('টেকঅ্যাওয়ে লিংক চালু হয়েছে')).toBeInTheDocument();
+  });
+
+  test('once it exists the button is gone, its tile has no seats and no edit, and it can copy its link', async () => {
+    mockApi({ 'GET /tables': { items: [...tables, link] }, 'GET /restaurant': { restaurant: { slug: 'demo' } } });
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    show();
+    const tile = (await screen.findByText('টেকঅ্যাওয়ে', { selector: 'span' })).closest('li');
+    expect(screen.queryByRole('button', { name: 'টেকঅ্যাওয়ে লিংক চালু করুন' })).not.toBeInTheDocument();
+    expect(tile).toHaveTextContent('প্রতি অর্ডার আলাদা বিল, টাকা কাউন্টারে');
+    expect(tile).not.toHaveTextContent('আসন');
+    expect(within(tile).queryByRole('button', { name: /সম্পাদনা|এডিট/ })).not.toBeInTheDocument();
+    fireEvent.click(await within(tile).findByRole('button', { name: 'লিংক কপি করুন' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toMatch(/\/r\/demo\/t\/tokTk$/);
+    expect(await screen.findByText('লিংক কপি হয়েছে')).toBeInTheDocument();
+  });
+
+  test('its seat is not counted in the page summary', async () => {
+    mockApi({ 'GET /tables': { items: [...tables, link] } });
+    show();
+    await screen.findByText('T1');
+    expect(screen.getByText(/মোট আসন 10/)).toBeInTheDocument(); // T1 4 + T3 6; the takeaway link adds none
+  });
+});
+
 describe('A4 QR print page', () => {
   const restaurant = { 'GET /restaurant': { restaurant: { id: 'r1', name: 'ডেমো রেস্টুরেন্ট', slug: 'demo' } } };
   const print = () => renderScreen(<QrPrintPage />, { user: { role: 'manager' } });

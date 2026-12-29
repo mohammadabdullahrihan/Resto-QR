@@ -75,6 +75,32 @@
         "ready": "Your food is ready. The waiter is bringing it over.",
         "served": "Your food has been served. Enjoy your meal.",
         "paid": "The bill is paid. Thank you, see you again."
+      },
+      "eta": "Ready in about {{count}} min",
+      "etaSoon": "It is taking a little longer. The kitchen is on it."
+    },
+    "feedback": {
+      "title": "How was your meal?",
+      "hint": "Tap a star. No name or phone number needed.",
+      "star": "{{count}} star",
+      "comment": "Add a few words if you like (optional)",
+      "send": "Send",
+      "thanks": "Thank you! Your feedback has reached the restaurant.",
+      "given": "You gave {{count}} out of 5"
+    },
+    "takeaway": {
+      "cartNote": "No payment now. Once the counter accepts your order, pay at the counter when you pick it up.",
+      "tokenLabel": "Your order number",
+      "payAtCounter": "Tell the counter this number; you pay there.",
+      "pickUp": "Your order is ready. Tell the counter the number, pay and pick it up.",
+      "paidHint": "Paid. Thank you!",
+      "headline": {
+        "placed": "The counter is checking",
+        "served": "Ready, pick it up at the counter"
+      },
+      "hint": {
+        "placed": "Cooking starts once it is accepted.",
+        "served": "Tell the counter your order number."
       }
     }
   }

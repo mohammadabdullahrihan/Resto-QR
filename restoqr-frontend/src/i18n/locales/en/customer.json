@@ -32,7 +32,9 @@
       "cannotOrder": "Orders cannot be sent right now.",
       "variant": "Choose a size or type",
       "note": "Note",
-      "noteHint": "For example: less spicy. Up to 120 characters."
+      "noteHint": "For example: less spicy. Up to 120 characters.",
+      "allergens": "Contains: {{list}}.",
+      "listJoin": ", "
     },
     "call": {
       "waiter": "Call waiter",
@@ -45,6 +47,7 @@
       "waiterAskTitle": "Call a waiter?",
       "waiterAskBody": "A waiter will come to your table.",
       "waiterAskYes": "Call"
-    }
+    },
+    "takeawayChip": "Takeaway"
   }
 }

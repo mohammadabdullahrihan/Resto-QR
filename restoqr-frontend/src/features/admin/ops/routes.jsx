@@ -12,6 +12,7 @@ const StaffPage = lazy(() => import('./StaffPage.jsx'));
 const SettingsPage = lazy(() => import('./SettingsPage.jsx'));
 const SubscriptionPage = lazy(() => import('./SubscriptionPage.jsx'));
 const OutletsPage = lazy(() => import('./OutletsPage.jsx'));
+const FeedbackPage = lazy(() => import('./FeedbackPage.jsx'));
 
 const screen = (node) => page(<Area name="ops">{node}</Area>);
 const ownerOnly = (node) => <RequireRole roles={['owner']}>{screen(node)}</RequireRole>;
@@ -23,6 +24,7 @@ export const opsRoutes = [
   { path: 'refunds', element: screen(<RefundsPage />) },
   { path: 'reports', element: screen(<ReportsPage />) },
   { path: 'audit', element: screen(<AuditPage />) },
+  { path: 'feedback', element: screen(<FeedbackPage />) }, // A13 (D94): guests' ratings, owner and manager
   { path: 'staff', element: ownerOnly(<StaffPage />) },
   { path: 'settings', element: ownerOnly(<SettingsPage />) },
   { path: 'subscription', element: ownerOnly(<SubscriptionPage />) }, // A10 (D67)

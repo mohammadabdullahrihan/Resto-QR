@@ -70,7 +70,7 @@ export default function GuidePage() {
     <section ref={root} className="max-w-6xl">
       <div data-guide-screen>
         <a
-          href="#guide-start"
+          href="#guide-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-toast focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-base focus:font-medium focus:text-text focus:elevate-md"
         >
           {t('guide.page.skip')}
@@ -106,7 +106,7 @@ export default function GuidePage() {
 
         <div className="flex flex-col gap-6 xl:flex-row xl:gap-10">
           <GuideContents sections={sections} />
-          <div id="guide-start" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
+          <div id="guide-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
             <div className="w-readable">
               {sections.map((s, i) => (
                 <GuideSection key={s.id} section={s} index={i} prices={prices} asOf={asOf} role={user?.role} />

@@ -21,6 +21,7 @@ const Notices = lazy(() => import('./Notices.jsx'));
 const LastOrder = lazy(() => import('./LastOrder.jsx'));
 const ItemSheet = lazy(loadSheet);
 const EmptyMenu = lazy(() => import('./EmptyMenu.jsx'));
+const InstallCard = lazy(() => import('./InstallCard.jsx')); // "Keep it as an app" (D99); its chunk is fetched only on browsers that can install
 
 const EAGER_IMAGES = 4; // the first rows load at once (LCP); the rest wait until they are near the screen
 
@@ -215,16 +216,28 @@ export default function CustomerMenu() {
             </section>
           ))
         )}
+
+        {/* A new guest who scanned with the phone's camera is offered the guest app here, below the dishes (D99). Only Chromium browsers can install:
+            elsewhere nothing is fetched. The card itself stays hidden until the browser has made its offer. */}
+        {'onbeforeinstallprompt' in window && (
+          <Quiet>
+            <Suspense fallback={null}>
+              <InstallCard />
+            </Suspense>
+          </Quiet>
+        )}
       </div>
 
       {/* The strip floats over the list: it lets taps through except on its own buttons, and the list keeps bottom padding / scroll margin so a focused row is never hidden under it. */}
       <div className="pointer-events-none sticky bottom-0 z-sticky pb-safe">
         <div className="flex flex-col items-end gap-3 p-4">
-          <Quiet>
-            <Suspense fallback={<Skeleton className="h-11 w-40 rounded-full" />}>
-              <CallButton type="waiter" className="pointer-events-auto rounded-full! elevate-lg" />
-            </Suspense>
-          </Quiet>
+          {table.kind !== 'takeaway' && (
+            <Quiet>
+              <Suspense fallback={<Skeleton className="h-11 w-40 rounded-full" />}>
+                <CallButton type="waiter" className="pointer-events-auto rounded-full! elevate-lg" />
+              </Suspense>
+            </Quiet>
+          )}
           {itemCount > 0 && (
             // If the cart bar's chunk cannot load, a plain link still gets the customer to their cart.
             <Quiet

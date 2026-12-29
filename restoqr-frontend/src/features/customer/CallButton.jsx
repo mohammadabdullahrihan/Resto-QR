@@ -4,7 +4,7 @@ import { BellRing, Receipt } from 'lucide-react';
 import { Button, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { useNow } from '../../lib/useNow.js';
-import { usePlaceCall } from './api.js';
+import { usePlaceCall } from './orderApi.js';
 import { useCooldown } from './callCooldown.js';
 import { useOnline } from './util.js';
 

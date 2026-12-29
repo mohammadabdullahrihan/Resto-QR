@@ -64,12 +64,14 @@ describe('GET /public/offer', () => {
 
 describe('PUT /super/offer', () => {
   test('starts the offer, keeps a trail with before and after, and a second call changes it', async () => {
+    // The audit log is append-only, so earlier tests' rows stay: this test counts only what it adds.
+    const known = await runUnscoped(() => AuditLog.countDocuments({ action: 'offer.set' }));
     const first = await put(good());
     expect(first.body.offer).toMatchObject({ active: true, running: true, regularPaisa: 149_900, offerPaisa: 99_900 });
     const second = await put(good({ offerPaisa: 89_900 }));
     expect(second.body.offer.offerPaisa).toBe(89_900);
     expect(second.body.offer.startedAt).toBe(first.body.offer.startedAt); // a change to a running offer is not a new start
-    const trail = await runUnscoped(() => AuditLog.find({ action: 'offer.set' }).sort({ createdAt: 1 }).lean());
+    const trail = (await runUnscoped(() => AuditLog.find({ action: 'offer.set' }).sort({ createdAt: 1 }).lean())).slice(known);
     expect(trail).toHaveLength(2);
     expect(trail[0].before).toBeNull();
     expect(trail[1].before.offerPaisa).toBe(99_900);
@@ -102,12 +104,13 @@ describe('PUT /super/offer', () => {
 
 describe('DELETE /super/offer', () => {
   test('ends a running offer, audits it and is safe to repeat', async () => {
+    const known = await runUnscoped(() => AuditLog.countDocuments({ action: 'offer.end' }));
     await put(good());
     const res = await request(app).delete('/api/v1/super/offer').set(auth(superToken));
     expect(res.status).toBe(200);
     expect(res.body.offer).toMatchObject({ active: false, running: false });
     expect((await request(app).delete('/api/v1/super/offer').set(auth(superToken))).status).toBe(200);
-    expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'offer.end' }))).toBe(1); // the repeat changed nothing
+    expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'offer.end' }))).toBe(known + 1); // the repeat changed nothing
   });
 
   test('is a 404 when there has never been an offer', async () => {

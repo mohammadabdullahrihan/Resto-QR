@@ -59,6 +59,14 @@
       "token": "Token",
       "tokenAria": "Print the token for order #{{orderNo}}",
       "tokenTitle": "Kitchen token"
+    },
+    "push": {
+      "enable": "Turn on alerts on this phone",
+      "disable": "Turn off alerts on this phone",
+      "off": "Get new orders and calls on this phone, even when the app is closed.",
+      "on": "On. This phone gets the news even when the app is closed.",
+      "blocked": "Notifications are blocked in the browser. Allow them for this site in the browser settings.",
+      "failed": "Could not turn alerts on. Try again."
     }
   }
 }

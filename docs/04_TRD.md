@@ -38,6 +38,7 @@
 | *Outlet groups (D71)* | no package | `Restaurant.groupId` and `User.groupId` (owner only); module `src/modules/outlets/` (owner routes) plus one super route; cross-tenant reads only through `runWithTenant(outletId)` with ids taken from the DB group lookup; no new dependency. |
 | *Cloudflare Turnstile (D54)* | no package | the SPA loads `challenges.cloudflare.com/turnstile/v0/api.js` on the login/register screens only; the backend checks the token at `/siteverify`. Env: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. Production refuses to start with Google sign-in on and no Turnstile secret. |
 | *Google Gemini API (D79)* | no package (plain `fetch` to the Generative Language REST API) | the site chat's free-text answers only: `POST /public/chat/message` calls it from the backend with `GEMINI_API_KEY` (never sent to the browser, never logged), model from `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, checked live 2026-12-28); the visitor's name and phone are never sent; the request carries only the question, the last turns and a fixed grounding prompt; 12 s timeout, 1 600 output tokens, temperature 0.3 (thinking switched off for `gemini-2.5-flash*` so the budget is all answer); any failure degrades to the human hand-off (`200 {reply: null, unavailable: true}`). Optional: unset = chips and WhatsApp only. | the key is an owner-held secret (Vercel env). |
+| `web-push@4.0.0` (D96) | MPL-2.0, exact version, no peer deps | alerts to staff phones: `modules/push/push.service.js` signs (VAPID) and sends a short JSON message to the address the phone's browser gave. Free: it talks only to the browsers' own push services. Only `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com` and `*.push.apple.com` over https are accepted as addresses (no SSRF). Off unless `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` are all set (`npx web-push generate-vapid-keys`). Frontend: `public/push-sw.js` is loaded into the generated worker (`workbox.importScripts`). |
 | pino / pino-http | **10.4.0 / 11.0.0** | structured logs with redaction |
 | *dev:* jest 30.5.2 · supertest 7.3.2 · mongodb-memory-server 12.1.0 · eslint 10.17.0 (+ @eslint/js 10.0.1, globals 17.15.0) · nodemon 3.1.14 · pino-pretty 13.2.0 | | |
 
@@ -102,7 +103,7 @@ RestoQR/
 ├─ restoqr-frontend/
 │  ├─ public/           favicon.ico, favicon-32.png, apple-touch-icon.png, icon-192/512.png, icon-maskable-512.png ✔ (RestoQR mark, brand orange)
 │  ├─ src/
-│  │  ├─ app/           App.jsx ✔ · routes.jsx ✔ · providers
+│  │  ├─ app/           App.jsx ✔ (public, sign-in, staff: data router) · CustomerApp.jsx ✔ (a table QR, `/r/...`: plain BrowserRouter; `main.jsx` picks one) · routes.jsx ✔ · providers
 │  │  ├─ features/      customer/ waiter/ kitchen/ cashier/ admin/ super/ auth/ ✔(auth)
 │  │  │                 each: pages/, components/, api.js (react-query hooks), store.js (if needed)
 │  │  ├─ components/    ui/ (Button, Input, Chip, Sheet, Toast…) · StaffLayout ✔ · OfflineBadge ✔ · LanguageToggle ✔
@@ -213,6 +214,7 @@ RestoQR/
 - **Server wins** on status; on `ORDER_STATE_INVALID` the item is parked and surfaced (not silently dropped).
 - Cart (customer) persisted in `localStorage` (not secret). Outbox cleared on logout.
 - iOS Safari has no Background Sync → never depend on it.
+- **Two manifests (D99):** the staff app (`manifest.webmanifest`, scope `/`, opens `/login`) and the guest app (`public/guest.webmanifest`, id/start `/r/scan`, scope `/r/`). `public/guest-init.js` swaps the link on `/r/...` pages and keeps the early `beforeinstallprompt`; it is a plain same-origin script (CSP `script-src 'self'`) and costs the guest JS budget nothing. The QR scanner uses the browser's `BarcodeDetector` (no dependency); the scan screen is a lazy chunk (`ScanPage`), not counted in the first load.
 
 ---
 
@@ -229,7 +231,7 @@ RestoQR/
 - `npm test`, `npm run lint` and `npm run build` (frontend) must pass before any task is marked done.
 
 ### 8.2 Performance budgets
-- Customer route JS (gzip) **≤ 150 kB** (excludes staff code — code-split per feature; note: current main chunk is 172 kB gz → fix task P3-02: lazy-load socket.io-client/Dexie out of the customer entry).
+- Customer route JS (gzip) **≤ 170 kB** (raised from 150 by the owner, D101) (excludes staff code — code-split per feature; note: current main chunk is 172 kB gz → fix task P3-02: lazy-load socket.io-client/Dexie out of the customer entry). **Measured 149.6 kB on 2026-12-29** (D92 work): the guest gets `CustomerApp` instead of the full route table. Files that must be part of the guest's first load are named `Customer*` (the checker counts them); a guest feature that is not needed on the first screen goes into a lazy chunk with another name.
 - Customer LCP ≤ 2.5 s on throttled "Fast 4G", CLS < 0.05.
 - API p95 < 300 ms for reads, < 500 ms for writes (excl. network) at pilot load; order→KDS socket latency p95 < 2 s.
   - Checked by `npm run perf` in `restoqr-backend` (autocannon, 30 tables, dev-only); how to run it and the measured numbers: `docs/ops/performance.md`.

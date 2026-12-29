@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CheckCheck, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { Button, cx, PriceTag, StatusChip } from '../../components/ui/index.js';
 import SoftCard from '../../components/staff/SoftCard.jsx';
 import { elapsedSeconds } from '../../lib/format.js';
@@ -23,7 +24,7 @@ export default function OrderCard({ order, tableLabel, now, fresh = false, showS
       <Link to={`/staff/waiter/orders/${order.id}`} className="block p-4 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span id={`order-${order.id}`} className="type-heading text-text">
-            {t('waiter.order.table', { label: tableLabel ?? '—' })}
+            {tableTitle(t, 'waiter.order.table', tableLabel ?? '—')}
           </span>
           {fresh && (
             <span data-testid="fresh-chip" className="rounded-full bg-info-bg px-3 py-1 text-sm font-bold text-info">

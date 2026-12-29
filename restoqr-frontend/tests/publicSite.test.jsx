@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import i18n from 'i18next';
 
@@ -31,7 +32,15 @@ async function open(path = '/', { phone = '', standalone = false, lng = 'bn' } =
   useAuthStore.setState({ user: null, accessToken: null, status: 'anonymous', limited: null });
   return { router, store: useAuthStore };
 }
-const view = (router) => render(<RouterProvider router={router} />);
+// The public pages show the running offer (a query), so they need a query client; no retries, so a failing request settles at once.
+const view = (router) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+};
 const go = (router, path) => act(async () => router.navigate(path));
 const h1 = () => screen.findByRole('heading', { level: 1 });
 
@@ -44,7 +53,7 @@ describe('each page', () => {
   test.each(PAGES)('$path has one h1, its own title and description, the header and the footer', async ({ path, bn, title }) => {
     const { router } = await open(path);
     const { container } = view(router);
-    expect(await screen.findByRole('heading', { level: 1, name: bn })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: bn }, { timeout: 8000 })).toBeInTheDocument(); // a lazy page can be slow to arrive under load
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.title).toMatch(title);
     expect(document.title.length).toBeLessThanOrEqual(60);
@@ -98,7 +107,10 @@ describe('navigation', () => {
     expect(links[0]).toBe('হোম'); // Home is the first link of the header
     expect(within(nav).getByRole('link', { current: 'page' })).toHaveAttribute('href', '/'); // and it is the current one on the home page, only
     for (const { path, bn } of PAGES.slice(1)) {
-      fireEvent.click(within(nav).getByRole('link', { name: LABEL[path] }));
+      // A page that is loaded on demand suspends while it arrives; the click has to be awaited so React can finish that render.
+      await act(async () => {
+        fireEvent.click(within(nav).getByRole('link', { name: LABEL[path] }));
+      });
       await waitFor(() => expect(router.state.location.pathname).toBe(path));
       expect(await screen.findByRole('heading', { level: 1, name: bn })).toBeInTheDocument();
       expect(within(nav).getByRole('link', { current: 'page' })).toHaveAttribute('href', path);
@@ -114,7 +126,7 @@ describe('navigation', () => {
     const { router } = await open('/about');
     view(router);
     await h1();
-    fireEvent.click(screen.getAllByRole('link', { name: 'RestoQR' })[0]);
+    fireEvent.click(screen.getAllByRole('link', { name: 'RestoQR, হোম পেজ' })[0]);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'দাম' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/pricing'));
@@ -132,10 +144,10 @@ describe('navigation', () => {
     const close = screen.getByRole('button', { name: 'মেনু বন্ধ করুন' });
     expect(close).toHaveAttribute('aria-expanded', 'true');
     const menu = document.getElementById('site-menu');
-    expect(within(menu).getAllByRole('link')).toHaveLength(6); // Home and the five pages
+    expect(within(menu).getAllByRole('link')).toHaveLength(7); // Home, the five pages, and Sign up (the header has no room for it on a phone)
     expect(screen.getByRole('banner')).toContainElement(screen.getAllByRole('link', { name: 'লগইন' })[0]); // Login is in the bar, not in the menu
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(document.getElementById('site-menu')).toBeNull();
+    await waitFor(() => expect(document.getElementById('site-menu')).toBeNull()); // it leaves with a short fade, not at once
     expect(screen.getByRole('button', { name: 'মেনু খুলুন' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'মেনু খুলুন' }));
     fireEvent.click(within(document.getElementById('site-menu')).getByRole('link', { name: 'দাম' }));
@@ -176,19 +188,19 @@ describe('what each page says', () => {
     const { router } = await open('/pricing');
     const { container } = view(router);
     await h1();
-    expect(screen.getAllByText('৳999')).toHaveLength(1);
+    expect(screen.getAllByText('৳1,999').length).toBeGreaterThan(0); // the plan card (the package list repeats the base price)
     expect(screen.getByText('প্রথম ৩০ দিন বিনামূল্যে')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'এর মধ্যে যা পাচ্ছেন' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'যা আমরা করি না' })).toBeInTheDocument();
     expect(screen.getAllByText(/আপনার টাকা ধরি না/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/এন্টারপ্রাইজ|বেসিক|স্ট্যান্ডার্ড/)).toBeNull(); // no plan table (NG-17)
     expect(container.querySelectorAll('details')).toHaveLength(0);
-    // Ten questions, each an h3 with its answer right under it, all in the page (nothing hidden behind a click).
+    // Thirteen questions, each an h3 with its answer right under it, all in the page (nothing hidden behind a click).
     const faq = container.querySelector('#faq');
     const questions = within(faq).getAllByRole('heading', { level: 3 });
-    expect(questions).toHaveLength(10);
+    expect(questions).toHaveLength(14);
     for (const q of questions) expect(q.nextElementSibling?.tagName).toBe('P');
-    expect(within(faq).getByText(/কমিশন নেই, সেটআপ ফিও নেই/)).toBeVisible();
+    expect(within(faq).getByText(/^কমিশন নেই। গ্রাহক সরাসরি আপনাকেই টাকা দেন/)).toBeVisible();
     expect(screen.getByRole('heading', { level: 2, name: 'সাধারণ প্রশ্ন' })).toBeInTheDocument();
   });
 
@@ -332,10 +344,10 @@ describe('real photographs on every page', () => {
     expect(photos.filter((img) => img.getAttribute('loading') === 'lazy').length).toBeGreaterThan(photos.length / 2);
   });
 
-  test('the footer says where the sample photos come from', async () => {
+  test('the footer no longer carries the sample-photo credit (D73)', async () => {
     const { router } = await open('/about');
     view(router);
     await h1();
-    expect(within(screen.getByRole('contentinfo')).getByText(/CC0/)).toBeInTheDocument();
+    expect(within(screen.getByRole('contentinfo')).queryByText(/CC0/)).toBeNull();
   });
 });

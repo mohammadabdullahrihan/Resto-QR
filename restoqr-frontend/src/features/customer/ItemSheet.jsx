@@ -67,6 +67,9 @@ export default function ItemSheet({ item, canOrder, onAdd, onClose }) {
             {description}
           </p>
         )}
+        {item.allergens?.length > 0 && (
+          <Banner tone="warning">{t('customer.item.allergens', { list: item.allergens.map((a) => t(`common.allergen.${a}`)).join(t('customer.item.listJoin')) })}</Banner>
+        )}
         {!item.isAvailable && <Banner tone="warning">{t('customer.item.soldOutNote')}</Banner>}
         {item.isAvailable && !canOrder && <Banner tone="warning">{t('customer.item.cannotOrder')}</Banner>}
 

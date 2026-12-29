@@ -39,7 +39,7 @@ export default function Countdown({ endsAt, offsetMs, tone = 'onPrimary', size =
               tone === 'onPrimary' ? 'bg-text text-surface' : 'bg-surface text-text',
             )}
           >
-            <span className={cx('font-extrabold tabular-nums', big ? 'text-3xl sm:text-4xl' : 'text-lg sm:text-xl')}>{pad(value)}</span>
+            <span className={cx('font-bold tabular-nums', big ? 'text-3xl sm:text-4xl' : 'text-lg sm:text-xl')}>{pad(value)}</span>
             <span className={cx('text-caption opacity-80', big ? 'mt-1.5' : 'mt-0.5')}>{t(`marketing.offer.unit.${key}`)}</span>
           </span>
         </Fragment>

@@ -1,0 +1,24 @@
+{
+  "customer": {
+    "scan": {
+      "title": "Scan your table's QR",
+      "lead": "Hold the QR code on your table in front of the camera and the menu opens by itself.",
+      "start": "Turn on the camera",
+      "retry": "Try again",
+      "cameraLabel": "QR scanning camera",
+      "idle": "Tap the button to turn the camera on. The picture stays on your phone and is never sent anywhere.",
+      "starting": "Starting the camera…",
+      "scanning": "Bring the QR code inside the square",
+      "foreign": "That is not a RestoQR table code. Scan the QR code on your table.",
+      "denied": "Camera permission was not given. Allow the camera for this site in your browser settings, then try again.",
+      "error": "The camera could not be started. Check that no other app is using it, then try again.",
+      "unsupported": "This phone cannot scan from inside the app. Scan the table's QR with the phone's camera app and the menu opens by itself."
+    },
+    "install": {
+      "title": "Keep it as an app",
+      "body": "Next time, open the app and scan your table's QR straight away.",
+      "action": "Install",
+      "later": "Not now"
+    }
+  }
+}

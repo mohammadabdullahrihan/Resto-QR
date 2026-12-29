@@ -423,6 +423,10 @@
       "q13": {
         "q": "Will it connect to Foodpanda, Pathao or other delivery apps, and to receipt printers?",
         "a": "Not yet, but they are in our plan. Tell us which one you need and we will connect it first. We do not give dates we are not sure of. What works today and what is coming is listed separately in the \"Connects to\" section."
+      },
+      "q14": {
+        "q": "What are the risks of building an ordering system yourself from Google Sheets and automations?",
+        "a": "It can work for a very small shop, but there are risks. A spreadsheet is not built for many people writing at once, so in a rush rows can be lost or overwritten. Anyone who gets the link can change a price, and there is no record of who changed what. When the internet drops, the waiter stops working. In RestoQR the server sets the prices, an order reaches the kitchen only after a waiter confirms it, a refund needs the manager's or owner's own PIN, every step is kept in an audit log, and the waiter's work keeps going without internet."
       }
     },
     "meta": {
@@ -1049,7 +1053,7 @@
     "compare": {
       "title": "How RestoQR compares",
       "lead": "RestoQR next to the software Bangladeshi restaurants are most likely to be shown. Every cell about another product repeats only what that product's own page says.",
-      "leadShort": "Next to three popular products, using only what their own pages say.",
+      "leadShort": "Next to three popular products, using only what their own pages say. “Not stated on their page” does not mean the feature is missing.",
       "rowHeader": "What you are checking",
       "yes": "Yes",
       "notStated": "Not stated on their page",

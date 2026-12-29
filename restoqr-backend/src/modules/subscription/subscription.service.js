@@ -260,7 +260,7 @@ export async function confirmPayment(actor, id, ip) {
         },
       });
     }
-    await AuditLog.create(rows, { session: txn });
+    await AuditLog.create(rows, { session: txn, ordered: true }); // mongoose refuses a multi-document create inside a transaction without ordered: true
   });
   for (const rid of coveredIds) invalidateRestaurant(rid);
   return withRestaurant(await SubscriptionPayment.findById(found._id));

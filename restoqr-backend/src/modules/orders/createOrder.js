@@ -1,14 +1,14 @@
 import mongoose from '../../config/mongoose.js';
 import { Order } from '../../models/Order.js';
 import { Table } from '../../models/Table.js';
-import { TableSession, openOrAttachSession } from '../../models/TableSession.js';
+import { TableSession, openOrAttachSession, openTakeawaySession } from '../../models/TableSession.js';
 import { nextOrderNo } from '../../models/Counter.js';
 import { dhakaDate } from '../../utils/time.js';
 import { getTenantId } from '../../utils/tenantContext.js';
 import { runSerially } from '../../utils/keyedQueue.js';
 import { FREE_PLAN_MONTHLY_ORDERS, monthStartOf } from '../../utils/planLimits.js';
 import { AppError, conflict, forbidden, notFound } from '../../utils/errors.js';
-import { buildLines, totalsFor, loadRestaurant, toOrderItems } from './orderPricing.js';
+import { buildLines, etaOf, totalsFor, loadRestaurant, toOrderItems } from './orderPricing.js';
 import { emitOrderNew, emitOrderConfirmed } from './orders.events.js';
 
 const isDuplicateKey = (e) => e?.code === 11000;
@@ -29,12 +29,12 @@ class SessionClosedRace extends Error {}
  *          clientOrderId:string, tableNote?:string, actorId?:string}} input
  * @returns {Promise<{order: import('mongoose').Document, replayed: boolean}>}
  */
-export async function createOrder({ source, tableId, items, clientOrderId, tableNote, actorId, guestEpoch }) {
+export async function createOrder({ source, tableId, items, clientOrderId, tableNote, actorId, guestEpoch, guestParty }) {
   const restaurantId = getTenantId();
 
   // 1. Idempotency first, before any other check, so a retry always gets its original answer.
   const existing = await Order.findOne({ clientOrderId });
-  if (existing) return { order: replay(existing, { tableId, source }), replayed: true };
+  if (existing) return { order: replay(existing, { tableId, source, guestParty }), replayed: true };
 
   // 2. Preconditions.
   const restaurant = await loadRestaurant(restaurantId);
@@ -63,11 +63,14 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
 
   // 4. Session first (idempotent, race-safe on its own), then everything else atomically.
   const placedAt = new Date();
-  const confirmNow = source === 'waiter' || restaurant.settings?.requireWaiterConfirm === false;
+  // A takeaway guest is not in the room: whatever the restaurant's setting, a person at the counter accepts the order first (D98).
+  const takeaway = table.kind === 'takeaway';
+  const confirmNow = source === 'waiter' || (!takeaway && restaurant.settings?.requireWaiterConfirm === false);
 
   let order;
   for (let attempt = 1; ; attempt++) {
-    const session = await openOrAttachSession(table._id);
+    // Takeaway: every order is its own bill, so the cashier takes payment per order; a dining table shares one session.
+    const session = takeaway ? await openTakeawaySession(table._id, clientOrderId) : await openOrAttachSession(table._id);
     try {
       // Queued per restaurant: they all increment the same order counter (see utils/keyedQueue.js).
       let winner = null;
@@ -91,6 +94,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
                 status: confirmNow ? 'confirmed' : 'placed',
                 ...(confirmNow && { confirmedAt: placedAt, ...(source === 'waiter' && actorId && { confirmedBy: actorId }) }),
                 items: toOrderItems(lines, totals),
+                etaMin: etaOf(lines),
                 subtotal: totals.subtotal,
                 vat: totals.vat,
                 serviceCharge: totals.serviceCharge,
@@ -100,6 +104,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
                 serviceChargePercentSnapshot: restaurant.serviceChargePercent,
                 clientOrderId,
                 tableNote,
+                ...(takeaway && guestParty && { guestParty }),
                 placedAt,
               },
             ],
@@ -122,7 +127,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
           await TableSession.updateOne({ _id: session._id, status: 'billing' }, { $set: { status: 'open' } }, { session: txn });
         });
       });
-      if (winner) return { order: replay(winner, { tableId, source }), replayed: true };
+      if (winner) return { order: replay(winner, { tableId, source, guestParty }), replayed: true };
       break;
     } catch (e) {
       // The table's session closed under us: the transaction rolled back, so start over on a fresh session.
@@ -133,7 +138,7 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
       // Two requests with the same clientOrderId raced: the loser returns the winner's order.
       if (isDuplicateKey(e) && e.keyPattern?.clientOrderId !== undefined) {
         const winner = await Order.findOne({ clientOrderId });
-        if (winner) return { order: replay(winner, { tableId, source }), replayed: true };
+        if (winner) return { order: replay(winner, { tableId, source, guestParty }), replayed: true };
       }
       throw e;
     }
@@ -146,8 +151,8 @@ export async function createOrder({ source, tableId, items, clientOrderId, table
 }
 
 /** A clientOrderId may only be replayed by the same table/source that created it. */
-function replay(order, { tableId, source }) {
-  if (String(order.tableId) !== String(tableId) || order.source !== source) {
+function replay(order, { tableId, source, guestParty }) {
+  if (String(order.tableId) !== String(tableId) || order.source !== source || (order.guestParty && order.guestParty !== guestParty)) {
     throw conflict('This order id was already used for a different order', 'DUPLICATE');
   }
   return order;

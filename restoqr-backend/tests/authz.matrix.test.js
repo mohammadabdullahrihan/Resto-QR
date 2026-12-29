@@ -27,6 +27,11 @@ const OWNER = ['owner'];
 const SPEC = {
   'GET /audit': OM,
   'GET /calls': ['owner', 'manager', 'waiter', 'cashier'],
+  'GET /push/config': R5, // staff phones that want alerts (D96): every restaurant role
+  'POST /push/subscribe': R5,
+  'DELETE /push/subscribe': R5,
+  'GET /feedback': OM, // guests' ratings: owner and manager only (D94)
+  'GET /feedback/summary': OM,
   'PATCH /calls/:id/handle': ['owner', 'manager', 'waiter', 'cashier'], // 02 §2.5: the cashier sees and clears "bill please"
   'GET /kitchen/orders': ['owner', 'manager', 'kitchen'],
   'PATCH /kitchen/orders/:id/items/:itemId': ['owner', 'manager', 'kitchen'],
@@ -194,10 +199,10 @@ describe('customer routes only accept a table token', () => {
   const tableRoutes = routes.filter((r) => r.auth === 'table');
 
   test('there are customer routes to test', () => {
-    expect(tableRoutes.map(keyOf).sort()).toEqual(['GET /public/orders/:id', 'POST /public/calls', 'POST /public/orders', 'POST /public/orders/:id/cancel']);
+    expect(tableRoutes.map(keyOf).sort()).toEqual(['GET /public/orders/:id', 'POST /public/calls', 'POST /public/orders', 'POST /public/orders/:id/cancel', 'POST /public/orders/:id/feedback']);
   });
 
-  test.each(['GET /public/orders/:id', 'POST /public/calls', 'POST /public/orders', 'POST /public/orders/:id/cancel'].map((k) => [k]))('%s', async (key) => {
+  test.each(['GET /public/orders/:id', 'POST /public/calls', 'POST /public/orders', 'POST /public/orders/:id/cancel', 'POST /public/orders/:id/feedback'].map((k) => [k]))('%s', async (key) => {
     const [method, path] = key.split(' ');
     const body = method === 'POST' ? { type: 'waiter' } : undefined;
     expect((await send(method, path, null, body)).status).toBe(401); // nothing

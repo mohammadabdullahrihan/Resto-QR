@@ -22,6 +22,7 @@ const PUBLIC = [
   'POST /api/v1/auth/google', // the Firebase ID token and the Turnstile token are its credential (D54)
   'POST /api/v1/auth/google/register', // the same, to open a restaurant (D54)
   'GET /api/v1/public/r/:slug/t/:qrToken',
+  'GET /api/v1/public/offer', // the running launch offer for the price page and the countdown (D63): public figures and the server clock, no ids, no audit data
   'POST /api/v1/public/contact', // the website's contact form (D43): rate limited, honeypot, stores a message for the super admin
   'POST /api/v1/public/chat/start', // the website's chat (D79): rate limited, honeypot, stores a lead for the super admin, hands back a signed chat token
   'POST /api/v1/public/chat/message', // the chat token is its credential; rate limited per token and per address; no personal data reaches the model

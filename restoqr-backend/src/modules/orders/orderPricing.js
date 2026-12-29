@@ -38,6 +38,7 @@ export async function buildLines(items, { reuse = [] } = {}) {
       old.used = true;
       const l = old.line;
       return {
+        prepTimeMin: menu.prepTimeMin ?? null,
         unitPrice: l.unitPrice,
         qty: req.qty,
         snapshot: { _id: l._id, menuItemId: l.menuItemId, nameSnapshot: l.nameSnapshot, variantSnapshot: l.variantSnapshot ? { variantId: l.variantSnapshot.variantId, name: l.variantSnapshot.name, priceDelta: l.variantSnapshot.priceDelta } : null, status: l.status, ...note },
@@ -46,6 +47,7 @@ export async function buildLines(items, { reuse = [] } = {}) {
 
     if (!menu.isActive || !menu.isAvailable) unavailable.add(req.menuItemId);
     return {
+      prepTimeMin: menu.prepTimeMin ?? null,
       unitPrice: unitPriceOf(menu.price, variant?.priceDelta ?? 0),
       qty: req.qty,
       snapshot: { menuItemId: menu._id, nameSnapshot: menu.nameBn, variantSnapshot: variant ? { variantId: variant._id, name: variant.name, priceDelta: variant.priceDelta } : null, ...note },
@@ -71,6 +73,15 @@ export async function loadRestaurant(restaurantId) {
   if (!restaurant) throw notFound();
   return restaurant;
 }
+
+/**
+ * The guest's "ready in about N minutes": the longest preparation time among the ordered dishes (the kitchen cooks them side by side),
+ * read from the menu at the moment of ordering. `null` when no dish has a preparation time.
+ */
+export const etaOf = (lines) => {
+  const times = lines.map((l) => l.prepTimeMin).filter((n) => Number.isInteger(n) && n > 0);
+  return times.length ? Math.max(...times) : null;
+};
 
 /** Order-line documents ready to store, from priced lines and their computed totals. */
 export const toOrderItems = (lines, totals) =>

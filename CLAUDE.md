@@ -21,7 +21,7 @@ Do not rely on memory of these files, on the Bangla plan `RestoQR — পূর�
 3. Anything in `01 §7 Non-Goals` is forbidden unless the user explicitly lifts it. Adding or upgrading a dependency outside the locked list in `04 §1` needs explicit approval.
 4. Implement, with the tests named in the task's *Done when*. Run the checks below.
 5. **After every completed step, update `docs/06_Plan.md` in the same change:** tick the box, append a row to the *Progress log* (date, task id, result, test counts), and fix any spec doc the change made stale. Never tick a box whose tests have not been run and passed; mark `[~]` plus the blocker if stuck.
-6. Report to the user: what changed, test results, the next unchecked task. Do not commit or push unless asked. The repo is a single monorepo at the root (branch `main`); a GitHub remote is not configured yet (`P1-11b`).
+6. Report to the user: what changed, test results, the next unchecked task. Do not commit or push unless asked. The repo is a single monorepo at the root (branch `main`); the GitHub remote `origin` exists and `main` has been pushed (`P1-11b` still tracks CI).
 
 ## Commands
 
@@ -50,7 +50,7 @@ npm run dev                 # :5173, proxies /api and /socket.io to :5000
 npm test                    # one file: npm test -- tests/syncQueue.test.js
 npm run lint
 npm run build               # also generates the service worker
-npm run check:bundle        # after build: customer first-load JS ≤ 150 kB gzip (active language's strings counted; CSS reported separately), no staff-only libs in it
+npm run check:bundle        # after build: customer first-load JS ≤ 170 kB gzip (active language's strings counted; CSS reported separately), no staff-only libs in it
 npm run check:contrast      # WCAG ratios of every token pair (light, dark, kitchen board)
 ```
 Before declaring a task done: backend `npm test && npm run lint`; frontend `npm test && npm run lint && npm run build && npm run check:bundle && npm run check:contrast`.

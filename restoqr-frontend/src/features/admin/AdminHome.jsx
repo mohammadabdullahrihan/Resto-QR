@@ -21,6 +21,7 @@ import { useOpenSessions, usePendingRefundCount, usePlacedOrders, useSalesReport
 import { dayLabel, presetRange } from './ops/helpers.js';
 import { Count, Kpi, KpiGrid, MoneyCount, QueryError, SignedCount } from './ops/parts.jsx';
 import SalesChart from './SalesChart.jsx';
+import YesterdayCard from './YesterdayCard.jsx';
 
 // The owner's first-run guide (docs/02 A12): its own chunk and strings, fetched only for an owner.
 const FirstRunCard = lazy(() => import('./guide/FirstRunCard.jsx'));
@@ -135,6 +136,7 @@ export default function AdminHome() {
             {t('ops.dashboard.refundsToday', { count: sales.data.refundCount })} <Money paisa={sales.data.refunds} />
           </p>
         )}
+        <YesterdayCard days={week.data?.byDay} today={day} todayGross={sales.data?.gross} loading={week.isPending} />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-3 lg:gap-6">

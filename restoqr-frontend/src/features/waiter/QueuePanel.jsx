@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { CloudUpload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { Banner, Button, Card, Sheet } from '../../components/ui/index.js';
 import { errorMessage } from '../../lib/errors.js';
 import { discardParked, retryParked, useWaiterOutbox } from '../../lib/waiterSenders.js';
 
 function describe(t, row) {
   const m = row.payload?.meta ?? {};
-  const table = t('waiter.order.table', { label: m.tableLabel ?? '—' });
+  const table = tableTitle(t, 'waiter.order.table', m.tableLabel ?? '—');
   if (row.type === 'order') return t('waiter.queue.orderRow', { table, count: m.lines?.reduce((n, l) => n + l.qty, 0) ?? row.payload?.items?.length ?? 0 });
   return t('waiter.queue.serveRow', { table, no: m.orderNo ?? '—' });
 }

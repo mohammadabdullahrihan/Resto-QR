@@ -15,9 +15,10 @@ const isDuplicateKey = (e) => e?.code === 11000;
 // An order in any of these still has work or money outstanding, so the table is not finished.
 const OPEN_ORDER_STATUSES = ['placed', 'confirmed', 'preparing', 'ready', 'served'];
 
-const sameRequest = (payment, { sessionId, orderIds, method }) =>
+const sameRequest = (payment, { sessionId, orderIds, method, tip = 0 }) =>
   String(payment.sessionId) === String(sessionId) &&
   payment.method === method &&
+  (payment.tip ?? 0) === tip &&
   [...payment.orderIds].map(String).sort().join() === [...orderIds].map(String).sort().join();
 
 /**
@@ -32,7 +33,7 @@ const sameRequest = (payment, { sessionId, orderIds, method }) =>
  * @returns {Promise<{payment: import('mongoose').Document, orders: object[], session: object, replayed: boolean}>}
  */
 export async function createPayment(input, actor) {
-  const { sessionId, orderIds, method, tendered, trxId, idempotencyKey } = input;
+  const { sessionId, orderIds, method, tendered, trxId, idempotencyKey, tip = 0 } = input;
   const restaurantId = getTenantId();
 
   // 1. Idempotency first, so a retry always gets its original answer, even after the session closed.
@@ -53,9 +54,11 @@ export async function createPayment(input, actor) {
 
   // 3. The amount is the sum of what the orders say they cost.
   const amount = orders.reduce((n, o) => n + o.total, 0);
-  const cash = method === 'cash' ? { tendered, change: tendered - amount } : {};
-  if (method === 'cash' && tendered < amount) {
-    throw badRequest('The cash handed over does not cover the bill', 'VALIDATION_ERROR', [{ path: 'tendered', message: `must be at least ${amount}` }]);
+  if (tip > amount) throw badRequest('The tip cannot be more than the bill', 'VALIDATION_ERROR', [{ path: 'tip', message: `must be at most ${amount}` }]);
+  // What the guest hands over covers the bill and the tip; the tip is no part of the sale (no VAT, not in the reports' gross).
+  const cash = method === 'cash' ? { tendered, change: tendered - amount - tip } : {};
+  if (method === 'cash' && tendered < amount + tip) {
+    throw badRequest('The cash handed over does not cover the bill', 'VALIDATION_ERROR', [{ path: 'tendered', message: `must be at least ${amount + tip}` }]);
   }
 
   // 4. One transaction.
@@ -66,7 +69,7 @@ export async function createPayment(input, actor) {
     await mongoose.connection.transaction(async (txn) => {
       closed = false;
       [payment] = await Payment.create(
-        [{ sessionId: session._id, orderIds: orders.map((o) => o._id), method, amount, ...cash, trxId, idempotencyKey, receivedBy: actor.id, paidAt }],
+        [{ sessionId: session._id, orderIds: orders.map((o) => o._id), method, amount, ...(tip > 0 && { tip }), ...cash, trxId, idempotencyKey, receivedBy: actor.id, paidAt }],
         { session: txn },
       );
 
@@ -85,12 +88,12 @@ export async function createPayment(input, actor) {
         await TableSession.updateOne({ _id: session._id, isOpen: true }, { $set: { status: 'closed', isOpen: false, closedAt: paidAt } }, { session: txn });
         // The party is done: bump the table's guestEpoch so their QR token can no longer order (middleware/tableAuth.js).
         // Same transaction as the close, so one cannot happen without the other.
-        await Table.updateOne({ _id: session.tableId }, { $set: { guestEpoch: paidAt.getTime() } }, { session: txn });
+        await Table.updateOne({ _id: session.tableId, kind: { $ne: 'takeaway' } }, { $set: { guestEpoch: paidAt.getTime() } }, { session: txn }); // a takeaway link has no party to retire (D98)
         closed = true;
       }
 
       await AuditLog.create(
-        [{ restaurantId, actorId: actor.id, ip: actor.ip, action: 'payment.create', entity: 'payment', entityId: payment._id, after: { sessionId: String(session._id), orderIds: orders.map((o) => String(o._id)), method, amount, trxId } }],
+        [{ restaurantId, actorId: actor.id, ip: actor.ip, action: 'payment.create', entity: 'payment', entityId: payment._id, after: { sessionId: String(session._id), orderIds: orders.map((o) => String(o._id)), method, amount, ...(tip > 0 && { tip }), trxId } }],
         { session: txn },
       );
     });

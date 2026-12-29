@@ -11,6 +11,7 @@ const CustomerLayout = lazy(() => import('./CustomerLayout.jsx'));
 const CustomerMenu = lazy(() => import('./CustomerMenu.jsx'));
 const CartPage = lazy(() => import('./CartPage.jsx'));
 const OrderPage = lazy(() => import('./OrderPage.jsx'));
+const ScanPage = lazy(() => import('./ScanPage.jsx'));
 
 // The cart and tracking strings live in their own area file (customerOrder.json): they are only needed on those two
 // screens, so the menu's first load does not carry them (check-bundle counts customer.json, not this one).
@@ -34,6 +35,8 @@ function LoadCrash() {
 // Customer routes (no login, the table token is in the URL). The layout opens the QR entry once for all of them.
 // Owner: P3-13..P3-15.
 export const customerRoutes = [
+  // The installed guest app's start screen (D99): scan a table QR with the camera. Its own strings (customerScan), its own chunk.
+  { path: '/r/scan', errorElement: <LoadCrash />, element: page(<Area name="customerScan"><ScanPage /></Area>) },
   {
     path: '/r/:slug/t/:token',
     errorElement: <LoadCrash />,

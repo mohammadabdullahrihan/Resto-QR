@@ -56,6 +56,11 @@ const schema = z.object({
   // sent only in the x-goog-api-key header and never returned or logged. Unset = the chat answers nothing by itself and hands over to the team.
   GEMINI_API_KEY: z.string().max(200).optional(),
   GEMINI_MODEL: z.string().max(80).optional(), // default gemini-3.5-flash-lite (src/modules/public/chat.service.js)
+  // Alerts to staff phones (D96): Web Push from this server, free. All three set = on, none = off. `npx web-push generate-vapid-keys` makes the pair;
+  // the subject is a mailto: or https: address of whoever runs the service and is shown to the browsers' push services.
+  VAPID_PUBLIC_KEY: z.string().max(200).optional(),
+  VAPID_PRIVATE_KEY: z.string().max(200).optional(),
+  VAPID_SUBJECT: z.string().max(200).optional(),
   SEED_SUPERADMIN_EMAIL: z.string().email().optional(),
   SEED_SUPERADMIN_PASSWORD: z.string().min(10).optional(),
 });

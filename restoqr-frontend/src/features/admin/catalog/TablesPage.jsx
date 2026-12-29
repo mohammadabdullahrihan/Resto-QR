@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Eye, MapPin, Pencil, Plus, Printer, QrCode, Users } from 'lucide-react';
+import { Copy, Eye, MapPin, Pencil, Plus, Printer, QrCode, ShoppingBag, Users } from 'lucide-react';
 import { Badge, Banner, Button, buttonClass, Card, ConfirmDialog, cx, EmptyState, Illustration, Skeleton, toast } from '../../../components/ui/index.js';
 import { AnimatedList, ListItem } from '../../../components/staff/AnimatedList.jsx';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
 import { TileCardsSkeleton } from '../../../components/staff/Skeletons.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { errorMessage } from '../../../lib/errors.js';
+import { TAKEAWAY_LABELS } from '../../../lib/enums.js';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { useRestaurantInfo, useRotateQr, useSaveTable, useTables } from './api.js';
 import { publicAppOrigin, tableQrUrl, useQrCodes } from './qr.js';
@@ -24,9 +25,19 @@ function ActiveChip({ active }) {
 }
 
 /** One table as a soft card: the number tile, its section, seats and state, the QR the sticker will hold, and the actions. */
-function TableTile({ table, qr, online, onEdit, onRotate, onDeactivate, onActivate }) {
+function TableTile({ table, qr, link, online, onEdit, onRotate, onDeactivate, onActivate }) {
   const { t } = useTranslation();
   const label = table.label;
+  const takeaway = table.kind === 'takeaway';
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success(t('catalog.tables.takeaway.copied'));
+    } catch {
+      toast.error(t('catalog.tables.takeaway.copyFailed'));
+    }
+  }
   return (
     <ListItem as="li">
       <SoftCard bare className="h-full">
@@ -42,18 +53,26 @@ function TableTile({ table, qr, online, onEdit, onRotate, onDeactivate, onActiva
             </span>
             <div className="min-w-0 flex-1 space-y-1">
               <ActiveChip active={table.isActive} />
+              {takeaway && (
+                <p className="flex items-center gap-1 type-meta">
+                  <ShoppingBag aria-hidden="true" className="size-4 shrink-0" />
+                  <span>{t('catalog.tables.takeaway.note')}</span>
+                </p>
+              )}
               {table.section && (
                 <p className="flex items-center gap-1 type-meta">
                   <MapPin aria-hidden="true" className="size-4 shrink-0" />
                   <span className="min-w-0 break-words">{table.section}</span>
                 </p>
               )}
-              <p className="flex items-center gap-1 type-meta">
-                <Users aria-hidden="true" className="size-4 shrink-0" />
-                <span>
-                  {t('catalog.tables.capacity')}: {table.capacity}
-                </span>
-              </p>
+              {!takeaway && (
+                <p className="flex items-center gap-1 type-meta">
+                  <Users aria-hidden="true" className="size-4 shrink-0" />
+                  <span>
+                    {t('catalog.tables.capacity')}: {table.capacity}
+                  </span>
+                </p>
+              )}
             </div>
             <div className="flex size-24 shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-border-soft bg-surface-2 text-text-3">
               {qr ? (
@@ -69,10 +88,19 @@ function TableTile({ table, qr, online, onEdit, onRotate, onDeactivate, onActiva
             </div>
           </div>
           <div className="mt-auto flex flex-wrap gap-2 border-t border-border-soft p-3">
-            <Button variant="secondary" className="grow sm:grow-0" disabled={!online} aria-label={t('catalog.tables.editFor', { label })} onClick={() => onEdit(table)}>
-              <Pencil aria-hidden="true" className="size-5" />
-              {t('common.edit')}
-            </Button>
+            {takeaway ? (
+              link && (
+                <Button variant="secondary" className="grow sm:grow-0" onClick={copyLink}>
+                  <Copy aria-hidden="true" className="size-5" />
+                  {t('catalog.tables.takeaway.copy')}
+                </Button>
+              )
+            ) : (
+              <Button variant="secondary" className="grow sm:grow-0" disabled={!online} aria-label={t('catalog.tables.editFor', { label })} onClick={() => onEdit(table)}>
+                <Pencil aria-hidden="true" className="size-5" />
+                {t('common.edit')}
+              </Button>
+            )}
             <Button variant="ghost" className="grow sm:grow-0" disabled={!online} aria-label={t('catalog.tables.rotateFor', { label })} onClick={() => onRotate(table)}>
               <QrCode aria-hidden="true" className="size-5" />
               {t('catalog.tables.rotate')}
@@ -118,6 +146,7 @@ export default function TablesPage() {
   const [toDeactivate, setToDeactivate] = useState(null);
 
   const rows = tables.data ?? [];
+  const hasTakeaway = rows.some((r) => r.kind === 'takeaway');
   const title = t('catalog.tables.title');
 
   async function confirmRotate() {
@@ -128,6 +157,15 @@ export default function TablesPage() {
       toast.error(errorMessage(t, err));
     }
     setToRotate(null);
+  }
+
+  async function enableTakeaway() {
+    try {
+      await save.mutateAsync({ label: TAKEAWAY_LABELS[0], kind: 'takeaway' });
+      toast.success(t('catalog.tables.takeaway.enabled'));
+    } catch (err) {
+      toast.error(errorMessage(t, err));
+    }
   }
 
   async function setActive(table, isActive) {
@@ -176,7 +214,7 @@ export default function TablesPage() {
             ? t('catalog.tables.subtitle', {
                 count: rows.length,
                 active: rows.filter((r) => r.isActive).length,
-                seats: rows.filter((r) => r.isActive).reduce((n, r) => n + (r.capacity ?? 0), 0),
+                seats: rows.filter((r) => r.isActive && r.kind !== 'takeaway').reduce((n, r) => n + (r.capacity ?? 0), 0),
               })
             : undefined
         }
@@ -190,6 +228,12 @@ export default function TablesPage() {
               <Printer aria-hidden="true" className="size-5" />
               {t('catalog.tables.printSheet')}
             </Link>
+            {!hasTakeaway && !tables.isPending && (
+              <Button variant="secondary" disabled={!online || save.isPending} onClick={enableTakeaway}>
+                <ShoppingBag aria-hidden="true" className="size-5" />
+                {t('catalog.tables.takeaway.enable')}
+              </Button>
+            )}
             <Button disabled={!online} onClick={() => setSheet({})}>
               <Plus aria-hidden="true" className="size-5" />
               {t('catalog.tables.add')}
@@ -232,6 +276,7 @@ export default function TablesPage() {
                 key={r.id}
                 table={r}
                 qr={codes[urlOf(r)]}
+                link={urlOf(r)}
                 online={online}
                 onEdit={(table) => setSheet({ table })}
                 onRotate={setToRotate}

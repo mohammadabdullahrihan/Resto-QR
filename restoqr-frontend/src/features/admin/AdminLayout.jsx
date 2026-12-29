@@ -20,6 +20,7 @@ const LINKS = [
   { to: '/admin/tables', key: 'tables', icon: 'qr' },
   { to: '/admin/refunds', key: 'refunds', icon: 'refund' },
   { to: '/admin/reports', key: 'reports', icon: 'report' },
+  { to: '/admin/feedback', key: 'feedback', icon: 'inquiries' }, // A13 (D94)
   { to: '/admin/audit', key: 'audit', icon: 'audit' },
   { to: '/admin/staff', key: 'staff', icon: 'staff', ownerOnly: true },
   { to: '/admin/settings', key: 'settings', icon: 'settings', ownerOnly: true },

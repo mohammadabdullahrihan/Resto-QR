@@ -12,7 +12,7 @@ import { walletOf } from '../../components/payThemes.js';
 import { formatTaka } from '../../lib/money.js';
 import { groupDiscountPercent, groupMonthlyPaisa } from '../../lib/pricing.js';
 
-export const FAQ = ['q1', 'q2', 'q3', 'q4', 'q11', 'q12', 'q5', 'q6', 'q7', 'q8', 'q9', 'q13', 'q10'];
+export const FAQ = ['q1', 'q2', 'q3', 'q4', 'q11', 'q12', 'q5', 'q6', 'q7', 'q8', 'q9', 'q13', 'q14', 'q10'];
 
 /** The two wallets the monthly price is paid with (D67), as their logos side by side. The logos' terms of use are in public/brand/pay/README.txt. */
 export function PayMarks({ size = 'md', className }) {
@@ -156,11 +156,11 @@ function PlanCard({ plan, fee, regular, offerOn }) {
           </p>
         )}
       </div>
-      <p className="text-5xl font-extrabold leading-normal">{formatTaka(perOutlet)}</p>
+      <p className="text-5xl font-bold leading-normal">{formatTaka(perOutlet)}</p>
       <p className={cx('text-base', soft)}>{t('marketing.pricing.plans.perOutlet')}</p>
       <ul className={cx('mt-4 space-y-1 text-base', highlight ? 'text-primary-text' : 'text-text')}>
         {counts.map((count) => (
-          <li key={count} className="font-semibold">
+          <li key={count} className="font-bold">
             {t(count === 1 ? 'marketing.pricing.plans.total1' : 'marketing.pricing.plans.total', { count, total: formatTaka(groupMonthlyPaisa(fee, count)) })}
           </li>
         ))}

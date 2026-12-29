@@ -93,7 +93,7 @@ describe('First-run checklist (A12)', () => {
     expect(KEY).toBe('restoqr.guide.u-owner.r1');
     expect(JSON.parse(localStorage.getItem(KEY))).toMatchObject({ qrPrinted: true });
     // Five of five: one calm line, no list of steps.
-    expect(await screen.findByRole('status')).toHaveTextContent(t('guide.firstRun.allDone'));
+    expect((await screen.findByText(t('guide.firstRun.allDone'))).closest('[role="status"]')).not.toBeNull(); // announced politely
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
@@ -341,7 +341,7 @@ describe('Restaurant guide page (A12)', () => {
       act(() => {
         window.dispatchEvent(new Event('afterprint'));
       });
-      expect(document.title).toBe('RestoQR');
+      expect(document.title).toBe(`${t('guide.page.title')} · RestoQR`); // the page's own tab title comes back (it is set by the page, not by the layout)
       expect(container.querySelector('[data-print-guide]')).toBeNull();
     });
 

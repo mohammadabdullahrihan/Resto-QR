@@ -54,7 +54,10 @@ export async function authenticateTable(req, _res, next) {
     const ge = payload.ge ?? 0;
     const epoch = table.guestEpoch ?? 0;
     const stale = ge !== epoch;
-    req.table = { id: String(table._id), label: table.label, restaurantId: String(table.restaurantId), stale, ge, epoch };
+    const takeaway = table.kind === 'takeaway';
+    // A takeaway token without its own visitor id (an old or forged one) is not a session.
+    if (takeaway && !payload.pid) return next(invalid());
+    req.table = { id: String(table._id), label: table.label, restaurantId: String(table.restaurantId), stale, ge, epoch, ...(takeaway && { takeaway: true, pid: payload.pid }) };
     return runWithTenant(table.restaurantId, () => next());
   } catch (err) {
     return next(err);

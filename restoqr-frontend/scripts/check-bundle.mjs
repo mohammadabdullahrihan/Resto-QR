@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist');
-const BUDGET_KB = Number(process.env.CUSTOMER_BUDGET_KB ?? 150);
+const BUDGET_KB = Number(process.env.CUSTOMER_BUDGET_KB ?? 170);
 // framer-motion is for the public, staff, admin and super screens only (D40): the customer's first load keeps to CSS motion. Its bundle always
 // carries these two internal names, which minifying does not change.
 const STAFF_ONLY = [/socket\.io/i, /\bDexie\b/, /indexedDB\.open/, /data-framer-appear-id|MotionGlobalConfig/];

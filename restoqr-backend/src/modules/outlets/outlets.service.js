@@ -156,6 +156,7 @@ function itemFields(i, categoryId, sortOrder) {
     isActive: i.isActive !== false,
     ...(i.prepTimeMin != null && { prepTimeMin: i.prepTimeMin }),
     tags: [...(i.tags ?? [])],
+    allergens: [...(i.allergens ?? [])],
     sortOrder,
   };
 }

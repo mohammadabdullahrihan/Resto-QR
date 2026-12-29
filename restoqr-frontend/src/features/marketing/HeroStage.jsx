@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BellRing, Plus } from 'lucide-react';
 import { Badge, PriceTag, StatusChip, cx } from '../../components/ui/index.js';
-import { m, useReducedMotion } from '../../components/motion/index.js';
+import { m, useOnScreen, useReducedMotion } from '../../components/motion/index.js';
 import { Line } from './ProductPreview.jsx';
 import { Plate } from './HeroPhones.jsx';
 import { photo } from './site.js';
@@ -42,8 +42,16 @@ function Layer({ depth, order = 0, className, tilt, children }) {
 
 /** The endless slow float: up and down, with a hair of sway. */
 function Bob({ amp = 8, dur = 6, delay = 0, children }) {
+  const ref = useRef(null);
+  const seen = useOnScreen(ref);
+  // Off screen it settles and stops: an endless animation nobody can see only costs battery.
   return (
-    <m.div animate={{ y: [0, -amp, 0], rotate: [-0.6, 0.6, -0.6] }} transition={{ duration: dur, delay, repeat: Infinity, ease: 'easeInOut' }} data-motion>
+    <m.div
+      ref={ref}
+      animate={seen ? { y: [0, -amp, 0], rotate: [-0.6, 0.6, -0.6] } : { y: 0, rotate: 0 }}
+      transition={seen ? { duration: dur, delay, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}
+      data-motion
+    >
       {children}
     </m.div>
   );
@@ -153,6 +161,7 @@ function BillScreen() {
 export default function HeroStage() {
   const reduce = useReducedMotion();
   const stage = useRef(null);
+  const onScreen = useOnScreen(stage);
   const target = useRef({ x: 0, y: 0 });
   const current = useRef({ x: 0, y: 0 });
   const frame = useRef(0);
@@ -189,8 +198,8 @@ export default function HeroStage() {
   return (
     <div ref={stage} aria-hidden="true" onPointerMove={onMove} onPointerLeave={onLeave} className="relative isolate mx-auto h-136 w-full max-w-7xl md:h-144 lg:h-136">
       {/* The warm ground is the section behind (full width); these breathing discs sit on it, flat tones only. */}
-      <m.div className="absolute -top-10 right-1/6 size-72 rounded-full bg-brand-soft-2 lg:size-96" animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} data-motion />
-      <m.div className="absolute -bottom-10 left-1/6 size-64 rounded-full bg-brand-soft-2 lg:size-80" animate={{ scale: [1.06, 1, 1.06] }} transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }} data-motion />
+      <m.div className="absolute -top-10 right-1/6 size-72 rounded-full bg-brand-soft-2 lg:size-96" animate={onScreen ? { scale: [1, 1.08, 1] } : { scale: 1 }} transition={onScreen ? { duration: 9, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }} data-motion />
+      <m.div className="absolute -bottom-10 left-1/6 size-64 rounded-full bg-brand-soft-2 lg:size-80" animate={onScreen ? { scale: [1.06, 1, 1.06] } : { scale: 1 }} transition={onScreen ? { duration: 11, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }} data-motion />
 
       {/* Far pieces first (they move least), the nearest last. Desktop and tablet show all of it; a phone keeps the menu and the floaters. */}
       <Layer depth={1} order={1} className="left-2 top-28 max-md:hidden lg:left-1/5 lg:top-28" tilt="-rotate-6">

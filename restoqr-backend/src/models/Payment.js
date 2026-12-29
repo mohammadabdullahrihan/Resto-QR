@@ -23,6 +23,7 @@ const paymentSchema = new mongoose.Schema(
     },
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     amount: { type: Number, required: true, min: 1, validate: isInt }, // int paisa, server-derived
+    tip: { type: Number, default: 0, min: 0, validate: isInt }, // int paisa the guest adds on top (D97): not sales, not taxed, never refunded through the app
     tendered: { type: Number, min: 0, validate: isInt }, // cash only
     change: { type: Number, min: 0, validate: isInt }, // cash only
     trxId: { type: String, trim: true, uppercase: true },
@@ -39,8 +40,8 @@ paymentSchema.pre('validate', function () {
   if (this.isNew) {
     if (this.method === 'cash') {
       if (this.tendered == null) this.invalidate('tendered', 'required for cash');
-      else if (this.tendered < this.amount) this.invalidate('tendered', 'must cover the amount');
-      else if (this.change !== this.tendered - this.amount) this.invalidate('change', 'must equal tendered − amount');
+      else if (this.tendered < this.amount + this.tip) this.invalidate('tendered', 'must cover the amount and the tip');
+      else if (this.change !== this.tendered - this.amount - this.tip) this.invalidate('change', 'must equal tendered − amount − tip');
     } else if (this.tendered != null || this.change != null) {
       this.invalidate('tendered', 'only cash has tendered/change');
     }
@@ -51,6 +52,7 @@ paymentSchema.pre('validate', function () {
     }
   }
   if (this.refundedAmount > this.amount) this.invalidate('refundedAmount', 'cannot exceed the amount paid');
+  if (this.isNew && this.tip > this.amount) this.invalidate('tip', 'cannot be more than the bill');
 });
 
 // Unique only when present (a string field: a partial index, not sparse, ignores the absent ones).

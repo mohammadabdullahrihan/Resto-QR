@@ -14,7 +14,7 @@ import { dhakaDate } from '../src/utils/time.js';
 // lookup (User.groupId <-> Restaurant.groupId), never an id the client can choose for itself.
 const app = createApp();
 const DAY = 86_400_000;
-const FORBIDDEN_KEY = /hash|secret|totp|password|^pin|groupid/i;
+const FORBIDDEN_KEY = /hash|secret|totp|^password|^pin|groupid/i; // a flag such as mustChangePassword is not a secret
 const keysDeep = (o, out = []) => {
   if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) (out.push(k), keysDeep(v, out));
   return out;
@@ -481,6 +481,8 @@ describe('POST /outlets/copy-menu', () => {
       ],
       prepTimeMin: 20,
       tags: ['hot', 'spicy'],
+      allergens: ['milk', 'nuts'],
+      stockQty: 12, // a count belongs to the outlet's own kitchen: it must NOT travel
       isAvailable: false,
       image: IMAGE(A.restaurant._id),
     });
@@ -509,7 +511,7 @@ describe('POST /outlets/copy-menu', () => {
     expect(res.body).toEqual({ categoriesCreated: 2, itemsCreated: 3, itemsSkipped: 1 });
 
     // Categories: the existing one is reused (same name, other case), the missing two are appended in the source's order.
-    const cats = (await get(token, '/menu/categories')).body.categories;
+    const cats = (await get(token, '/menu/categories')).body.items;
     expect(cats.map((c) => c.nameBn)).toEqual(['tea', 'ভাত', 'Empty']);
     expect(cats.map((c) => c.sortOrder)).toEqual([0, 1, 2]);
     const [tea, rice] = cats;
@@ -530,6 +532,8 @@ describe('POST /outlets/copy-menu', () => {
       { name: 'হাফ', priceDelta: -5_000 },
       { name: 'ফুল', priceDelta: 0 },
     ]);
+    expect(biryani.allergens).toEqual(['milk', 'nuts']); // what a dish contains is part of the dish
+    expect(biryani.stockQty).toBeNull(); // how many are left is not
     expect(named('পোলাও')).toMatchObject({ categoryId: rice.id, price: 18_000, isAvailable: true });
     expect(named('Black Tea')).toMatchObject({ categoryId: tea.id, price: 2_500, isActive: false, sortOrder: 2 }); // appended after the existing two tea items
 

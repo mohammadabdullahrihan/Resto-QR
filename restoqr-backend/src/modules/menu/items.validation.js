@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectId } from '../../utils/zod.js';
+import { ALLERGENS } from '../../models/enums.js';
 import { MAX_ITEM_PRICE } from '../../models/MenuItem.js';
 
 const paisa = z.number().int().min(1).max(MAX_ITEM_PRICE);
@@ -33,12 +34,14 @@ const fields = {
   isAvailable: z.boolean(),
   isActive: z.boolean(),
   prepTimeMin: z.number().int().min(0).max(180),
+  stockQty: z.number().int().min(0).max(9999).nullable(),
   tags: z.array(z.string().trim().min(1).max(20)).max(8),
+  allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length).refine((a) => new Set(a).size === a.length, 'each allergen once'),
   sortOrder: z.number().int().min(0).max(100000),
 };
 
 export const createItemSchema = z
-  .object({ ...fields, nameEn: fields.nameEn.optional(), descriptionBn: fields.descriptionBn.optional(), image: fields.image.optional(), variants: fields.variants.optional(), isAvailable: fields.isAvailable.optional(), isActive: fields.isActive.optional(), prepTimeMin: fields.prepTimeMin.optional(), tags: fields.tags.optional() })
+  .object({ ...fields, nameEn: fields.nameEn.optional(), descriptionBn: fields.descriptionBn.optional(), image: fields.image.optional(), variants: fields.variants.optional(), isAvailable: fields.isAvailable.optional(), isActive: fields.isActive.optional(), prepTimeMin: fields.prepTimeMin.optional(), tags: fields.tags.optional(), allergens: fields.allergens.optional(), stockQty: fields.stockQty.optional() })
   .omit({ sortOrder: true })
   .strict();
 

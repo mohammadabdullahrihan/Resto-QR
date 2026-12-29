@@ -10,4 +10,5 @@ export function dhakaParts(when, lng) {
 }
 
 /** Characters a file name cannot hold are dropped from the suggested PDF name (the browser would do it anyway; this keeps the title tidy). */
+// eslint-disable-next-line no-control-regex -- the control characters are exactly what a file name must not hold
 export const fileSafe = (text) => String(text ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim();

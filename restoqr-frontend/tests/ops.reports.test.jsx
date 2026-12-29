@@ -31,6 +31,21 @@ describe('Sales report (A6)', () => {
     expect(fetch.calls('GET /reports/top-items')[0].query.limit).toBe('10');
   });
 
+  test('tips are a separate line under the figures, never part of gross or net; no tips, no line', async () => {
+    mockApi({ 'GET /reports/sales': { ...SALES, byDay: [SALES.byDay[0]], tips: 35000, tipCount: 4 }, 'GET /reports/top-items': TOP });
+    const { unmount } = renderScreen(<ReportsPage />, { user: { role: 'manager' } });
+    const line = await screen.findByText(/টিপ: 4টি পেমেন্টে মোট/);
+    expect(line).toHaveTextContent('৳350');
+    expect(line).toHaveTextContent('বিক্রির হিসাবের বাইরে');
+    expect(await screen.findByText('৳9,200')).toBeInTheDocument(); // gross untouched (the figures count up, so wait for them)
+    unmount();
+
+    mockApi({ 'GET /reports/sales': { ...SALES, byDay: [SALES.byDay[0]], tips: 0, tipCount: 0 }, 'GET /reports/top-items': TOP });
+    renderScreen(<ReportsPage />, { user: { role: 'manager' } });
+    await screen.findByText('৳9,200');
+    expect(screen.queryByText(/টিপ:/)).not.toBeInTheDocument();
+  });
+
   test('the 7-day preset asks for the last 7 Dhaka days and lists every day', async () => {
     const fetch = mockApi({ 'GET /reports/sales': SALES, 'GET /reports/top-items': TOP });
     renderScreen(<ReportsPage />, { user: { role: 'owner' } });

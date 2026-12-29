@@ -118,7 +118,7 @@ describe('S4 inquiries', () => {
     expect(dialog).toHaveTextContent('rahim@example.com');
     expect(dialog).toHaveTextContent('পদ্মাপার');
     expect(within(dialog).getByRole('link', { name: t('super.inquiries.call') })).toHaveAttribute('href', 'tel:01712345678');
-    const wa = within(dialog).getByRole('link', { name: t('super.inquiries.whatsapp') });
+    const wa = within(dialog).getByRole('link', { name: new RegExp(`^${t('super.inquiries.whatsapp')}`) }); // its name ends with "(opens in a new tab)" for screen readers
     expect(wa).toHaveAttribute('href', 'https://wa.me/8801712345678');
     expect(wa).toHaveAttribute('rel', 'noopener noreferrer');
 

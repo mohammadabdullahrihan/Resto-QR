@@ -53,17 +53,21 @@ export async function listSessions({ status, limit }) {
   const sessions = await TableSession.find({ isOpen: true, ...(status && { status }) }).sort({ openedAt: 1 }).limit(limit);
   const ids = sessions.map((s) => s._id);
   const [tables, sums] = await Promise.all([
-    Table.find({ _id: { $in: sessions.map((s) => s.tableId) } }).select('label'),
+    Table.find({ _id: { $in: sessions.map((s) => s.tableId) } }).select('label kind'),
     Order.aggregate([
       { $match: { sessionId: { $in: ids }, status: { $in: COUNTED_STATUSES } } },
-      { $group: { _id: '$sessionId', orderCount: { $sum: 1 }, runningTotal: { $sum: { $cond: [{ $in: ['$status', DUE_STATUSES] }, '$total', 0] } } } },
+      { $group: { _id: '$sessionId', orderNo: { $min: '$orderNo' }, orderCount: { $sum: 1 }, runningTotal: { $sum: { $cond: [{ $in: ['$status', DUE_STATUSES] }, '$total', 0] } } } },
     ]),
   ]);
   const labels = new Map(tables.map((t) => [String(t._id), t.label]));
+  const kinds = new Map(tables.map((t) => [String(t._id), t.kind ?? 'dine']));
   const totals = new Map(sums.map((s) => [String(s._id), s]));
   return sessions.map((session) => ({
     session,
     tableLabel: labels.get(String(session.tableId)) ?? null,
+    tableKind: kinds.get(String(session.tableId)) ?? 'dine',
+    // a takeaway session holds one order, and its number is how the guest and the counter find each other
+    ...(kinds.get(String(session.tableId)) === 'takeaway' && { orderNo: totals.get(String(session._id))?.orderNo }),
     orderCount: totals.get(String(session._id))?.orderCount ?? 0,
     runningTotal: totals.get(String(session._id))?.runningTotal ?? 0,
   }));
@@ -71,8 +75,8 @@ export async function listSessions({ status, limit }) {
 
 export async function getSession(id) {
   const session = await loadSession(id);
-  const [table, orders] = await Promise.all([Table.findById(session.tableId).select('label'), ordersOf(session)]);
-  return { session, tableLabel: table?.label ?? null, bill: computeBill(orders) };
+  const [table, orders] = await Promise.all([Table.findById(session.tableId).select('label kind'), ordersOf(session)]);
+  return { session, tableLabel: table?.label ?? null, tableKind: table?.kind ?? 'dine', bill: computeBill(orders) };
 }
 
 /**
@@ -92,8 +96,8 @@ export async function startBill(id) {
   const session = await TableSession.findOneAndUpdate({ _id: current._id, isOpen: true }, { $set: { status: 'billing' } }, { returnDocument: 'after' });
   if (!session) throw sessionClosed();
 
-  const table = await Table.findById(session.tableId).select('label');
-  return { session, tableLabel: table?.label ?? null, bill };
+  const table = await Table.findById(session.tableId).select('label kind');
+  return { session, tableLabel: table?.label ?? null, tableKind: table?.kind ?? 'dine', bill };
 }
 
 /**
@@ -129,7 +133,7 @@ export async function closeWithoutPayment(req, id, { note } = {}) {
       if (res.modifiedCount !== toCancel.length) throw stateInvalid();
     }
     await TableSession.updateOne({ _id: session._id, isOpen: true }, { $set: { status: 'closed', isOpen: false, closedAt: now } }, { session: txn });
-    await Table.updateOne({ _id: session.tableId }, { $set: { guestEpoch: now.getTime() } }, { session: txn });
+    await Table.updateOne({ _id: session.tableId, kind: { $ne: 'takeaway' } }, { $set: { guestEpoch: now.getTime() } }, { session: txn }); // a takeaway link has no party to retire (D98)
     await AuditLog.create(
       [
         {

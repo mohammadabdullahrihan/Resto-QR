@@ -51,7 +51,18 @@
     "skipToContent": "মূল অংশে যান",
     "showValue": "{{label}} দেখান",
     "hideValue": "{{label}} লুকান",
-    "capsLock": "ক্যাপস লক চালু আছে"
+    "capsLock": "ক্যাপস লক চালু আছে",
+    "allergen": {
+      "milk": "দুধ",
+      "egg": "ডিম",
+      "nuts": "বাদাম (কাজু, কাঠবাদাম…)",
+      "peanuts": "চীনাবাদাম",
+      "gluten": "গ্লুটেন (গম)",
+      "soy": "সয়া",
+      "fish": "মাছ",
+      "shellfish": "চিংড়ি ও শামুক-ঝিনুক",
+      "sesame": "তিল"
+    }
   },
   "roles": {
     "waiter": "ওয়েটার",

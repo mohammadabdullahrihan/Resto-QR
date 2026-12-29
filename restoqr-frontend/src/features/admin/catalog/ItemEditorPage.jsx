@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, Trash2 } from 'lucide-react';
-import { Banner, Button, buttonClass, Card, ConfirmDialog, EmptyState, Input, Select, Switch, Textarea, toast } from '../../../components/ui/index.js';
+import { Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Banner, Button, buttonClass, Card, Chip, ConfirmDialog, EmptyState, Input, Select, Switch, Textarea, toast } from '../../../components/ui/index.js';
 import SoftCard from '../../../components/staff/SoftCard.jsx';
 import BackLink from '../../../components/staff/BackLink.jsx';
 import { EditorSkeleton } from '../../../components/staff/Skeletons.jsx';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { HOME_BY_ROLE } from '../../../lib/auth.js';
+import { ALLERGENS } from '../../../lib/enums.js';
 import { errorCode, errorMessage, fieldErrors } from '../../../lib/errors.js';
 import { useOnline } from '../../../lib/syncQueue.js';
 import { useAuthStore } from '../../../stores/authStore.js';
@@ -41,6 +42,7 @@ function ItemForm({ item, categories, defaultCategoryId }) {
   }, [dirty]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const toggleAllergen = (id) => setForm((f) => ({ ...f, allergens: f.allergens.includes(id) ? f.allergens.filter((a) => a !== id) : [...f.allergens, id] }));
   const setVariant = (key, patch) => setForm((f) => ({ ...f, variants: f.variants.map((v) => (v.key === key ? { ...v, ...patch } : v)) }));
 
   async function submit(e) {
@@ -146,8 +148,29 @@ function ItemForm({ item, categories, defaultCategoryId }) {
                 inputMode="numeric"
                 autoComplete="off"
               />
+              <Input
+                label={t('catalog.editor.stock')}
+                hint={t('catalog.editor.stockHint')}
+                value={form.stockQty}
+                onChange={set('stockQty')}
+                error={errors.stockQty}
+                inputMode="numeric"
+                autoComplete="off"
+              />
               <Input label={t('catalog.editor.tags')} hint={t('catalog.editor.tagsHint')} value={form.tags} onChange={set('tags')} error={errors.tags} autoComplete="off" />
             </div>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-text">{t('catalog.editor.allergens')}</legend>
+              <p className="text-sm text-text-2">{t('catalog.editor.allergensHint')}</p>
+              <div className="flex flex-wrap gap-2">
+                {ALLERGENS.map((id) => (
+                  <Chip key={id} active={form.allergens.includes(id)} icon={form.allergens.includes(id) ? TriangleAlert : undefined} onClick={() => toggleAllergen(id)}>
+                    {t(`common.allergen.${id}`)}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
 
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium text-text">{t('catalog.editor.variants')}</legend>

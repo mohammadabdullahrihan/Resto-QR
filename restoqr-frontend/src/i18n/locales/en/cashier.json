@@ -23,9 +23,17 @@
       "ageHours": "for {{hours}} h {{minutes}} min",
       "table": "Table {{label}}",
       "unknownTable": "Table",
-      "stats": { "outstanding": "Total outstanding", "tables": "Open tables", "billing": "At billing" }
+      "stats": {
+        "outstanding": "Total outstanding",
+        "tables": "Open tables",
+        "billing": "At billing"
+      },
+      "tokenNo": "order #{{no}}"
     },
-    "zone": { "title": "Special actions", "hint": "Outside a normal payment: refunds, closing a table without a bill" },
+    "zone": {
+      "title": "Special actions",
+      "hint": "Outside a normal payment: refunds, closing a table without a bill"
+    },
     "session": {
       "open": "Open",
       "billing": "Billing",
@@ -123,6 +131,34 @@
       "confirm": "Yes, close it",
       "blocked": "Some orders are still being cooked or served. Serve or cancel them first.",
       "done": "Table closed"
+    },
+    "push": {
+      "enable": "Turn on alerts on this phone",
+      "disable": "Turn off alerts on this phone",
+      "off": "Get new orders and calls on this phone, even when the app is closed.",
+      "on": "On. This phone gets the news even when the app is closed.",
+      "blocked": "Notifications are blocked in the browser. Allow them for this site in the browser settings.",
+      "failed": "Could not turn alerts on. Try again."
+    },
+    "tip": {
+      "title": "Tip",
+      "none": "No tip",
+      "percent": "{{percent}}%",
+      "custom": "Other amount",
+      "amount": "Tip amount (taka)",
+      "invalid": "The tip cannot be more than the bill",
+      "total": "Bill + tip"
+    },
+    "split": {
+      "open": "Split per person",
+      "title": "Each person pays",
+      "close": "Close",
+      "people": "People",
+      "fewer": "One fewer",
+      "more": "One more",
+      "each": "Each",
+      "persons": "{{count}} people",
+      "note": "This is only a calculator. The payment is recorded once, for the whole bill."
     }
   }
 }

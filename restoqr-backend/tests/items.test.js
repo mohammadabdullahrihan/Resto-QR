@@ -97,6 +97,39 @@ describe('create', () => {
   });
 });
 
+describe('allergens (D93)', () => {
+  test('are chosen from the fixed list, stored once each, returned, changeable, and default to none', async () => {
+    const { make } = await setup();
+    expect((await make({})).body.item.allergens).toEqual([]);
+    const res = await make({ allergens: ['milk', 'nuts'] });
+    expect(res.status).toBe(201);
+    expect(res.body.item.allergens).toEqual(['milk', 'nuts']);
+    const upd = await request(app).patch(`${items}/${res.body.item.id}`).set(bearer((await setup('beta')).w.owner.token)).send({ allergens: ['egg'] });
+    expect(upd.status).toBe(404); // another restaurant's token cannot touch it
+  });
+
+  test('an unknown allergen, a repeated one, or a free-text one is a 400', async () => {
+    const { make } = await setup();
+    for (const allergens of [['bananas'], ['milk', 'milk'], ['Milk'], 'milk']) {
+      const res = await make({ allergens });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
+  });
+
+  test('a change is saved and the guest menu carries them', async () => {
+    const { w, make } = await setup('gamma');
+    const id = (await make({ allergens: ['gluten'] })).body.item.id;
+    const upd = await request(app).patch(`${items}/${id}`).set(bearer(w.owner.token)).send({ allergens: ['gluten', 'soy'] });
+    expect(upd.status).toBe(200);
+    expect(upd.body.item.allergens).toEqual(['gluten', 'soy']);
+    const table = (await request(app).post('/api/v1/tables').set(bearer(w.owner.token)).send({ label: '৯' })).body.table;
+    const entry = await request(app).get(`/api/v1/public/r/gamma/t/${table.qrToken}`);
+    const dish = entry.body.menu.categories.flatMap((c) => c.items).find((i) => i.id === id);
+    expect(dish.allergens).toEqual(['gluten', 'soy']);
+  });
+});
+
 describe('read', () => {
   test('every staff role lists and reads; filters work; anonymous → 401', async () => {
     const { w, cat, make } = await setup();

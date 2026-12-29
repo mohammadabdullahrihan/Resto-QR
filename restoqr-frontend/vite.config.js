@@ -87,6 +87,7 @@ export default defineConfig({
         // sitemap.xml and robots.txt are real files for crawlers (scripts/make-sitemap.mjs), not app routes.
         navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         cleanupOutdatedCaches: true,
+        importScripts: ['push-sw.js'], // alerts to staff phones (D96): public/push-sw.js is loaded into the generated worker
         runtimeCaching: [
           {
             // The public QR entry (restaurant + table + menu): stale-while-revalidate, 04 §7. This is the ONLY /api

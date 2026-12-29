@@ -3,6 +3,7 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button, toast } from './ui/index.js';
 import { useSoundUnlock, useStaffSound } from '../lib/staffSound.js';
+import StaffPushToggle from './StaffPushToggle.jsx';
 
 /**
  * The "turn sound on" control of a staff screen (waiter, kitchen, cashier). `role` picks the remembered flag, the tone and
@@ -35,6 +36,7 @@ export default function StaffSoundToggle({ role, size = 'lg' }) {
       <p id={hintId} data-testid="sound-hint" className="max-w-xs text-right text-sm text-text-2">
         {t(`${role}.sound.${hint}`)}
       </p>
+      <StaffPushToggle role={role} size={size} />
     </div>
   );
 }

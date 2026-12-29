@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Skeleton, StatusChip } from '../../components/ui/index.js';
 import { errorCode } from '../../lib/errors.js';
-import { useLastOrder } from './api.js';
+import { useLastOrder } from './orderApi.js';
 import { useCustomer } from './context.js';
 import Plate from './Plate.jsx';
 import { clearLastOrderId, getLastOrderId } from './session.js';

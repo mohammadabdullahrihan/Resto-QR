@@ -29,7 +29,9 @@ const LOGOS = {
   mt: { src: '/brand/competitors/menutiger.svg', width: 154, height: 40 },
   rg: { src: '/brand/competitors/restrogreen.png', width: 700, height: 154 },
 };
-const COMPACT = new Set(['price', 'commission', 'confirm', 'bangla', 'refund', 'offline']);
+// The home page's short version. It must never look better for RestoQR than the full table on /pricing: the costs and the free-plan limit (setup
+// fee, orders per month) are in it, and so are the rows where RestoQR is level with or behind the others (QR menu, kitchen screen, extra outlets).
+const COMPACT = new Set(['price', 'setup', 'orders', 'commission', 'qr', 'kds', 'confirm', 'bangla', 'refund', 'offline', 'outlets']);
 const SOURCES = {
   mt: 'https://www.menutiger.com/pricing',
   rg: 'https://quicklyservices.com/restrogreen/pricing-plan/en-bd',
@@ -75,7 +77,7 @@ export default function Compare({ tone, compact = false }) {
 
       <Rise className="mt-10 hidden md:block">
         <div className={cx(SOFT_CARD, 'overflow-x-auto bg-surface p-0')}>
-          <table className="w-full min-w-[44rem] border-collapse text-start text-base">
+          <table className="w-full min-w-176 border-collapse text-start text-base">
             <caption className="sr-only">{t('marketing.compare.title')}</caption>
             <thead>
               <tr>

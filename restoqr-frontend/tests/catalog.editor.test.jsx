@@ -74,6 +74,47 @@ describe('A2 item editor', () => {
     expect(body).not.toHaveProperty('image');
   });
 
+  test('allergen chips toggle, announce their state and go out in the request', async () => {
+    const fetch = mockApi(base({ 'POST /menu/items': [201, { item: saved }] }));
+    open('new', '?categoryId=c1');
+    await screen.findByLabelText(/নাম \(বাংলা\)/);
+    type(/নাম \(বাংলা\)/, 'হালুয়া');
+    type(/দাম \(টাকা\)/, '50');
+    const milk = screen.getByRole('button', { name: 'দুধ' });
+    expect(milk).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(milk);
+    fireEvent.click(screen.getByRole('button', { name: 'তিল' }));
+    fireEvent.click(screen.getByRole('button', { name: 'তিল' })); // off again
+    expect(screen.getByRole('button', { name: 'দুধ' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'মেনু সেভ করুন' }));
+    expect(await screen.findByText('menu list page')).toBeInTheDocument();
+    expect(fetch.calls('POST /menu/items')[0].body.allergens).toEqual(['milk']);
+  });
+
+  test('the stock box: filled in it is sent as a number; on an existing dish, emptying it sends null', async () => {
+    const fetch = mockApi(base({ 'POST /menu/items': [201, { item: saved }], 'GET /menu/items/:id': { item: { ...existing, stockQty: 8 } }, 'PATCH /menu/items/:id': { item: existing } }));
+    open('new', '?categoryId=c1');
+    await screen.findByLabelText(/নাম \(বাংলা\)/);
+    type(/নাম \(বাংলা\)/, 'হালুয়া');
+    type(/দাম \(টাকা\)/, '50');
+    type(/স্টকে আছে/, '12');
+    fireEvent.click(screen.getByRole('button', { name: 'মেনু সেভ করুন' }));
+    await screen.findByText('menu list page');
+    expect(fetch.calls('POST /menu/items')[0].body.stockQty).toBe(12);
+  });
+
+  test('an invalid stock number is caught before sending', async () => {
+    const fetch = mockApi(base());
+    open('new', '?categoryId=c1');
+    await screen.findByLabelText(/নাম \(বাংলা\)/);
+    type(/নাম \(বাংলা\)/, 'হালুয়া');
+    type(/দাম \(টাকা\)/, '50');
+    type(/স্টকে আছে/, '1.5');
+    fireEvent.click(screen.getByRole('button', { name: 'মেনু সেভ করুন' }));
+    expect(await screen.findByText('০ থেকে ৯৯৯৯-এর মধ্যে পূর্ণ সংখ্যা দিন')).toBeInTheDocument();
+    expect(fetch.calls('POST /menu/items')).toHaveLength(0);
+  });
+
   test('validates before sending: required name, price > 0, category', async () => {
     const fetch = mockApi(base());
     open();

@@ -7,8 +7,10 @@ import { Banner, Button, ConfirmDialog, EmptyState, Illustration, LoadingStatus,
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { formatTime } from '../../lib/format.js';
 import { useCartStore } from '../../stores/cartStore.js';
-import { useCancelOrder, useOrder } from './api.js';
+import { useCancelOrder, useOrder } from './orderApi.js';
 import CallButton from './CallButton.jsx';
+import FeedbackCard from './FeedbackCard.jsx';
+import InstallCard from './InstallCard.jsx';
 import { useCustomer } from './context.js';
 import { getSessionToken } from './session.js';
 import Plate from './Plate.jsx';
@@ -22,14 +24,15 @@ const MAX_STACK = 4; // dish photos in the status card
 const REASONS = ['out_of_stock', 'wrong_table', 'duplicate', 'kitchen_closed', 'other'];
 
 /** Live link to this table's room (socket.io is a separate chunk, loaded only here). 'connecting' | 'live' | 'down'. */
-function useLiveState(slug, qrToken, orderId) {
+function useLiveState(slug, qrToken, orderId, enabled = true) {
   const qc = useQueryClient();
-  const [state, setState] = useState('connecting');
+  const [state, setState] = useState(enabled ? 'connecting' : 'down');
   useEffect(() => {
     let cancelled = false;
     let close;
     const token = getSessionToken(slug, qrToken);
-    if (!token) return undefined;
+    // The takeaway link has no live room (it is shared with strangers), so its page just polls.
+    if (!token || !enabled) return undefined;
     import('./liveOrder.js')
       .then((m) => {
         if (cancelled) return;
@@ -43,7 +46,7 @@ function useLiveState(slug, qrToken, orderId) {
       cancelled = true;
       close?.();
     };
-  }, [slug, qrToken, orderId, qc]);
+  }, [slug, qrToken, orderId, qc, enabled]);
   return state;
 }
 
@@ -85,13 +88,37 @@ function Timeline({ order }) {
 }
 
 /** C4: where the order is now. Socket updates it live; a 10 s poll takes over whenever the socket is down. */
+/**
+ * "Ready in about N min": the server's estimate (the longest preparation time among the dishes), counted down from the moment the waiter
+ * confirmed. It shows only while the kitchen has the order, and once the time is up it says so plainly instead of showing 0 or a negative.
+ */
+function EtaLine({ order }) {
+  const { t } = useTranslation();
+  const counting = order.etaMin != null && ['confirmed', 'preparing'].includes(order.status) && order.confirmedAt;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!counting) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [counting]);
+  if (!counting) return null;
+  const left = order.etaMin - Math.floor((now - new Date(order.confirmedAt).getTime()) / 60_000);
+  return (
+    <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2 text-base font-medium text-brand-soft-fg motion-safe:animate-pop-in">
+      <Clock aria-hidden="true" className="size-5" />
+      {left > 0 ? t('customer.order.eta', { count: left }) : t('customer.order.etaSoon')}
+    </p>
+  );
+}
+
 export default function OrderPage() {
   const { t } = useTranslation();
   const { orderId } = useParams();
   const { state: navState } = useLocation();
   const navigate = useNavigate();
   const { base, slug, qrToken, table, byId, restaurant } = useCustomer();
-  const live = useLiveState(slug, qrToken, orderId);
+  const takeaway = table.kind === 'takeaway';
+  const live = useLiveState(slug, qrToken, orderId, !takeaway);
   const orderQuery = useOrder(orderId, { live: live === 'live' });
   const cancel = useCancelOrder(orderId);
   const [asking, setAsking] = useState(false);
@@ -149,6 +176,8 @@ export default function OrderPage() {
   const cooking = ['placed', 'confirmed', 'preparing'].includes(order.status);
   const done = order.status === 'served' || order.status === 'paid';
   const HeroIcon = ICON[order.status] ?? Clock;
+  // Takeaway words differ only where the counter, not a waiter, is who the guest deals with.
+  const words = takeaway && (order.status === 'placed' || order.status === 'served') ? 'customer.takeaway' : 'customer.order';
 
   function doCancel() {
     cancel.mutate(undefined, {
@@ -227,11 +256,24 @@ export default function OrderPage() {
         )}
         <div className="min-w-0">
           <p role="status" aria-live="polite" className="text-2xl font-bold">
-            {t(`customer.order.headline.${order.status}`)}
+            {t(`${words}.headline.${order.status}`)}
           </p>
-          {!failed && <p className="mt-1 type-meta">{t(`customer.order.hint.${order.status}`)}</p>}
+          {!failed && <p className="mt-1 type-meta">{t(`${words}.hint.${order.status}`)}</p>}
+          <EtaLine order={order} />
         </div>
       </section>
+
+      {takeaway && !failed && (
+        <section aria-labelledby="tk-no" className="rounded-3xl bg-brand-soft p-5 text-center ring-1 ring-brand-edge motion-safe:animate-pop-in">
+          <p className="type-meta">{t('customer.takeaway.tokenLabel')}</p>
+          <p id="tk-no" className="mt-1 text-5xl font-bold tabular-nums text-brand-soft-fg">#{order.orderNo}</p>
+          <p className="mt-2 text-base">{t(order.status === 'paid' ? 'customer.takeaway.paidHint' : done ? 'customer.takeaway.pickUp' : 'customer.takeaway.payAtCounter')}</p>
+        </section>
+      )}
+
+      {done && <FeedbackCard orderId={order.id} />}
+
+      <InstallCard />
 
       {order.status === 'rejected' && (
         <div className="rounded-3xl border border-danger bg-danger-bg p-5">
@@ -242,7 +284,7 @@ export default function OrderPage() {
             <Button className="w-full" size="lg" onClick={orderAgain}>
               {t('customer.order.orderAgain')}
             </Button>
-            <CallButton type="waiter" size="lg" className="w-full" />
+            {!takeaway && <CallButton type="waiter" size="lg" className="w-full" />}
           </div>
         </div>
       )}
@@ -307,7 +349,7 @@ export default function OrderPage() {
         <Link to={base} className={buttonClass({ variant: 'soft', size: 'lg' })}>
           {t('customer.order.moreOrders')}
         </Link>
-        {active && <CallButton type="bill" size="lg" />}
+        {active && !takeaway && <CallButton type="bill" size="lg" />}
         {order.status === 'placed' && (
           <Button variant="ghost" size="lg" onClick={() => setAsking(true)}>
             {t('customer.order.cancel')}

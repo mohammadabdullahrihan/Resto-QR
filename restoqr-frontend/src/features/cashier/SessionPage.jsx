@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, DoorClosed, Printer, ShieldAlert, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import PageHeader from '../../components/PageHeader.jsx';
 import BackLink from '../../components/staff/BackLink.jsx';
 import SoftCard from '../../components/staff/SoftCard.jsx';
@@ -160,7 +161,7 @@ export default function SessionPage() {
         {back}
         <PageHeader
           className="mb-0"
-          title={t('cashier.bill.title', { table: session.tableLabel ? t('cashier.list.table', { label: session.tableLabel }) : '' })}
+          title={t('cashier.bill.title', { table: session.tableLabel ? tableTitle(t, 'cashier.list.table', session.tableLabel) : '' })}
           actions={
             printable.length > 0 && (
               <div className="flex flex-wrap items-end gap-2">
@@ -217,7 +218,7 @@ export default function SessionPage() {
         <div className="flex flex-col items-center gap-1 border-b border-dashed border-border p-4 text-center text-text">
           {restaurant.data?.name && <p className="type-heading">{restaurant.data.name}</p>}
           <p className="type-meta">
-            {t('cashier.print.table', { label: session.tableLabel ?? '' })} · {t('cashier.list.orders', { count: b.orders.length })}
+            {tableTitle(t, 'cashier.print.table', session.tableLabel ?? '')} · {t('cashier.list.orders', { count: b.orders.length })}
           </p>
         </div>
         <BillOrders orders={b.orders} selectable={!closed && !receipt} deselected={deselected} onToggle={toggle} />

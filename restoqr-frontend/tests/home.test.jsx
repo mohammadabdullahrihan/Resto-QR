@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { useAuthStore } from '../src/stores/authStore.js';
 
@@ -18,7 +19,15 @@ async function open({ phone, standalone = false } = {}) {
   store.setState({ user: null, status: 'anonymous' });
   return { router, store };
 }
-const view = (router) => render(<RouterProvider router={router} />);
+// The public pages show the running offer (a query), so they need a query client; no retries, so a failing request settles at once.
+const view = (router) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+};
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -43,7 +52,7 @@ describe('the public home', () => {
     expect(within(features).getAllByRole('heading', { level: 3 })).toHaveLength(3);
     const roles = screen.getByRole('heading', { level: 2, name: 'প্রত্যেকের নিজের স্ক্রিন, নিজের কাজ' }).closest('section');
     expect(within(roles).getAllByRole('heading', { level: 3 })).toHaveLength(5);
-    expect(screen.getAllByText('৳999')).toHaveLength(1);
+    expect(screen.getAllByText('৳1,999')).toHaveLength(1);
     expect(screen.getByText(/RestoQR আপনার টাকা ধরে না/)).toBeInTheDocument(); // the honest line (in the footer)
     await waitFor(() => expect(document.title).toMatch(/QR অর্ডারিং/)); // set in an effect, so under load it lands a tick later
   });
@@ -66,7 +75,7 @@ describe('the public home', () => {
     for (const l of links) expect(l).toHaveAttribute('href', '/login');
   });
 
-  test('the hero cards are decorative: hidden from screen readers, described in text, no static inline styles, with the samples caption and real dish photos', async () => {
+  test('the hero cards are decorative: hidden from screen readers, described in text, no static inline styles, with real dish photos', async () => {
     const { router } = await open();
     const { container } = view(router);
     await screen.findByRole('heading', { level: 1 });
@@ -85,7 +94,7 @@ describe('the public home', () => {
     expect(container.querySelectorAll('[style]:not([data-motion])')).toHaveLength(0);
     expect(container.querySelector('.s3-stage, .s3-world')).toBeNull(); // no 3D scene any more
     expect(screen.getByText(/তিনটি স্ক্রিন/)).toHaveClass('sr-only');
-    expect(screen.getByText(/ছবিগুলো নমুনা/)).toBeInTheDocument(); // the honesty caption (in the footer: the photos are samples, CC0)
+    expect(screen.queryByText(/ছবিগুলো নমুনা/)).toBeNull(); // the sample-photo credit is no longer in the footer (D73)
   });
 
   test('there is no phone or WhatsApp button until a contact number is configured', async () => {

@@ -23,7 +23,7 @@ function eachDay(from, to) {
  */
 export async function salesReport({ from, to }) {
   const { start, end } = dhakaRangeBounds(from, to);
-  const [orderRows, refundRows, payments] = await Promise.all([
+  const [orderRows, refundRows, payments, tipRows] = await Promise.all([
     Order.aggregate([
       { $match: { status: 'paid', paidAt: { $gte: start, $lt: end } } },
       { $group: { _id: dayOf('$paidAt'), orders: { $sum: 1 }, subtotal: { $sum: '$subtotal' }, vat: { $sum: '$vat' }, serviceCharge: { $sum: '$serviceCharge' }, gross: { $sum: '$total' } } },
@@ -33,6 +33,8 @@ export async function salesReport({ from, to }) {
       { $group: { _id: dayOf('$decidedAt'), refunds: { $sum: '$amount' }, refundCount: { $sum: 1 } } },
     ]),
     Payment.countDocuments({ paidAt: { $gte: start, $lt: end } }),
+    // Tips are money handed over with a payment, not sales (D97): summed apart, never inside gross or net.
+    Payment.aggregate([{ $match: { paidAt: { $gte: start, $lt: end }, tip: { $gt: 0 } } }, { $group: { _id: null, tips: { $sum: '$tip' }, tipCount: { $sum: 1 } } }]),
   ]);
 
   const sold = new Map(orderRows.map((r) => [r._id, r]));
@@ -58,6 +60,8 @@ export async function salesReport({ from, to }) {
     refunds: sum('refunds'),
     refundCount: sum('refundCount'),
     net: sum('net'),
+    tips: tipRows[0]?.tips ?? 0,
+    tipCount: tipRows[0]?.tipCount ?? 0,
     byDay,
   };
 }

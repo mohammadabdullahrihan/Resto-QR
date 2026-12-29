@@ -59,8 +59,8 @@ describe('S1 restaurants list', () => {
     const link = await screen.findByRole('link', { name: 'রুচি ঘর' });
     expect(link).toHaveAttribute('href', '/super/restaurants/r1');
     expect(screen.getByText('কাবাব হাউস')).toBeInTheDocument();
-    expect(screen.getByText('স্থগিত')).toBeInTheDocument(); // status chip carries a label, not colour alone
-    expect(screen.getByText('QR বেসিক')).toBeInTheDocument();
+    expect(screen.getAllByText('স্থগিত').length).toBeGreaterThan(0); // status chip carries a label, not colour alone (the summary card has the same word)
+    expect(screen.getAllByText('QR বেসিক').length).toBeGreaterThan(0); // the plan label (it is also a filter option)
     expect(screen.getByRole('link', { name: 'নতুন রেস্টুরেন্ট' })).toHaveAttribute('href', '/super/restaurants/new');
     // the summary cards count what is loaded: 2 restaurants, 1 active, 1 suspended
     // (the figures count up from 0, so the end value is awaited)
@@ -229,7 +229,7 @@ describe('S3 restaurant detail', () => {
     });
     at();
     expect(await screen.findByRole('heading', { name: 'রুচি ঘর' })).toBeInTheDocument();
-    expect(await screen.findByText('9')).toBeInTheDocument(); // counts up from 0
+    // the counts are on the Overview tab now (D59), not in the header
     expect(screen.getByText('5%')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'স্থগিত করুন' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'স্থগিত করুন' }));

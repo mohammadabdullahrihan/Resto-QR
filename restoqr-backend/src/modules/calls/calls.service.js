@@ -1,6 +1,7 @@
 import { Call } from '../../models/Call.js';
 import { Table } from '../../models/Table.js';
 import { emitSafe } from '../../sockets/emit.js';
+import { notifyStaff } from '../push/push.service.js';
 import { EVENTS, ROOMS } from '../../sockets/events.js';
 import { getTenantId } from '../../utils/tenantContext.js';
 import { AppError, notFound } from '../../utils/errors.js';
@@ -40,6 +41,7 @@ export async function placeCall(tableId, type) {
     throw err;
   }
   emitSafe(getTenantId(), ROOMS.WAITERS, EVENTS.CALL_NEW, { id: String(call._id), tableId: String(before._id), tableLabel: before.label, type, at: call.createdAt });
+  notifyStaff(getTenantId(), type === 'bill' ? ['cashier', 'waiter', 'manager', 'owner'] : ['waiter', 'manager', 'owner'], { title: type === 'bill' ? 'বিল চাইছে' : 'ওয়েটার ডাকছে', body: `টেবিল ${before.label}`, url: type === 'bill' ? '/staff/cashier' : '/staff/waiter', tag: `call-${call._id}` });
   return { call, table: before };
 }
 

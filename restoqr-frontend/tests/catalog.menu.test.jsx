@@ -40,6 +40,16 @@ describe('A1 menu list', () => {
     expect(within(sw).getByText('শেষ')).toBeInTheDocument();
   });
 
+  test('a counted dish shows how many are left (a low count in the warning tone); an uncounted or empty one shows nothing extra', async () => {
+    mockApi(base({ 'GET /menu/items': { items: [item({ stockQty: 3 }), item({ id: 'i2', nameBn: 'খিচুড়ি', stockQty: 40 }), item({ id: 'i4', nameBn: 'পোলাও', stockQty: 0, isAvailable: false }), item({ id: 'i5', nameBn: 'ভর্তা', stockQty: null })] } }));
+    show();
+    await screen.findByText('বিরিয়ানি');
+    expect(screen.getByText('স্টক 3')).toBeInTheDocument();
+    expect(screen.getByText('স্টক 40')).toBeInTheDocument();
+    expect(screen.queryByText('স্টক 0')).not.toBeInTheDocument(); // the sold-out switch already says it
+    expect(screen.getAllByText(/^স্টক \d+$/)).toHaveLength(2);
+  });
+
   test('availability switch flips at once and sends PATCH /availability', async () => {
     let release;
     const gate = new Promise((r) => (release = r));

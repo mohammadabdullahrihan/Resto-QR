@@ -41,7 +41,7 @@ function Header({ restaurant, table }) {
           <Name className="break-words type-title">{restaurant.name}</Name>
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-soft px-3 text-sm font-medium text-brand-soft-fg ring-1 ring-brand-edge">
             <TableIcon className="size-4" />
-            {t('customer.table', { label: table.label })}
+            {table.kind === 'takeaway' ? t('customer.takeawayChip') : t('customer.table', { label: table.label })}
           </span>
         </div>
         <LanguageToggle />
@@ -149,7 +149,8 @@ export default function CustomerLayout() {
   if (expired) body = <InvalidQr onRetry={reload} />;
   else if (entry.isError && !data) {
     const code = errorCode(entry.error);
-    if (code === 'NOT_FOUND' || code === 'TABLE_TOKEN_INVALID') body = <InvalidQr onRetry={reload} />;
+    if (code === 'NOT_FOUND') body = <InvalidQr />; // a wrong, rotated or switched-off QR cannot heal itself: no retry button (02 C-ERR)
+    else if (code === 'TABLE_TOKEN_INVALID') body = <InvalidQr onRetry={reload} />;
     else if (code === 'ACCOUNT_SUSPENDED') body = <Unavailable onRetry={reload} />;
     else body = <LoadFailed error={entry.error} onRetry={() => entry.refetch()} />;
   } else if (!ctx) body = <PageSkeleton />;

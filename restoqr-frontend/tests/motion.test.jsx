@@ -70,7 +70,7 @@ describe('motion toolkit', () => {
   });
 });
 
-// The customer's phone gets CSS motion only (its first load has a 150 kB budget, docs/04 §9). The library may be used by the public, staff,
+// The customer's phone gets CSS motion only (its first load has a tight size budget, docs/04 §9). The library may be used by the public, staff,
 // admin and super screens; this keeps it out of the customer code and out of the UI kit the customer shares (check:bundle checks the built files too).
 const FORBIDDEN_DIRS = ['src/features/customer', 'src/components/ui', 'src/lib', 'src/stores', 'src/i18n'];
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));

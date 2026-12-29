@@ -33,6 +33,7 @@
         "notFound": "That outlet was not found",
         "unsent": "Some work on this device has not been sent yet. Let it send first, then switch outlet."
       }
-    }
+    },
+    "feedback": "Feedback"
   }
 }

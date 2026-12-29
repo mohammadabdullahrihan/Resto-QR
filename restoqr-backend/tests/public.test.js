@@ -32,7 +32,7 @@ describe('GET /public/r/:slug/t/:qrToken', () => {
     const res = await request(app).get(s.url);
     expect(res.status).toBe(200);
     expect(res.body.restaurant).toMatchObject({ slug: 'alpha', ordersEnabled: true });
-    expect(res.body.table).toEqual({ id: s.table.id, label: '৫', section: 'ছাদ' });
+    expect(res.body.table).toEqual({ id: s.table.id, label: '৫', section: 'ছাদ', kind: 'dine' }); // kind (D98) is how the guest app tells a table from the takeaway link; nothing else
 
     const cats = res.body.menu.categories;
     expect(cats.map((c) => c.nameBn)).toEqual(['ভাত']); // no empty / inactive categories

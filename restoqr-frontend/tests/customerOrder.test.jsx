@@ -75,6 +75,107 @@ describe('C4 tracking', () => {
     expect(steps.every((li) => li.textContent.includes('সম্পন্ন'))).toBe(true);
   });
 
+  describe('ready-time estimate', () => {
+    const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
+
+    test('counts down from the waiter confirming, while the kitchen has the order', async () => {
+      api(customerOrder({ status: 'preparing', etaMin: 20, confirmedAt: minutesAgo(5), preparingAt: minutesAgo(4) }));
+      renderCustomer(URL_O1);
+      expect(await screen.findByText('প্রায় 15 মিনিটে তৈরি হবে')).toBeInTheDocument();
+    });
+
+    test('says so plainly once the time is up, never 0 or a negative number', async () => {
+      api(customerOrder({ status: 'confirmed', etaMin: 10, confirmedAt: minutesAgo(14) }));
+      renderCustomer(URL_O1);
+      expect(await screen.findByText('আর একটু সময় লাগছে। রান্নাঘর কাজ করছে।')).toBeInTheDocument();
+      expect(screen.queryByText(/মিনিটে তৈরি হবে/)).not.toBeInTheDocument();
+    });
+
+    test('is not shown before the waiter confirms, after the food is ready, or when no dish has a prep time', async () => {
+      for (const order of [customerOrder({ status: 'placed', etaMin: 20 }), customerOrder({ status: 'ready', etaMin: 20, confirmedAt: minutesAgo(3), readyAt: minutesAgo(1) }), customerOrder({ status: 'confirmed', etaMin: null, confirmedAt: minutesAgo(1) })]) {
+        resetCustomer();
+        sessionStorage.setItem(`rq.table.${SLUG}.${QR}`, TOKEN);
+        api(order);
+        const { unmount } = renderCustomer(URL_O1);
+        await screen.findByRole('heading', { level: 1 });
+        expect(screen.queryByText(/মিনিটে তৈরি হবে|আর একটু সময় লাগছে/)).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+  });
+
+  describe('guest feedback (D94)', () => {
+    const FEEDBACK = 'POST /public/orders/:id/feedback';
+    const served = () => customerOrder({ status: 'served', confirmedAt: '2026-12-19T06:01:00.000Z', servedAt: '2026-12-19T06:20:00.000Z' });
+
+    test('a served order asks for stars; the comment box and Send appear only after a star is picked', async () => {
+      api(served());
+      renderCustomer(URL_O1);
+      expect(await screen.findByText('খাবার কেমন লাগল?')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'পাঠান' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '4 স্টার' }));
+      expect(screen.getByRole('button', { name: '4 স্টার' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: '5 স্টার' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByLabelText(/কিছু বলতে চাইলে লিখুন/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'পাঠান' })).toBeInTheDocument();
+    });
+
+    test('sends the stars and the words, then thanks the guest and does not ask again on a reload', async () => {
+      const fetch = api(served(), { [FEEDBACK]: [201, { feedback: { id: 'f1', rating: 4, comment: 'ঝাল ঠিক ছিল', at: '2026-12-19T07:00:00.000Z' } }] });
+      const { unmount } = renderCustomer(URL_O1);
+      await screen.findByText('খাবার কেমন লাগল?');
+      fireEvent.click(screen.getByRole('button', { name: '4 স্টার' }));
+      fireEvent.change(screen.getByLabelText(/কিছু বলতে চাইলে লিখুন/), { target: { value: '  ঝাল ঠিক ছিল ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
+      expect(await screen.findByText('ধন্যবাদ! আপনার মতামত পৌঁছে গেছে।')).toBeInTheDocument();
+      const call = fetch.calls(FEEDBACK)[0];
+      expect(call.body).toEqual({ rating: 4, comment: 'ঝাল ঠিক ছিল' });
+      expect(screen.getByRole('img', { name: 'আপনি ৫-এর মধ্যে 4 দিয়েছেন' })).toBeInTheDocument();
+      unmount();
+
+      api(served());
+      renderCustomer(URL_O1);
+      expect(await screen.findByText('ধন্যবাদ! আপনার মতামত পৌঁছে গেছে।')).toBeInTheDocument();
+      expect(screen.queryByText('খাবার কেমন লাগল?')).not.toBeInTheDocument();
+    });
+
+    test('a rating without words sends no comment field at all', async () => {
+      const fetch = api(served(), { [FEEDBACK]: [201, { feedback: { id: 'f1', rating: 5, comment: null, at: 'x' } }] });
+      renderCustomer(URL_O1);
+      await screen.findByText('খাবার কেমন লাগল?');
+      fireEvent.click(screen.getByRole('button', { name: '5 স্টার' }));
+      fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
+      await screen.findByText('ধন্যবাদ! আপনার মতামত পৌঁছে গেছে।');
+      expect(fetch.calls(FEEDBACK)[0].body).toEqual({ rating: 5 });
+    });
+
+    test('a failure keeps what the guest typed and shows the reason; sending again works', async () => {
+      let attempt = 0;
+      api(served(), { [FEEDBACK]: () => (++attempt === 1 ? apiError(500, 'INTERNAL') : [201, { feedback: { id: 'f1', rating: 3, comment: 'hmm', at: 'x' } }]) });
+      renderCustomer(URL_O1);
+      await screen.findByText('খাবার কেমন লাগল?');
+      fireEvent.click(screen.getByRole('button', { name: '3 স্টার' }));
+      fireEvent.change(screen.getByLabelText(/কিছু বলতে চাইলে লিখুন/), { target: { value: 'hmm' } });
+      fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getByLabelText(/কিছু বলতে চাইলে লিখুন/)).toHaveValue('hmm');
+      fireEvent.click(screen.getByRole('button', { name: 'পাঠান' }));
+      expect(await screen.findByText('ধন্যবাদ! আপনার মতামত পৌঁছে গেছে।')).toBeInTheDocument();
+    });
+
+    test('is not shown while the order is still being made, or after it was rejected or cancelled', async () => {
+      for (const status of ['placed', 'confirmed', 'preparing', 'ready', 'rejected', 'cancelled']) {
+        resetCustomer();
+        sessionStorage.setItem(`rq.table.${SLUG}.${QR}`, TOKEN);
+        api(customerOrder({ status }));
+        const { unmount } = renderCustomer(URL_O1);
+        await screen.findByRole('heading', { level: 1 });
+        expect(screen.queryByText('খাবার কেমন লাগল?')).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+  });
+
   test('explains each stage in plain words and marks the current step in the timeline', async () => {
     api(customerOrder());
     renderCustomer(URL_O1);

@@ -26,6 +26,12 @@ const drop = (store, key) => {
   }
 };
 
+// The takeaway link's visitor id (D98): a random id that only lets this phone read and cancel its own takeaway orders (no money, no personal data), so
+// it may outlive the tab, unlike the session token itself. It is sent back on the next visit and the server puts it into the new token.
+const visitorKey = (slug, qr) => `rq.visitor.${slug}.${qr}`;
+export const getVisitor = (slug, qr) => read(localStorage, visitorKey(slug, qr));
+export const setVisitor = (slug, qr, id) => write(localStorage, visitorKey(slug, qr), id);
+
 const tokenKey = (slug, qr) => `rq.table.${slug}.${qr}`;
 export const getSessionToken = (slug, qr) => read(sessionStorage, tokenKey(slug, qr));
 export const setSessionToken = (slug, qr, token) => write(sessionStorage, tokenKey(slug, qr), token);

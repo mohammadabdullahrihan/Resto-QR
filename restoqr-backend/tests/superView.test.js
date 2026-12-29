@@ -9,7 +9,8 @@ import { runUnscoped } from '../src/utils/tenantContext.js';
 // nobody else's, only the superadmin can use it, nothing can be changed through it, and no secret leaves.
 const app = createApp();
 const view = (id, path = 'overview') => `/api/v1/super/restaurants/${id}/view/${path}`;
-const PATHS = ['overview', 'menu', 'tables', 'staff', 'refunds', 'reports/sales?from=2000-01-01&to=2100-01-01', 'reports/top-items?from=2000-01-01&to=2100-01-01', 'audit'];
+const RANGE = 'from=2026-01-01&to=2026-12-31'; // a report range is at most 366 days
+const PATHS = ['overview', 'menu', 'tables', 'staff', 'refunds', `reports/sales?${RANGE}`, `reports/top-items?${RANGE}`, 'audit'];
 
 let A;
 let B;
@@ -79,7 +80,8 @@ describe('superadmin look-inside (D59)', () => {
       const res = await request(app).get(view(idA, p)).set(bearer(sup));
       const text = JSON.stringify(res.body);
       expect(text).not.toContain(A.ids.qrToken);
-      expect(text).not.toMatch(/passwordHash|pinHash|refreshToken|qrToken|"pin"|secret/i);
+      // The seeded dish names carry a SECRET marker (a tenant-leak canary), so match secret-looking KEYS, not any text.
+      expect(text).not.toMatch(/passwordHash|pinHash|refreshToken|qrToken|"pin"|"[a-z]*secret[a-z]*"\s*:/i);
     }
   });
 });

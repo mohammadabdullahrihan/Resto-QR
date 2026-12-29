@@ -2,11 +2,15 @@ import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Banknote, Check, CircleCheck, Coins, CreditCard, Smartphone, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Banner, Button, Card, IconTile, Input, Money, PriceTag, cx } from '../../components/ui/index.js';
+import { Banner, Button, Card, Chip, IconTile, Input, Money, PriceTag, cx } from '../../components/ui/index.js';
 import { errorCode, errorMessage, fieldErrors } from '../../lib/errors.js';
 import { fromPaisa, toPaisa } from '../../lib/money.js';
 import { METHODS, MOBILE_METHODS, TRX_ID, sum } from './constants.js';
 import { postPayment } from './api.js';
+import SplitHelper from './SplitHelper.jsx';
+import { percentOf } from './split.js';
+
+const TIP_PERCENTS = [5, 10];
 
 const METHOD_ICON = { cash: Banknote, bkash: Smartphone, nagad: Wallet, card: CreditCard };
 
@@ -20,6 +24,8 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
   const { t } = useTranslation();
   const amount = sum(orders, 'total');
   const [method, setMethod] = useState('cash');
+  const [tipChoice, setTipChoice] = useState('none'); // 'none' | '5' | '10' | 'custom' (D97)
+  const [tipText, setTipText] = useState('');
   const [tenderedText, setTenderedText] = useState('');
   const [trx, setTrx] = useState('');
   const [errors, setErrors] = useState({});
@@ -28,15 +34,20 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
 
   const cash = method === 'cash';
   const mobile = MOBILE_METHODS.includes(method);
+  // The tip is what the guest adds on top: not sales, not taxed. The server refuses one larger than the bill.
+  const customTip = tipChoice === 'custom' ? toPaisa(tipText || '0') : null;
+  const tip = tipChoice === 'none' ? 0 : tipChoice === 'custom' ? customTip ?? 0 : percentOf(amount, Number(tipChoice));
+  const tipBad = tipChoice === 'custom' && tipText !== '' && (customTip === null || customTip > amount);
+  const payTotal = amount + tip; // what the guest hands over in all
   const tendered = cash ? toPaisa(tenderedText) : null;
-  const tenderedLow = cash && tenderedText !== '' && (tendered === null || tendered < amount);
+  const tenderedLow = cash && tenderedText !== '' && (tendered === null || tendered < payTotal);
   const trxValid = TRX_ID.test(trx);
-  const ready = online && orders.length > 0 && (cash ? tendered !== null && tendered >= amount : mobile ? trxValid : true);
+  const ready = online && orders.length > 0 && !tipBad && (cash ? tendered !== null && tendered >= payTotal : mobile ? trxValid : true);
 
   const pay = useMutation({ mutationFn: postPayment });
 
   function keyFor(body) {
-    const sig = JSON.stringify([[...body.orderIds].sort(), body.method, body.tendered ?? null, body.trxId ?? null]);
+    const sig = JSON.stringify([[...body.orderIds].sort(), body.method, body.tendered ?? null, body.trxId ?? null, body.tip ?? 0]);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
     return attempt.current.key;
   }
@@ -46,7 +57,7 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
     if (!ready || pay.isPending) return;
     setErrors({});
     setBanner(null);
-    const body = { sessionId, orderIds: orders.map((o) => o.id), method, ...(cash && { tendered }), ...(mobile && { trxId: trx }) };
+    const body = { sessionId, orderIds: orders.map((o) => o.id), method, ...(tip > 0 && { tip }), ...(cash && { tendered }), ...(mobile && { trxId: trx }) };
     body.idempotencyKey = keyFor(body);
     try {
       const result = await pay.mutateAsync(body);
@@ -57,7 +68,8 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
       if (code === 'DUPLICATE' && err.details?.field === 'trxId') setErrors({ trxId: t('cashier.pay.trxUsed') });
       else if (code === 'VALIDATION_ERROR') {
         const fields = fieldErrors(err);
-        if (fields.tendered) setErrors({ tendered: t('cashier.pay.tenderedLow') });
+        if (fields.tip) setErrors({ tip: t('cashier.tip.invalid') });
+        else if (fields.tendered) setErrors({ tendered: t('cashier.pay.tenderedLow') });
         else if (fields.trxId) setErrors({ trxId: t('cashier.pay.trxInvalid') });
         else setBanner(errorMessage(t, err));
       } else if (code === 'ORDER_STATE_INVALID') onStale(err);
@@ -76,6 +88,42 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
         <span className="type-subheading">{t('cashier.bill.payable')}</span>
         <PriceTag paisa={amount} size="xl" />
       </p>
+
+      <SplitHelper total={payTotal} />
+
+      <fieldset className="space-y-2">
+        <legend className="mb-2 type-label">{t('cashier.tip.title')}</legend>
+        <div role="group" aria-label={t('cashier.tip.title')} className="flex flex-wrap gap-2">
+          <Chip active={tipChoice === 'none'} onClick={() => { setTipChoice('none'); setErrors({}); }}>
+            {t('cashier.tip.none')}
+          </Chip>
+          {TIP_PERCENTS.map((p) => (
+            <Chip key={p} active={tipChoice === String(p)} onClick={() => { setTipChoice(String(p)); setErrors({}); }}>
+              {t('cashier.tip.percent', { percent: p })}
+            </Chip>
+          ))}
+          <Chip active={tipChoice === 'custom'} onClick={() => { setTipChoice('custom'); setErrors({}); }}>
+            {t('cashier.tip.custom')}
+          </Chip>
+        </div>
+        {tipChoice === 'custom' && (
+          <Input
+            label={t('cashier.tip.amount')}
+            inputMode="decimal"
+            autoComplete="off"
+            size="lg"
+            value={tipText}
+            onChange={(e) => { setTipText(e.target.value); setErrors({}); }}
+            error={errors.tip ?? (tipBad ? t('cashier.tip.invalid') : undefined)}
+          />
+        )}
+        {tip > 0 && (
+          <p className="flex items-baseline justify-between gap-2 rounded-2xl bg-brand-soft px-4 py-3 text-brand-soft-fg motion-safe:animate-pop-in" role="status">
+            <span>{t('cashier.tip.total')}</span>
+            <Money paisa={payTotal} className="text-xl font-bold" />
+          </p>
+        )}
+      </fieldset>
 
       <fieldset>
         <legend className="mb-2 type-label">{t('cashier.pay.method')}</legend>
@@ -118,15 +166,15 @@ export default function PaymentForm({ sessionId, orders, online, onPaid, onStale
                 error={errors.tendered ?? (tenderedLow ? t('cashier.pay.tenderedLow') : undefined)}
               />
             </div>
-            <Button variant="soft" size="lg" onClick={() => setTenderedText(fromPaisa(amount))} disabled={!orders.length}>
+            <Button variant="soft" size="lg" onClick={() => setTenderedText(fromPaisa(payTotal))} disabled={!orders.length}>
               <Coins aria-hidden="true" className="size-5" />
               {t('cashier.pay.exact')}
             </Button>
           </div>
-          {tendered !== null && tendered >= amount && (
+          {tendered !== null && tendered >= payTotal && (
             <p className="flex items-baseline justify-between rounded-2xl bg-success-bg p-4 text-lg font-medium text-success ring-1 ring-inset ring-current/15" role="status">
               <span>{t('cashier.pay.change')}</span>
-              <Money paisa={tendered - amount} className="text-2xl font-bold" />
+              <Money paisa={tendered - payTotal} className="text-2xl font-bold" />
             </p>
           )}
         </div>

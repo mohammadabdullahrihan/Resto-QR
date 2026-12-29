@@ -242,7 +242,9 @@ export function toMenuItem(i) {
     isAvailable: i.isAvailable !== false,
     isActive: i.isActive !== false,
     prepTimeMin: i.prepTimeMin ?? null,
+    stockQty: i.stockQty ?? null, // staff only: the guest menu says sold out or not, never how many
     tags: i.tags ?? [],
+    allergens: i.allergens ?? [],
     sortOrder: i.sortOrder ?? 0,
   };
 }
@@ -252,6 +254,7 @@ export function toTable(t, { includeQr = false } = {}) {
   return {
     id: idOf(t),
     label: t.label,
+    kind: t.kind ?? 'dine',
     section: t.section ?? null,
     capacity: t.capacity,
     isActive: t.isActive !== false,
@@ -273,10 +276,11 @@ export function toPublicMenuItem(i) {
     isAvailable: i.isAvailable !== false,
     prepTimeMin: i.prepTimeMin ?? null,
     tags: i.tags ?? [],
+    allergens: i.allergens ?? [],
   };
 }
 
-export const toPublicTable = (t) => ({ id: idOf(t), label: t.label, section: t.section ?? null });
+export const toPublicTable = (t) => ({ id: idOf(t), label: t.label, section: t.section ?? null, kind: t.kind ?? 'dine' });
 
 const dateOrNull = (d) => d ?? null;
 
@@ -345,6 +349,7 @@ export function toCustomerOrder(o) {
     serviceCharge: o.serviceCharge,
     total: o.total,
     tableNote: o.tableNote ?? null,
+    etaMin: o.etaMin ?? null,
     placedAt: o.placedAt,
     confirmedAt: dateOrNull(o.confirmedAt),
     preparingAt: dateOrNull(o.preparingAt),
@@ -385,12 +390,24 @@ export function toCall(c, tableLabel) {
   };
 }
 
+/** A guest's rating as the owner sees it: stars, the words, which order and table. No identity exists to leak. */
+export function toFeedback(f) {
+  return { id: idOf(f), orderId: idOf(f.orderId), orderNo: f.orderNo, tableLabel: f.tableLabel ?? null, rating: f.rating, comment: f.comment ?? null, createdAt: f.createdAt };
+}
+
+/** What the guest gets back after rating: only their own stars and words. */
+export function toGuestFeedback(f) {
+  return { id: idOf(f), rating: f.rating, comment: f.comment ?? null, at: f.createdAt };
+}
+
 /** One row of the cashier's open-tables list. */
-export function toSessionSummary({ session, tableLabel, orderCount, runningTotal }) {
+export function toSessionSummary({ session, tableLabel, tableKind, orderCount, runningTotal, orderNo }) {
   return {
     id: idOf(session),
     tableId: idOf(session.tableId),
     tableLabel: tableLabel ?? null,
+    tableKind: tableKind ?? 'dine',
+    ...(orderNo != null && { orderNo }),
     status: session.status,
     openedAt: session.openedAt,
     orderCount,
@@ -403,12 +420,13 @@ export function toSessionSummary({ session, tableLabel, orderCount, runningTotal
  * already settled. Orders that are not billable (`placed`, cancelled, rejected) are listed but
  * flagged, so the cashier sees why they are not in the total.
  */
-export function toSessionBill({ session, tableLabel, bill }) {
+export function toSessionBill({ session, tableLabel, tableKind, bill }) {
   return {
     session: {
       id: idOf(session),
       tableId: idOf(session.tableId),
       tableLabel: tableLabel ?? null,
+      tableKind: tableKind ?? 'dine',
       status: session.status,
       openedAt: session.openedAt,
       closedAt: dateOrNull(session.closedAt),
@@ -434,6 +452,7 @@ export function toPayment(p) {
     orderIds: p.orderIds.map(String),
     method: p.method,
     amount: p.amount,
+    tip: p.tip ?? 0,
     tendered: p.tendered ?? null,
     change: p.change ?? null,
     trxId: p.trxId ?? null,

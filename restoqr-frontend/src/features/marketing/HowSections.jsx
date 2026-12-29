@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { cx } from '../../components/ui/index.js';
+import { ProgressFill, useScrollProgress } from '../../components/motion/index.js';
 import { Group, GroupItem, Heading, Rise, Section, SOFT_CARD } from './blocks.jsx';
 import RoleBadge from './RoleBadge.jsx';
 import { StageTicket } from './ProductPreview.jsx';
@@ -18,6 +19,7 @@ export function HowItWorks() {
   const [stage, setStage] = useState(0);
   const track = useRef(null);
   const pin = useRef(null);
+  const progress = useScrollProgress(track, ['start start', 'end end']);
 
   useEffect(() => {
     const trackEl = track.current;
@@ -51,7 +53,11 @@ export function HowItWorks() {
         <div className="mx-auto w-site px-4 md:px-6">
           <Heading as="h1" inView={false} title={t('marketing.how.title')} subtitle={t('marketing.how.subtitle')} />
           <div className="mt-10 grid gap-8 lg:mt-12 lg:grid-cols-12 lg:items-center lg:gap-12">
-            <Rise as="ol" aria-label={t('marketing.how.pick')} className="lg:col-span-6">
+            <div className="relative lg:col-span-6 lg:pl-6">
+              <span aria-hidden="true" className="absolute inset-y-0 left-0 hidden w-1 overflow-hidden rounded-full bg-brand-soft-2 lg:block">
+                <ProgressFill progress={progress} axis="y" className="absolute inset-0 origin-top rounded-full bg-primary" />
+              </span>
+            <Rise as="ol" aria-label={t('marketing.how.pick')}>
               {STEPS.map((key) => {
                 const i = STEPS.indexOf(key);
                 const on = stage === i;
@@ -77,6 +83,7 @@ export function HowItWorks() {
                 );
               })}
             </Rise>
+            </div>
             <Rise aria-hidden="true" className="max-lg:order-first lg:col-span-6">
               <div className="rounded-3xl border-2 border-bezel-edge bg-bezel p-4 elevate-lg md:p-8">
                 <StageTicket stage={stage} />

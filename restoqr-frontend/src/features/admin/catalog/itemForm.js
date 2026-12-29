@@ -20,7 +20,9 @@ export const blankForm = (categoryId = '') => ({
   price: '',
   categoryId,
   prepTimeMin: '',
+  stockQty: '',
   tags: '',
+  allergens: [],
   variants: [],
   isAvailable: true,
   isActive: true,
@@ -34,7 +36,9 @@ export const formFromItem = (item) => ({
   price: takaInput(item.price),
   categoryId: item.categoryId,
   prepTimeMin: item.prepTimeMin == null ? '' : String(item.prepTimeMin),
+  stockQty: item.stockQty == null ? '' : String(item.stockQty),
   tags: (item.tags ?? []).join(', '),
+  allergens: item.allergens ?? [],
   variants: (item.variants ?? []).map((v) => ({ key: v.id, id: v.id, name: v.name, delta: takaInput(v.priceDelta) })),
   isAvailable: item.isAvailable,
   isActive: item.isActive,
@@ -43,6 +47,12 @@ export const formFromItem = (item) => ({
 
 /** "a, b ,,a" -> ["a", "b"] (comma separated, trimmed, no blanks, no repeats). */
 export const parseTags = (text) => [...new Set(text.split(/[,،]/).map((s) => s.trim()).filter(Boolean))];
+
+/** How many are left: whole numbers 0-9999, or blank for "not counted". */
+const parseStock = (text) => {
+  const s = westernDigits(text).trim();
+  return /^\d{1,4}$/.test(s) ? Number(s) : null;
+};
 
 const parsePrep = (text) => {
   const s = westernDigits(text).trim();
@@ -72,6 +82,8 @@ export function validateItem(form, t) {
     const prep = parsePrep(form.prepTimeMin);
     if (prep === null || prep > 180) e.prepTimeMin = err('prepInvalid');
   }
+
+  if (form.stockQty.trim() !== '' && parseStock(form.stockQty) === null) e.stockQty = err('stockInvalid');
 
   const tags = parseTags(form.tags);
   if (tags.length > MAX_TAGS) e.tags = t('catalog.editor.errors.tagsMax', { max: MAX_TAGS });
@@ -121,11 +133,14 @@ export function toPayload(form, { initial, isNew }) {
     price: parseTaka(form.price),
     variants: form.variants.map((v) => ({ ...(v.id && { id: v.id }), name: v.name.trim(), priceDelta: parseSignedTaka(v.delta === '' ? '0' : v.delta) })),
     tags: parseTags(form.tags),
+    allergens: form.allergens,
     isAvailable: form.isAvailable,
   };
   const optionalText = { nameEn: form.nameEn.trim(), descriptionBn: form.descriptionBn.trim() };
   for (const [key, value] of Object.entries(optionalText)) if (value || !isNew) body[key] = value;
   if (form.prepTimeMin.trim() !== '') body.prepTimeMin = parsePrep(form.prepTimeMin);
+  if (form.stockQty.trim() !== '') body.stockQty = parseStock(form.stockQty);
+  else if (!isNew) body.stockQty = null; // a blank box on an existing dish means "stop counting"
   if (!isNew) body.isActive = form.isActive;
 
   const imageChanged = (form.image?.publicId ?? null) !== (initial.image?.publicId ?? null);

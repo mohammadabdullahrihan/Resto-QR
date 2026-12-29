@@ -75,7 +75,7 @@ describe('SoftCard and SuccessBurst', () => {
         </SoftCard>
       </>,
     );
-    expect(screen.getByTestId('a')).toHaveClass('rounded-3xl', 'border-surface', 'bg-surface-2');
+    expect(screen.getByTestId('a')).toHaveClass('rounded-3xl', 'border-bezel-edge', 'bg-bezel');
     expect(within(screen.getByTestId('a')).getByText('one')).toHaveClass('rounded-2xl', 'bg-surface');
     expect(screen.getByTestId('b').firstElementChild).toBe(screen.getByRole('button', { name: 'two' }));
   });

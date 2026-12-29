@@ -69,6 +69,7 @@ describe('the RestoQR logo files', () => {
 describe('where the RestoQR logo shows', () => {
   test('public pages: the login screen and the home page carry it', async () => {
     mockApi({});
+    useAuthStore.setState({ user: null, accessToken: null, status: 'anonymous', limited: null }); // signed out (the login page shows a skeleton while a session is being restored)
     const login = wrap(<LoginPage />);
     expect(await screen.findAllByRole('img', { name: 'RestoQR', hidden: true })).not.toHaveLength(0);
     login.unmount();

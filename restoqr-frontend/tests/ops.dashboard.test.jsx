@@ -130,6 +130,31 @@ describe('Admin dashboard (A0)', () => {
       expect(screen.getAllByRole('listitem').filter((li) => li.closest('ul.sr-only'))).toHaveLength(7);
     });
 
+    test("yesterday's summary comes from the same weekly report, with a pace pill against it", async () => {
+      const fetch = api({
+        'GET /reports/sales': (url) =>
+          url.searchParams.get('from') === url.searchParams.get('to') ? { ...SALES, gross: 60000, net: 60000 } : { ...SALES, byDay: days([100000, 0, 250000, 50000, 0, 120000, 80000]) },
+      });
+      show();
+      const title = await screen.findByText(t('ops.dashboard.yesterday.title'));
+      const card = title.closest('div').parentElement.parentElement; // title block -> header row -> card body
+      expect(within(card).getByText(addDays(dhakaDate(), -1).slice(0, 4), { exact: false })).toBeInTheDocument(); // the day it speaks about, named
+      const cells = card.querySelectorAll('dd');
+      expect([...cells].map((c) => c.textContent.replace(/\s/g, ''))).toEqual(['2', '৳1,200', '৳1,200']); // orders, sales and net of yesterday: the report's own figures
+      expect(within(card).getByText(t('ops.dashboard.yesterday.pace', { pct: 50 }))).toBeInTheDocument(); // ৳600 so far of ৳1,200
+      // no extra request: it reads the seven-day report the chart already asked for
+      expect(fetch.calls('GET /reports/sales').filter((c) => c.query.from !== c.query.to)).toHaveLength(1);
+    });
+
+    test('a quiet yesterday says so in one line and shows no pace pill', async () => {
+      api({
+        'GET /reports/sales': (url) => (url.searchParams.get('from') === url.searchParams.get('to') ? SALES : { ...SALES, byDay: days([100000, 0, 250000, 50000, 0, 0, 80000]) }),
+      });
+      show();
+      expect(await screen.findByText(t('ops.dashboard.yesterday.none'))).toBeInTheDocument();
+      expect(screen.queryByText(/গতকালের \d+%/)).not.toBeInTheDocument();
+    });
+
     test('a week without sales shows an empty state instead of flat bars', async () => {
       api({ 'GET /reports/sales': { ...SALES, byDay: days([0, 0, 0, 0, 0, 0, 0]), orders: 0, gross: 0 } });
       const { container } = show();

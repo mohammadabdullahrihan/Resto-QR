@@ -29,7 +29,7 @@ export function closeIdleSessions({ now = new Date(), idleMs = IDLE_MS, batch = 
       const didClose = await mongoose.connection.transaction(async (txn) => {
         const res = await TableSession.updateOne({ _id: session._id, isOpen: true, orderIds: session.orderIds }, { $set: { status: 'closed', isOpen: false, closedAt: now } }, { session: txn });
         if (!res.modifiedCount) return false;
-        await Table.updateOne({ _id: session.tableId, restaurantId: session.restaurantId }, { $set: { guestEpoch: Date.now() } }, { session: txn });
+        await Table.updateOne({ _id: session.tableId, restaurantId: session.restaurantId, kind: { $ne: 'takeaway' } }, { $set: { guestEpoch: Date.now() } }, { session: txn }); // a takeaway link has no party to retire (D98)
         return true;
       });
       if (didClose) {

@@ -53,6 +53,9 @@ const orderSchema = new mongoose.Schema(
       },
     },
     tableNote: { type: String, trim: true, maxlength: 200 },
+    // Takeaway only (D98): the random id inside the guest's token. Lets a guest read and cancel only their own orders. Server-only, never in a DTO.
+    guestParty: { type: String, maxlength: 40 },
+    etaMin: { type: Number, min: 1, max: 180, validate: { validator: (v) => v == null || Number.isInteger(v), message: 'etaMin must be an integer' }, default: null }, // "ready in about N minutes": the longest prep time among the dishes, set at ordering (guest tracking shows it)
     placedAt: { type: Date, default: Date.now },
     confirmedAt: Date,
     confirmedBy: oid('User'),
@@ -82,7 +85,7 @@ orderSchema.index({ restaurantId: 1, placedAt: -1 }); // reports, ?since=
 // ---- invariants -----------------------------------------------------------------------------
 
 // Fields that become read-only once an order leaves `placed`.
-const FROZEN = ['items', 'subtotal', 'vat', 'serviceCharge', 'discount', 'total', 'vatPercentSnapshot', 'serviceChargePercentSnapshot', 'tableId', 'sessionId', 'orderNo', 'orderDate', 'clientOrderId', 'source', 'placedAt'];
+const FROZEN = ['items', 'subtotal', 'vat', 'serviceCharge', 'discount', 'total', 'vatPercentSnapshot', 'serviceChargePercentSnapshot', 'tableId', 'sessionId', 'orderNo', 'orderDate', 'clientOrderId', 'source', 'placedAt', 'guestParty'];
 
 // What identifies a line apart from its KDS status: this must never change after `placed`.
 const lineIdentity = (items) => JSON.stringify(items.map((i) => [String(i._id), String(i.menuItemId), i.nameSnapshot, i.variantSnapshot?.name ?? null, i.variantSnapshot?.priceDelta ?? null, i.unitPrice, i.qty, i.note ?? null, i.lineTotal]));

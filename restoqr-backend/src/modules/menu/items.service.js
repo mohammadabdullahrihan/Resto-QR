@@ -18,7 +18,9 @@ const snap = (i) => ({
   isAvailable: i.isAvailable,
   isActive: i.isActive,
   prepTimeMin: i.prepTimeMin ?? null,
+  stockQty: i.stockQty ?? null,
   tags: [...(i.tags ?? [])],
+  allergens: [...(i.allergens ?? [])],
   sortOrder: i.sortOrder,
 });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -90,7 +92,11 @@ export async function updateItem(req, id, input) {
   const oldImage = item.image?.publicId;
 
   const { variants, image, ...scalar } = input;
+  const wasOut = item.stockQty === 0;
   Object.assign(item, scalar);
+  // A count that reaches 0 sells the dish out; a restock of a dish that ran out puts it back (unless the owner said otherwise in the same request).
+  if (scalar.stockQty === 0 && scalar.isAvailable === undefined) item.isAvailable = false;
+  if (wasOut && scalar.stockQty > 0 && scalar.isAvailable === undefined) item.isAvailable = true;
   if (variants !== undefined) item.variants = variantDocs(variants);
   if (image !== undefined) item.image = image ?? undefined;
   assertVariants(item.price, item.variants);

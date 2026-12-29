@@ -192,13 +192,13 @@ export function OutletCard({ outlet, overview, busy, switchingId, online, onSwit
           <div>
             <p className="type-meta">{t('ops.outlets.cards.net')}</p>
             <div className="type-stat text-text">
-              {today ? <SignedMoney paisa={today.net} /> : loading ? <Skeleton className="h-10 w-32" /> : <span className="text-text-3">{'\u2014'}</span>}
+              {today ? <SignedMoney paisa={today.net} /> : loading ? (<Skeleton className="h-10 w-32" />) : <span className="text-text-3">{'\u2014'}</span>}
             </div>
           </div>
 
           <dl className="grid grid-cols-2 gap-4 border-t border-border-soft pt-4">
-            <Fact label={t('ops.outlets.cards.orders')}>{today ? <Count value={today.orders} /> : loading ? <Skeleton className="h-8 w-12" /> : '\u2014'}</Fact>
-            <Fact label={t('ops.outlets.cards.openTables')}>{today ? <Count value={today.openTables} /> : loading ? <Skeleton className="h-8 w-12" /> : '\u2014'}</Fact>
+            <Fact label={t('ops.outlets.cards.orders')}>{today ? <Count value={today.orders} /> : loading ? (<Skeleton className="h-8 w-12" />) : '\u2014'}</Fact>
+            <Fact label={t('ops.outlets.cards.openTables')}>{today ? <Count value={today.openTables} /> : loading ? (<Skeleton className="h-8 w-12" />) : '\u2014'}</Fact>
           </dl>
           {failed && <p className="text-sm text-text-2">{t('ops.outlets.cards.todayFailed')}</p>}
 

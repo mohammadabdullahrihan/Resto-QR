@@ -8,6 +8,7 @@ import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx'
 import CountUp from '../../components/staff/CountUp.jsx';
 import SoftCard from '../../components/staff/SoftCard.jsx';
 import { formatTaka } from '../../lib/money.js';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { TONES } from '../../components/ui/tones.js';
 import { Badge, Banner, Button, cx, EmptyState, Illustration, Input, LoadingStatus, Money, Skeleton } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
@@ -96,9 +97,9 @@ export default function CashierHome() {
               <ListItem key={s.id} index={i}>
                 <SoftCard bare lift>
                   <Link to={`/staff/cashier/sessions/${s.id}`} className="flex min-h-16 items-center gap-4 rounded-2xl bg-surface px-4 py-2 transition-ui hover:bg-surface-2 focus-visible:-outline-offset-2">
-                    <span aria-hidden="true" className={cx('flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold', TONES.brand)}>{s.tableLabel ?? '?'}</span>
+                    <span aria-hidden="true" className={cx('flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold', TONES.brand)}>{s.tableKind === 'takeaway' && s.orderNo != null ? `#${s.orderNo}` : (s.tableLabel ?? '?')}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block break-words type-heading text-text">{s.tableLabel ? t('cashier.list.table', { label: s.tableLabel }) : t('cashier.list.unknownTable')}</span>
+                      <span className="block break-words type-heading text-text">{s.tableLabel ? tableTitle(t, 'cashier.list.table', s.tableLabel) : t('cashier.list.unknownTable')}{s.tableKind === 'takeaway' && s.orderNo != null && <> · {t('cashier.list.tokenNo', { no: s.orderNo })}</>}</span>
                       <span className="block text-sm text-text-2">
                         {ageLabel(t, minutes)}
                         {s.orderCount > 0 && <> · {t('cashier.list.orders', { count: s.orderCount })}</>}

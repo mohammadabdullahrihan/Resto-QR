@@ -42,6 +42,8 @@ erDiagram
 | orders | yes | PLAN P2 |
 | counters | yes | PLAN P2 |
 | calls | yes | PLAN P2 |
+| feedback | yes | ✔B (D94) |
+| pushSubscriptions | yes (the `endpoint` index is platform-wide) | ✔B (D96) |
 | payments | yes | PLAN P2 |
 | refunds | yes | PLAN P2 |
 | approvalAttempts | yes | ✔B |
@@ -139,6 +141,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `restaurantId` | ObjectId | required |
 | `label` | String | required, 1–20 (e.g. "৫", "A3") |
 | `section` | String | optional (e.g. "ছাদ") |
+| `kind` | String | D98: `dine` (default; rows written before it read as `dine`) or `takeaway`: the restaurant's takeaway link. At most one `takeaway` per restaurant (partial unique index on `{restaurantId}` where `kind:'takeaway'`); its `label` is always `টেকঅ্যাওয়ে`, its capacity 1, and it is never given a party (`guestEpoch` stays 0) |
 | `capacity` | Number | int 1–50, default 4 |
 | `qrToken` | String | required, **globally unique**, 22 chars base64url from 16 random bytes |
 | `qrRotatedAt` | Date | |
@@ -169,6 +172,8 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `isActive` | Boolean | default true — soft delete (kept when referenced by orders) |
 | `prepTimeMin` | Number | int 0–180 |
 | `tags` | `[String]` | ≤ 8, each ≤ 20 (e.g. "ঝাল", "নিরামিষ") |
+| `stockQty` | Number | int 0–9999 or `null` (default; not counted) (D95). Down by the line quantities when an order is **confirmed** (3 conditional updates: enough → `$inc`; less than asked → clamp to 0; at 0 and available → `isAvailable:false`). Up again when a manager cancels a confirmed order. Set to 0 by the owner → sold out; raised above 0 on a dish that was at 0 → back on sale unless the same request says `isAvailable:false`. **Staff DTO only**; the guest menu never carries it. Not copied by *copy menu* between outlets |
+| `allergens` | `[String]` | default `[]`; each one of `ALLERGENS` (`milk, egg, nuts, peanuts, gluten, soy, fish, shellfish, sesame`), no repeats (D93). Shown to guests on the item sheet |
 | `sortOrder` | Number | int |
 | `addons` | — | **RESERVED** (not in MVP) |
 
@@ -184,6 +189,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `isOpen` | Boolean | `true` while status ≠ `closed` (supports partial unique index) |
 | `openedAt` / `closedAt` | Date | |
 | `orderIds` | `[ObjectId]` | denormalised list (≤ 200) |
+| `partyKey` | String | D98: `main` for a dining table (rows written before it have none and count as `main`), `tk:<clientOrderId>` for a takeaway order, which gets a session of its own. The one-open-session unique index is `{restaurantId, tableId, partyKey}` where `isOpen` (a deploy must run `npm run db:indexes`; outside production the old index is dropped on connect) |
 
 **Indexes:** `{restaurantId:1, tableId:1, closedAt:1}` · **partial unique** `{restaurantId:1, tableId:1}` where `isOpen:true` (one open session per table) · `{restaurantId:1, isOpen:1, openedAt:1}`.
 
@@ -199,9 +205,11 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `subtotal`, `vat`, `serviceCharge`, `discount`, `total` | Number int paisa | `discount` always 0 in MVP (NG-11); `total = subtotal+vat+serviceCharge−discount` |
 | `vatPercentSnapshot`, `serviceChargePercentSnapshot` | Number | rates at placement time |
 | `clientOrderId` | String (UUID v4) | required for `qr`/`waiter`; **unique per restaurant** |
+| `guestParty` | String ≤ 40 | D98, takeaway guests only: the visitor id from the guest's token. Immutable, server-only, never in a DTO; a guest reads, cancels and rates only orders carrying his own |
 | `tableNote` | String ≤200 | optional |
 | `placedAt` | Date | server time |
 | `confirmedAt`, `confirmedBy` | Date, ObjectId→users | |
+| `etaMin` | Number | int 1–180 or `null`; server-derived: the longest `prepTimeMin` among the lines when the order is placed or edited (D93). Never sent by the client |
 | `rejectedAt`, `rejectedBy`, `rejectionReasonCode`, `rejectionNote` | | code ∈ `out_of_stock\|wrong_table\|duplicate\|kitchen_closed\|other` |
 | `cancelledAt`, `cancelledBy`, `cancelReasonCode` | | `cancelledBy` may be `null` for customer; code ∈ `customer_request\|kitchen_issue\|out_of_stock\|duplicate\|other` (required when a manager/owner cancels a confirmed/preparing order; optional for `placed` cancellations) |
 | `preparingAt`, `readyAt`, `servedAt`, `paidAt` | Date | Staff DTO also returns `paymentId` (string or null) so a refund can be raised from any device. |
@@ -224,6 +232,14 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 `restaurantId`, `tableId`, `type` (`waiter|bill`), `status` (`open|handled`), `handledBy` (ObjectId), `handledAt` (Date), `createdAt`.
 **Indexes:** `{restaurantId:1, status:1, createdAt:-1}` · **TTL** on `createdAt` 30 days · the 60 s cooldown is claimed atomically on the table (`tables.lastCallAt.waiter|bill`, server-only), not by looking at earlier calls.
 
+### 2.11a `feedback` ✔B (D94)
+A guest's rating of one order. `restaurantId`, `orderId`, `tableId`, `orderNo` (copy), `tableLabel` (copy, ≤ 40), `rating` (int 1–5), `comment` (≤ 300, trimmed, optional), `createdAt`. **No name, phone, address or IP exists on it.**
+**Indexes:** `{restaurantId:1, orderId:1}` **unique** (one rating per order; a retry is the same row) · `{restaurantId:1, createdAt:-1}`. Written only by `POST /public/orders/:id/feedback` (table token, order `served` or `paid`, inside the guest's own party window); read by `GET /feedback` and `/feedback/summary` (owner, manager). Never sent to any third party.
+
+### 2.11b `pushSubscriptions` ✔B (D96)
+One staff phone that agreed to alerts. `restaurantId`, `userId`, `role` (a copy, to pick who gets an alert), `endpoint` (≤ 600, https, one of the browsers' push services), `keys.p256dh`, `keys.auth`, `createdAt`. **`endpoint` and `keys` are the device's secrets: used to send, never in any response, log or audit row.**
+**Indexes:** `{endpoint:1}` **unique platform-wide** (a phone is one row; signing in at another restaurant moves it) · `{restaurantId:1, role:1}` · **TTL** on `createdAt` 180 days. A push service answering 404/410 deletes the row.
+
 ### 2.12 `payments` ✔B (P2-14 model, P2-15 write path)
 | Column | Type | Constraints |
 |---|---|---|
@@ -231,7 +247,8 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `orderIds` | `[ObjectId]` | ≥ 1, all in `sessionId`, none already paid |
 | `method` | enum `cash\|bkash\|nagad\|card` | |
 | `amount` | Number int paisa | must equal Σ order totals of `orderIds` (server-verified) |
-| `tendered`, `change` | Number int | cash only |
+| `tendered`, `change` | Number int | cash only; with a tip `change = tendered − amount − tip` |
+| `tip` | Number int ≥ 0 | D97: the cashier's tip entry, default 0, absent in older rows (read as 0), `tip ≤ amount` when created; never part of `amount`, so VAT, gross, refunds and net do not move; refunds do not return it |
 | `trxId` | String | required for `bkash\|nagad`; 8–12 `[A-Z0-9]`; absent for cash |
 | `idempotencyKey` | String (UUID) | required |
 | `refundedAmount` | Number int | default 0, ≤ `amount` |
@@ -239,7 +256,7 @@ Not tenant-scoped (accessed only inside `runUnscoped` auth code).
 | `paidAt` | Date | |
 
 **Indexes:** `{restaurantId:1, sessionId:1}` · `{restaurantId:1, trxId:1}` **unique, partial** (`trxId` is a string) · `{restaurantId:1, idempotencyKey:1}` **unique** · `{restaurantId:1, paidAt:-1}`.
-**Model guards (P2-14):** method rules are validated in the model (cash needs `tendered ≥ amount` and `change = tendered − amount`; bKash/Nagad need `trxId`, stored uppercase; cash/card carry none); only `refundedAmount` may ever change (`updatedAt` aside); nothing can be deleted.
+**Model guards (P2-14):** method rules are validated in the model (cash needs `tendered ≥ amount + tip` and `change = tendered − amount − tip`; bKash/Nagad need `trxId`, stored uppercase; cash/card carry none); only `refundedAmount` may ever change (`updatedAt` aside); nothing can be deleted.
 **Write path (one transaction):** verify orders `served`, unpaid → insert payment → set orders `paid`+`paymentId`+`paidAt` → if all session orders terminal, close session → audit `payment.create`.
 
 ### 2.13 `refunds` ✔B (P2-16) — append-only (hooks as `auditLogs`, except the single `requested→approved|denied` transition performed via one conditional update)
@@ -362,6 +379,8 @@ PostgreSQL RLS is replaced by a **fail-closed data-layer guard** (`plugins/tenan
 | payments | — | CR | CR | CR | — | — | — |
 | refunds | — | CRU (approve/deny) | CRU (approve/deny) | C/R + submit an approver's PIN decision | — | — | — |
 | calls | — | R/U | R/U | R/U (sees and clears "bill please") | R/U | — | C (cooldown) |
+| pushSubscriptions (D96) | — | own phone C/D | own phone C/D | own phone C/D | own phone C/D | own phone C/D | — |
+| feedback (D94) | — | R | R | — | — | — | C own served/paid order once (anonymous) |
 | auditLogs | — (own platform rows) | R | R | — | — | — | — |
 | subscriptionPayments (D67) | R all, confirm/reject | C/R own (owner only) | — | — | — | — | — |
 

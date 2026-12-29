@@ -35,7 +35,7 @@ Small and mid-size Bangladeshi restaurants, cafés and food courts lose money an
 
 | Persona | Who | Device | Primary job | Pain today |
 |---|---|---|---|---|
-| **Customer (diner)** | Walk-in guest at a table | Own phone, browser, no install, no login | Scan, browse, order, track, call waiter | Waits to flag a waiter; unclear order status |
+| **Customer (diner)** | Walk-in guest at a table | Own phone, browser, no login; installing the guest app is optional (D99) | Scan, browse, order, track, call waiter | Waits to flag a waiter; unclear order status |
 | **Waiter** | Floor staff | Shared tablet/phone | Verify, edit, confirm/reject orders; take orders manually; answer calls | Mis-heard orders; trips to kitchen |
 | **Kitchen (chef)** | Line cook / expo | Wall screen / tablet | See confirmed tickets, advance status | Lost/illegible tickets |
 | **Cashier** | Front desk | Mac/PC/tablet | Bill a table, record payment, request refund | Manual bill math, no record |
@@ -93,10 +93,11 @@ Format: **US-ID — As a …, I want …, so that …** · *Acceptance criteria 
 
 ### Epic C — Customer ordering (no login)
 - **US-C1** Scan the table QR → mobile-first Bangla menu loads in < 3 s on 4G; text works before images.
-- **US-C2** Browse by category, see item detail, pick variant, add note, set quantity, manage cart.
+- **US-C2** Browse by category, see item detail (including the allergens the owner marked, D93), pick variant, add note, set quantity, manage cart.
 - **US-C3** Place order. AC: server recomputes every price (client prices ignored); `clientOrderId` makes retries idempotent; max 30 line items and qty 20 per line; rate-limited per (IP, table).
-- **US-C4** Track the order live: *received → confirmed → preparing → ready → served*. AC: updates arrive over WebSocket and fall back to polling when the socket drops.
+- **US-C4** Track the order live: *received → confirmed → preparing → ready → served*. AC: updates arrive over WebSocket and fall back to polling when the socket drops. Once confirmed, an estimate "about N minutes" is shown when the dishes carry prep times (D93).
 - **US-C5** If the waiter rejects, I see the reason (code + optional note) and can edit the cart and re-order.
+- **US-C8** After my order is served I can rate it with 1–5 stars and, if I want, a few words (D94). AC: no name or phone is asked; one rating per order (sending again returns the first); only the owner and manager can read it.
 - **US-C6** Tap "Call waiter" or "Request bill". AC: 60-s cooldown per table to prevent spam.
 - **US-C7** Order button is disabled with a clear message when the restaurant has `ordersEnabled=false` or is suspended.
 
@@ -122,6 +123,12 @@ Format: **US-ID — As a …, I want …, so that …** · *Acceptance criteria 
   AC: 3 wrong approval PINs → 5-min lock on that approver; every request/approval/denial writes an immutable `auditLogs` row; refunds are append-only (no edit/delete).
 - **US-F3** Manager sees basic sales report (date range → orders, gross, VAT, service charge, refunds, net) and top items.
 - **US-F4** Manager can view the audit log (read-only, filter by action/actor/date).
+- **US-F5** Owner and manager read the guests' ratings (D94): the average, how many of each star, and the newest comments with their order and table.
+- **US-C9** I can order for pickup from the restaurant's takeaway link (D98). AC: I scan or open the link, see the same menu, order without paying now, and get a big order number; the counter accepts it, the kitchen cooks it, the page tells me when to pick it up; I pay the cashier at the counter, and no name or phone is asked. I cannot call a waiter or ask for a bill from it.
+- **US-C10** I can keep RestoQR as an app on my phone and, next time, open it and scan the table's QR (D99). AC: installing is optional, offered as a small card (menu, tracking page, scan screen) only when the browser itself offers it, and "Not now" hides it for two weeks; the app opens a scan screen, not the staff login; only a RestoQR table QR is accepted; where the browser cannot read QR (iPhone Safari) I am told to use the phone's camera app.
+- **US-F8** The owner can turn the takeaway link on from the tables page and print or copy it (D98). AC: one link per restaurant; every takeaway order is its own bill for the cashier.
+- **US-F7** Staff can turn on alerts on their own phone (D96). AC: the browser's own permission question, once; a new guest order reaches waiters, managers and owners, a confirmed order reaches the kitchen, a call reaches floor staff and a bill request also the cashier, each as one short line (what and which table, never money or guest text); nothing is sent while the app is open in front; it is off, and the control hidden, where the server has no keys or the phone cannot do it.
+- **US-F6** The owner can give a dish a stock count (D95). AC: blank = not counted; the count drops by the ordered quantity when the waiter confirms (not when the guest places, not for rejected orders); it never goes below 0 and never blocks an order by itself; at 0 the dish becomes sold out; a manager cancelling a confirmed order gives the quantity back; restocking a dish that ran out puts it back on sale; guests never see the number.
 
 ### Epic G — Offline & PWA
 - **US-G1** Staff apps are installable (PWA) and load the shell with no network.
@@ -162,21 +169,21 @@ If a task needs anything below, **stop and ask the owner**. Do not "just add it"
 
 | ID | Non-goal | Why / when |
 |---|---|---|
-| NG-01 | Online payment gateway (SSLCommerz / ShurjoPay / aamarPay / bKash / Nagad merchant API) | Plan Phase 2. MVP = cash + manually entered TrxID. |
-| NG-02 | Split bills, itemised separate bills, receipt printing | Phase 2 (bill is one total per session; browser print of a plain bill is allowed, no thermal-printer integration). *D70: the public site lists a thermal receipt printer as "coming"; it is still not built.* |
+| NG-01 | Online payment gateway (SSLCommerz / ShurjoPay / aamarPay / bKash / Nagad merchant API) | Plan Phase 2. MVP = cash + manually entered TrxID. **★ Parked until RestoQR earns income (D92).** |
+| NG-02 | Split bills, itemised separate bills, receipt printing | Phase 2 (bill is one total per session; **D97 narrow lift:** the cashier screen has a *calculator* that shows what each person owes when the table shares one bill, nothing is recorded per person, and there are still no partial payments or several methods on one bill; browser print of a plain bill is allowed, no thermal-printer integration). *D70: the public site lists a thermal receipt printer as "coming"; it is still not built.* |
 | NG-03 | Subscription billing, plan-limit enforcement (free: 2 tables / 50 orders), invoices | Phase 2. Schema fields exist; **no enforcement logic** in MVP. **Lifted narrowly by D67:** a *manual payment record* (the restaurant owner submits a bKash/Nagad TrxID, the super admin confirms it by hand, which extends `paidUntil` by 30 days) is built. Plan limits, invoices and automatic locking stay out. |
 | NG-04 | ~~Multi-branch per restaurant~~ | **Lifted by the owner on 2026-12-28 (D71), narrowly:** one restaurant is still one location. Several outlets of one owner form a *group* of separate restaurant accounts; the group owner gets one login, an outlet switcher, a combined sales view and a menu copy. Still out: shared stock, a shared customer list, per-outlet roles inside one account, a self-service "add outlet" (the super admin adds it, billed by hand at +৳1,000/month). |
-| NG-05 | Restaurant's own takeaway/delivery order link | Phase 2. |
+| NG-05 | Restaurant's own takeaway/delivery order link | Phase 2, **except** one narrow lift (D98): a **takeaway link** the restaurant shares or prints as a QR; the guest orders from the phone, a person at the counter accepts the order, and the guest **pays at the counter** when picking it up (a numbered ticket, no name or phone). Still forbidden: delivery, delivery addresses and fees, online payment, scheduled pickup times. |
 | NG-06 | Foodpanda/Pathao import (auto or manual-entry tool) | Phase 3. |
-| NG-07 | Inventory, advanced reports, accounting CSV, upsell suggestions | Phase 3. |
+| NG-07 | Inventory, advanced reports, accounting CSV, upsell suggestions | Phase 3, **except** one narrow lift (D95): an optional per-dish stock count that goes down when the waiter confirms an order and sells the dish out at 0. Still out: ingredients and recipes, purchasing, supplier or cost tracking, stock history reports, warnings sent outside the app. |
 | NG-08 | Local-node / LAN-only server (Wi-Fi up, internet down) | Experimental Phase 2–3. MVP offline = per-device outbox only. |
-| NG-09 | Customer accounts, order history, loyalty, reviews, tips, reservations | Not planned. Customer optional name/phone is **not collected** in MVP. |
-| NG-10 | Native iOS/Android apps | PWA only. |
+| NG-09 | Customer accounts, order history, loyalty, public reviews, tips, reservations | Not planned, **except** two narrow lifts. **(D97) Tips:** the cashier may add a tip to a payment (percentage chips or a typed amount, never more than the bill); it is recorded on that payment as the cashier's own entry and is reported on its own line, outside sales, VAT and net; guests pay no tip online and the system never suggests a tip to guests. **(D94)** an anonymous 1–5 star rating with an optional short comment per order, readable only by the owner and manager. Still forbidden: reviews posted to Google or any public site, steering happy guests to a public review and unhappy ones away from it, any guest name, phone or address, and replies to guests. Customer optional name/phone is **not collected** in MVP. |
+| NG-10 | Native iOS/Android apps | PWA only for now. Owner's future direction (D100): one app for the App Store, Google Play and Windows, which would also retire the guest PWA of D99; see `06_Plan.md` "Future plan". Not lifted yet. |
 | NG-11 | Discounts / coupons UI | `discount` stays `0`; field exists for later. |
 | NG-12 | Multi-language beyond `bn` (default) + `en` (optional) | No third language. |
 | NG-13 | Super-admin 2FA **polish** (device management, trusted devices, SMS/email codes) | The API and the minimal login/enrolment screens are built (P1-22, P3-21) and enforced in production; anything beyond TOTP + recovery codes is out. |
 | NG-14 | Real-time table-map / floor-plan editor, kitchen printers, ingredient costing | Not planned. *D70: a kitchen token printer is listed on the public site as "coming"; still not built.* |
-| NG-15 | Email/SMS notifications | Not in MVP (password reset is manual via owner/superadmin). |
+| NG-15 | Email/SMS notifications (and WhatsApp or any other paid sender) | Not in MVP (password reset is manual via owner/superadmin). **★ Parked until RestoQR earns income (D92).** Free in-app and browser push (D96) is not this NG. |
 | NG-16 | Storing card data or holding customer funds | Never. RestoQR does not hold money. |
 | NG-17 | Self-service restaurant **checkout**, a pricing table with several plans, blog, testimonials, analytics or cookie tracking on the public page (the **contact form** is allowed since D43: it only stores a message for the super admin; a single **time-limited offer** on the one price is allowed since D63: no checkout, a real end time; **a table comparing RestoQR with named competitors is allowed since D87** (only what their own pages say, no logos, dated); **a package table by number of outlets is allowed since D80**: the same features in every package, only the outlet count and the D76 discount differ, no feature gating) | Needs the subscription work (NG-03) and a pricing decision. **Lifted for one thing (D54, owner):** a restaurant may open its own account with **Google sign-in only** (no passwords, no email sign-up), behind a Cloudflare Turnstile check; the super admin can still create restaurants. There is still no checkout, no plan table and no billing. It does show ONE price line (decision D29, owner-delegated; the owner confirms the figures before the pilot). **D67:** the owner-side subscription page is a TrxID form, not a checkout; no card or gateway. |
 

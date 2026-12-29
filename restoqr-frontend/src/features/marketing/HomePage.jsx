@@ -1,9 +1,10 @@
 import Compare from './CompareSection.jsx';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check } from 'lucide-react';
 import { StatusChip, buttonClass, cx } from '../../components/ui/index.js';
-import { m } from '../../components/motion/index.js';
+import { ProgressFill, ProgressNode, ScrollDepth, useScrollProgress } from '../../components/motion/index.js';
 import HeroStage from './HeroStage.jsx';
 import ScreenTour from './ScreenTour.jsx';
 import RoleBadge from './RoleBadge.jsx';
@@ -61,7 +62,9 @@ function Hero() {
         </Group>
         <div className="order-3 mt-6 lg:order-1 lg:mt-0">
           <p className="sr-only">{t('marketing.preview.label')}</p>
-          <HeroStage />
+          <ScrollDepth>
+            <HeroStage />
+          </ScrollDepth>
         </div>
       </div>
     </section>
@@ -75,33 +78,25 @@ function Hero() {
  */
 function Steps() {
   const { t } = useTranslation();
+  const track = useRef(null);
+  // One value, 0 to 1, as the track of roles crosses the window (it is at the top of the band, so it finishes while still on screen): the line
+  // between the four roles is drawn by it and each role wakes when the line reaches it.
+  const progress = useScrollProgress(track, ['start 85%', 'start 35%']);
+  const last = JOURNEY.length - 1;
+  const span = 0.84 / last;
   return (
     <section className="scroll-mt-16 bg-surface py-16 md:py-24">
       <div className="mx-auto w-site px-4 md:px-6">
         <Heading title={t('marketing.how.title')} subtitle={t('marketing.how.subtitle')} />
-        <div aria-hidden="true" className="mt-14 hidden grid-cols-4 gap-6 lg:grid">
+        <div ref={track} aria-hidden="true" className="mt-14 hidden grid-cols-4 gap-6 lg:grid">
           {JOURNEY.map((step, i) => (
             <div key={step.role} className="flex items-center">
-              <m.span
-                className="relative z-10 flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-text elevate-md"
-                initial={{ opacity: 0.4, scale: 0.7 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, amount: 0.8 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 16, delay: i * 0.55 }}
-                data-motion
-              >
+              <ProgressNode progress={progress} at={0.08 + i * span} className="relative z-10 flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-text elevate-md">
                 <RoleBadge role={step.role} className="size-14 bg-transparent text-primary-text" />
-              </m.span>
-              {i < JOURNEY.length - 1 && (
+              </ProgressNode>
+              {i < last && (
                 <span className="relative -ml-2 h-1.5 flex-1 overflow-hidden rounded-full bg-brand-soft-2">
-                  <m.span
-                    className="absolute inset-0 origin-left rounded-full bg-primary"
-                    initial={{ scaleX: 0 }}
-                    whileInView={{ scaleX: 1 }}
-                    viewport={{ once: true, amount: 0.8 }}
-                    transition={{ duration: 0.55, ease: 'easeInOut', delay: i * 0.55 + 0.3 }}
-                    data-motion
-                  />
+                  <ProgressFill progress={progress} from={0.08 + i * span} to={0.08 + (i + 1) * span} className="absolute inset-0 origin-left rounded-full bg-primary" />
                 </span>
               )}
             </div>

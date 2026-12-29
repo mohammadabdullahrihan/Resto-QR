@@ -3,10 +3,11 @@ import { Table, newQrToken } from '../../models/Table.js';
 import { AuditLog } from '../../models/AuditLog.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { dropTable } from '../../sockets/emit.js';
+import { TAKEAWAY_LABELS } from '../../models/enums.js';
 
 const dupLabel = () => conflict('A table with this label already exists', 'DUPLICATE');
 const isDuplicateKey = (e) => e?.code === 11000;
-const snap = (t) => ({ label: t.label, section: t.section ?? null, capacity: t.capacity, isActive: t.isActive });
+const snap = (t) => ({ kind: t.kind ?? 'dine', label: t.label, section: t.section ?? null, capacity: t.capacity, isActive: t.isActive });
 
 const record = (req, action, t, before, after) =>
   AuditLog.create({ restaurantId: req.user.restaurantId, actorId: req.user.id, action, entity: 'table', entityId: t._id, before, after, ip: req.ip });
@@ -22,9 +23,12 @@ export async function getTable(id) {
 export async function createTable(req, input) {
   let t;
   try {
-    t = await Table.create({ ...input, qrToken: newQrToken() });
+    // The takeaway link has one fixed name and one seat (D98): whatever the form sent, so every screen can call it by that name.
+    const fixed = input.kind === 'takeaway' ? { label: TAKEAWAY_LABELS[0], section: undefined, capacity: 1 } : {};
+    t = await Table.create({ ...input, ...fixed, qrToken: newQrToken() });
   } catch (e) {
     if (isDuplicateKey(e) && e.keyPattern?.label !== undefined) throw dupLabel();
+    if (isDuplicateKey(e) && input.kind === 'takeaway') throw conflict('The takeaway link already exists', 'DUPLICATE');
     throw e;
   }
   await record(req, 'table.create', t, undefined, snap(t));
@@ -34,6 +38,8 @@ export async function createTable(req, input) {
 export async function updateTable(req, id, input) {
   const t = await getTable(id);
   const before = snap(t);
+  // The takeaway link keeps its one name and seat; it can only be switched off and on (D98).
+  if (t.kind === 'takeaway') input = { ...(input.isActive !== undefined && { isActive: input.isActive }) };
   Object.assign(t, input);
   try {
     await t.save();

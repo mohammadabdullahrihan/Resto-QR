@@ -24,6 +24,8 @@ import publicRoutes from './modules/public/public.routes.js';
 import ordersRoutes from './modules/orders/orders.routes.js';
 import kitchenRoutes from './modules/kitchen/kitchen.routes.js';
 import callsRoutes from './modules/calls/calls.routes.js';
+import feedbackRoutes from './modules/feedback/feedback.routes.js';
+import pushRoutes from './modules/push/push.routes.js';
 import sessionsRoutes from './modules/sessions/sessions.routes.js';
 import paymentsRoutes from './modules/payments/payments.routes.js';
 import refundsRoutes from './modules/refunds/refunds.routes.js';
@@ -68,6 +70,8 @@ export function createApp() {
   mount(app, '/api/v1/orders', ordersRoutes);
   mount(app, '/api/v1/kitchen', kitchenRoutes);
   mount(app, '/api/v1/calls', callsRoutes);
+  mount(app, '/api/v1/feedback', feedbackRoutes);
+  mount(app, '/api/v1/push', pushRoutes);
   mount(app, '/api/v1/sessions', sessionsRoutes);
   mount(app, '/api/v1/payments', paymentsRoutes);
   mount(app, '/api/v1/refunds', refundsRoutes);

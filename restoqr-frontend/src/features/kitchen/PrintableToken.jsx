@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { formatDateTime } from '../../lib/format.js';
 import { pageFor } from '../../lib/printPaper.js';
 
@@ -16,7 +17,7 @@ export default function PrintableToken({ order, paper }) {
     <div data-print-token data-paper={paper} data-page={pageFor(paper, lines)} className="hidden print:block">
       <p className="text-center text-sm">{t('kitchen.print.tokenTitle')}</p>
       <p className="text-center text-4xl font-bold">{t('kitchen.orderNo', { orderNo: order.orderNo })}</p>
-      {order.tableLabel && <p className="text-center text-2xl font-bold">{t('kitchen.table', { label: order.tableLabel })}</p>}
+      {order.tableLabel && <p className="text-center text-2xl font-bold">{tableTitle(t, 'kitchen.table', order.tableLabel)}</p>}
       <p className="text-center">{formatDateTime(order.confirmedAt ?? order.placedAt)}</p>
       <hr className="my-2 border-border-strong" />
       {order.items.map((item) => (

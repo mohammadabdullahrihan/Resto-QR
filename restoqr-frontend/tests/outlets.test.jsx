@@ -144,9 +144,9 @@ describe('outlet switcher menu', () => {
   });
 
   test('a 404 (an outlet that is gone) is a plain sentence, and the old session stays', async () => {
-    useAuthStore.setState({ accessToken: 'old-token' });
     mockApi({ 'POST /outlets/switch': apiError(404, 'NOT_FOUND') });
-    show();
+    show(); // the screen helper signs in with its own token, so the one to keep is set after it
+    useAuthStore.setState({ accessToken: 'old-token' });
     fireEvent.click(trigger());
     fireEvent.click(screen.getAllByRole('menuitemradio')[2]);
     expect(await screen.findByText(t('adminNav.switcher.error.notFound'))).toBeInTheDocument();

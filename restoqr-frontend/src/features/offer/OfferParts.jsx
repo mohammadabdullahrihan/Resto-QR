@@ -34,7 +34,7 @@ export function OfferPrice({ offer, offsetMs = 0, className }) {
           <p className="mt-2 text-2xl text-text-2">
             <s aria-label={t('marketing.offer.wasPrice', { price: formatTaka(offer.regularPaisa) })}>{formatTaka(offer.regularPaisa)}</s>
           </p>
-          <p className="text-6xl font-extrabold leading-normal text-text">{formatTaka(offer.offerPaisa)}</p>
+          <p className="text-6xl font-bold leading-normal text-text">{formatTaka(offer.offerPaisa)}</p>
         </div>
         {/* The hang-tag: swings once as it arrives. */}
         <m.span
@@ -45,7 +45,7 @@ export function OfferPrice({ offer, offsetMs = 0, className }) {
           className="flex shrink-0 origin-top flex-col items-center rounded-b-2xl rounded-t-md bg-primary px-3 pb-2 pt-2 leading-none text-primary-text"
         >
           <span className="mb-1.5 block size-2 rounded-full bg-surface" />
-          <span className="text-2xl font-extrabold">{offer.percentOff}%</span>
+          <span className="text-2xl font-bold">{offer.percentOff}%</span>
           <span className="mt-1 text-sm font-bold">{t('marketing.offer.off')}</span>
         </m.span>
       </div>
@@ -66,7 +66,7 @@ export function OfferStrip({ offer, offsetMs = 0, preview = false }) {
   const c = useCountdown(offer.endsAt, offsetMs);
   if (c.done) return null;
   const button = 'inline-flex min-h-11 items-center rounded-lg bg-text px-4 text-base font-bold text-surface transition-ui hover:opacity-90 max-sm:hidden';
-  const pct = 'inline-flex min-h-11 items-center rounded-lg bg-text px-3 text-base font-extrabold text-surface sm:hidden';
+  const pct = 'inline-flex min-h-11 items-center rounded-lg bg-text px-3 text-base font-bold text-surface sm:hidden';
   return (
     <div className="bg-primary text-primary-text" role="region" aria-label={t('marketing.offer.region')}>
       <div className="mx-auto flex w-site flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-1 sm:py-1.5 md:px-6">
@@ -74,12 +74,12 @@ export function OfferStrip({ offer, offsetMs = 0, preview = false }) {
           <Icon3D name="tag" size="md" />
           {label}
         </span>
-        <span className="text-2xl font-extrabold max-sm:hidden">{t('marketing.offer.pct', { percent: offer.percentOff })}</span>
+        <span className="text-2xl font-bold max-sm:hidden">{t('marketing.offer.pct', { percent: offer.percentOff })}</span>
         <span className="inline-flex items-baseline gap-2">
           <s className="text-base opacity-90" aria-label={t('marketing.offer.wasPrice', { price: formatTaka(offer.regularPaisa) })}>
             {formatTaka(offer.regularPaisa)}
           </s>
-          <strong className="text-2xl font-extrabold">{formatTaka(offer.offerPaisa)}</strong>
+          <strong className="text-2xl font-bold">{formatTaka(offer.offerPaisa)}</strong>
           <span className="text-base">{t('marketing.offer.perMonth')}</span>
         </span>
         {/* On a phone the button has no room: the percentage block is the tap target. */}

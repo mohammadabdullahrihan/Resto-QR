@@ -27,7 +27,7 @@ const RetryButton = ({ onRetry }) => {
   return onRetry ? <Button onClick={onRetry}>{t('common.retry')}</Button> : undefined;
 };
 
-/** C-ERR: the table token is wrong, expired, rotated or the table was switched off. A dead QR cannot heal itself, but an ended session can (opening the link again starts a new one), so there is a way to try again. */
+/** C-ERR: the table token is wrong, expired, rotated or the table was switched off. A dead QR cannot heal itself, so it gets no retry button; a session that merely ended can (opening the link again starts a new one), and only then is `onRetry` given. */
 export function InvalidQr({ onRetry }) {
   const { t } = useTranslation();
   return <ErrorCard scene="qr" title={t('customer.invalidQr.title')} body={t('customer.invalidQr.body')} action={<RetryButton onRetry={onRetry} />} />;

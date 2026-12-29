@@ -29,6 +29,10 @@ export const CANCEL_REASONS = list('customer_request', 'kitchen_issue', 'out_of_
 
 // ---- table sessions & calls -----------------------------------------------------------------
 export const SESSION_STATUSES = list('open', 'billing', 'closed');
+// A table is a dining table, or the one hidden "table" that stands for the restaurant's takeaway link (D98).
+export const TABLE_KINDS = list('dine', 'takeaway');
+// The takeaway link's one fixed name (a one-item list only so the enum checks cover it): every screen can show it as itself and not as "টেবিল ...".
+export const TAKEAWAY_LABELS = list('টেকঅ্যাওয়ে');
 export const CALL_TYPES = list('waiter', 'bill');
 export const CALL_STATUSES = list('open', 'handled');
 
@@ -90,3 +94,6 @@ export const INQUIRY_STATUS = list('new', 'read', 'handled');
 // ---- subscription payments (D67, manual record: the owner submits a bKash/Nagad TrxID, the super admin confirms) --------------
 export const SUBSCRIPTION_PAYMENT_STATUSES = list('pending', 'confirmed', 'rejected');
 export const SUBSCRIPTION_PAYMENT_METHODS = list('bkash', 'nagad');
+
+// ---- menu item allergens (D93): the nine that a guest asks about most; shown on the guest's item sheet --------------------------------
+export const ALLERGENS = list('milk', 'egg', 'nuts', 'peanuts', 'gluten', 'soy', 'fish', 'shellfish', 'sesame');

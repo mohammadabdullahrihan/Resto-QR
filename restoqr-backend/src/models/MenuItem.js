@@ -1,4 +1,5 @@
 import mongoose from '../config/mongoose.js';
+import { ALLERGENS } from './enums.js';
 
 /** Upper bound for one menu price or price+variant: ৳1,00,000 in paisa (05 §2.7). */
 export const MAX_ITEM_PRICE = 10_000_000;
@@ -35,6 +36,8 @@ const menuItemSchema = new mongoose.Schema(
       type: [{ type: String, trim: true, maxlength: 20 }],
       validate: { validator: (v) => v.length <= 8, message: 'at most 8 tags' },
     },
+    stockQty: { type: Number, min: 0, max: 9999, validate: { validator: (v) => v == null || Number.isInteger(v), message: 'stockQty must be an integer' }, default: null }, // how many are left, or null = not counted (D95)
+    allergens: { type: [{ type: String, enum: ALLERGENS }], default: [] }, // what the dish contains that guests ask about (D93); `tags` stays free text
     sortOrder: { type: Number, default: 0, validate: Number.isInteger },
   },
   { timestamps: true },

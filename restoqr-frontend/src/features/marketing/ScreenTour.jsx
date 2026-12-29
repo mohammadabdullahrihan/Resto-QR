@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Bell, Check, Clock, Printer, QrCode } from 'lucide-react';
 import { Avatar, Badge, Icon3D, PriceTag, StatCard, StatusChip, cx } from '../../components/ui/index.js';
-import { Group, GroupItem, Heading, Section, SOFT_CARD } from './blocks.jsx';
+import { ScrollReveal } from '../../components/motion/index.js';
+import { Heading, Section, SOFT_CARD } from './blocks.jsx';
 import { Fragment } from './Fragments.jsx';
 import { Pic } from './Photos.jsx';
 
@@ -264,10 +265,10 @@ export default function ScreenTour() {
   return (
     <Section tone="alt" id="screens">
       <Heading title={t('marketing.tour.title')} subtitle={t('marketing.tour.subtitle')} />
-      {/* amount="some": this list is taller than a phone screen, so the default "a fifth of it visible" is never reached there. */}
-      <Group as="ul" amount="some" className="mt-12 grid gap-6 lg:grid-cols-12">
+      {/* Each card settles into place as the scroll brings it up (and un-settles when scrolling back), instead of a timed one-off entrance. */}
+      <ul className="mt-12 grid gap-6 lg:grid-cols-12">
         {TILES.map(({ key, art, span, Art }) => (
-          <GroupItem as="li" key={key} className={cx(SOFT_CARD, 'flex flex-col bg-bg', span)}>
+          <ScrollReveal as="li" key={key} className={cx(SOFT_CARD, 'flex flex-col bg-bg', span)}>
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft">
                 <Icon3D name={art} size="lg" />
@@ -278,9 +279,9 @@ export default function ScreenTour() {
             <div aria-hidden="true" className="mt-5 flex-1 rounded-2xl bg-surface-2 p-3">
               <Art />
             </div>
-          </GroupItem>
+          </ScrollReveal>
         ))}
-      </Group>
+      </ul>
     </Section>
   );
 }

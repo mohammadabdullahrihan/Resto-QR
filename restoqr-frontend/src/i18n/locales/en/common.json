@@ -51,7 +51,18 @@
     "skipToContent": "Skip to content",
     "showValue": "Show {{label}}",
     "hideValue": "Hide {{label}}",
-    "capsLock": "Caps Lock is on"
+    "capsLock": "Caps Lock is on",
+    "allergen": {
+      "milk": "Milk",
+      "egg": "Egg",
+      "nuts": "Tree nuts",
+      "peanuts": "Peanuts",
+      "gluten": "Gluten (wheat)",
+      "soy": "Soy",
+      "fish": "Fish",
+      "shellfish": "Shellfish",
+      "sesame": "Sesame"
+    }
   },
   "roles": {
     "waiter": "Waiter",

@@ -5,6 +5,7 @@ import { MenuItem } from '../../models/MenuItem.js';
 import { toPublicRestaurant, toPublicTable, toPublicMenuItem, toCategory } from '../../models/dto.js';
 import { runUnscoped, runWithTenant } from '../../utils/tenantContext.js';
 import { notFound, forbidden } from '../../utils/errors.js';
+import crypto from 'node:crypto';
 import { signTableToken, verifyTableToken } from '../auth/tokens.js';
 
 /**
@@ -46,24 +47,37 @@ export function loadMenu(restaurantId) {
   });
 }
 
-export const issueSession = (table) =>
-  signTableToken({ restaurantId: table.restaurantId, tableId: table._id, rot: table.qrRotatedAt?.getTime() ?? 0, ge: table.guestEpoch ?? 0 });
+export const newVisitorId = () => crypto.randomBytes(16).toString('base64url');
 
-/** True when `authorization` carries a still-valid session for exactly this table. */
-export function hasValidSession(authorization, table) {
-  if (!authorization?.startsWith('Bearer ')) return false;
+export const issueSession = (table, visitor) =>
+  signTableToken({
+    restaurantId: table.restaurantId,
+    tableId: table._id,
+    rot: table.qrRotatedAt?.getTime() ?? 0,
+    ge: table.guestEpoch ?? 0,
+    ...(table.kind === 'takeaway' && { pid: visitor ?? newVisitorId() }), // one visitor, not a shared table; the phone may bring its own id back (D98)
+  });
+
+/** The payload of `authorization` when it is a still-valid session for exactly this table, else null. */
+export function validSession(authorization, table) {
+  if (!authorization?.startsWith('Bearer ')) return null;
   try {
     const p = verifyTableToken(authorization.slice(7));
-    return (
+    const ok = (
       p.tableId === String(table._id) &&
       p.restaurantId === String(table.restaurantId) &&
       p.rot === (table.qrRotatedAt?.getTime() ?? 0) &&
+      (table.kind !== 'takeaway' || !!p.pid) &&
       p.ge === (table.guestEpoch ?? 0) // a token from before the table's last session close is not reused: scanning again gets a new one
     );
+    return ok ? p : null;
   } catch {
-    return false;
+    return null;
   }
 }
+
+/** True when `authorization` carries a still-valid session for exactly this table. */
+export const hasValidSession = (authorization, table) => validSession(authorization, table) !== null;
 
 export async function buildEntry(slug, qrToken) {
   const { table, restaurant } = await resolveQr(slug, qrToken);

@@ -77,6 +77,11 @@ export const useTopItems = ({ from, to }, enabled = true) =>
 
 export const useAudit = (filters, enabled = true) => useInfiniteQuery({ queryKey: ['audit', 'ops', filters], ...paged('/audit', { ...filters, limit: 30 }), enabled });
 
+// ---- guests' ratings (D94) -------------------------------------------------------------------
+
+export const useFeedback = () => useInfiniteQuery({ queryKey: ['feedback', 'ops', 'list'], ...paged('/feedback', { limit: 20 }) });
+export const useFeedbackSummary = () => useQuery({ queryKey: ['feedback', 'ops', 'summary'], queryFn: async () => (await api('/feedback/summary')).summary });
+
 // ---- refunds (A5) ---------------------------------------------------------------------------
 
 export const useRefunds = (status) => useInfiniteQuery({ queryKey: ['refunds', 'ops', 'list', status], ...paged('/refunds', { status, limit: 20 }) });

@@ -89,6 +89,17 @@ describe('X1 open tables', () => {
     expect(await screen.findByText('কিছু পাওয়া যায়নি')).toBeInTheDocument();
   });
 
+  test('a takeaway order is a row of its own: the tile is its order number, the line says takeaway and the number, never "table takeaway"', async () => {
+    mockApi({ 'GET /sessions': { items: [...sessions, { id: 's3', tableId: 'tk', tableLabel: 'টেকঅ্যাওয়ে', tableKind: 'takeaway', orderNo: 7, status: 'open', openedAt: ago(3), orderCount: 1, runningTotal: 12000 }] } });
+    renderScreen(<CashierHome />, { user: cashier });
+    const link = await screen.findByRole('link', { name: /টেকঅ্যাওয়ে/ });
+    expect(link).toHaveAttribute('href', '/staff/cashier/sessions/s3');
+    expect(link).toHaveTextContent('টেকঅ্যাওয়ে · অর্ডার #7');
+    expect(link).not.toHaveTextContent('টেবিল');
+    expect(link).toHaveTextContent('৳120');
+    expect(screen.getAllByRole('link', { name: /টেবিল T/ })).toHaveLength(2); // dining tables are as before
+  });
+
   test('a table open for an hour or more reads in hours and minutes, not "১১০১ মিনিট"', async () => {
     mockApi({ 'GET /sessions': { items: [{ ...sessions[0], openedAt: ago(125) }, { ...sessions[1], openedAt: ago(45) }] } });
     renderScreen(<CashierHome />, { user: cashier });
@@ -331,6 +342,110 @@ describe('X2 bill and payment', () => {
     const submit = await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
     expect(submit).toBeDisabled();
     expect(screen.getAllByText('বিলিং-এর জন্য ইন্টারনেট দরকার').length).toBeGreaterThan(0);
+  });
+});
+
+describe('X2 tip and split (D97)', () => {
+  const served = order('o1', 7, 'served'); // 21500
+  function open(extra = {}) {
+    const api = mockApi({
+      'GET /sessions/s1': sessionBody([served]),
+      'POST /sessions/s1/bill': sessionBody([served]),
+      'GET /restaurant': RESTAURANT,
+      'POST /payments': [201, { payment: payment({ tip: 2150, tendered: 30000, change: 6350 }), orders: [{ id: 'o1', status: 'paid', paidAt: new Date().toISOString() }], session: { id: 's1', status: 'closed' } }],
+      ...extra,
+    });
+    openSession();
+    return api;
+  }
+  const cashField = () => screen.getByLabelText('ক্যাশ নেওয়া হয়েছে');
+
+  test('a percentage tip is added to what the guest hands over; the change, the "exact" button and the request all follow', async () => {
+    const api = open();
+    await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
+    fireEvent.click(screen.getByRole('button', { name: '10%' }));
+    expect(screen.getByRole('button', { name: '10%' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('বিল + টিপ').closest('p')).toHaveTextContent('৳236.50'); // 215 + 21.50
+    fireEvent.change(cashField(), { target: { value: '230' } });
+    expect(await screen.findByText('বিলের চেয়ে কম টাকা')).toBeInTheDocument(); // covers the bill but not the tip
+    fireEvent.click(screen.getByRole('button', { name: /ঠিক ঠিক|সমান|ঠিক টাকা/ }));
+    expect(cashField()).toHaveValue('236.50');
+    fireEvent.change(cashField(), { target: { value: '300' } });
+    expect(screen.getByText('ফেরত দিন').closest('p')).toHaveTextContent('৳63.50'); // 300 - 236.50
+    fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
+    await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(1));
+    const body = api.calls('POST /payments')[0].body;
+    expect(body).toMatchObject({ method: 'cash', tendered: 30000, tip: 2150 });
+    expect(body).not.toHaveProperty('amount');
+  });
+
+  test('no tip sends no tip field at all; the receipt of a tipped payment lists the tip', async () => {
+    const api = open();
+    await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
+    fireEvent.change(cashField(), { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
+    await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(1));
+    expect(api.calls('POST /payments')[0].body).not.toHaveProperty('tip');
+    await screen.findByTestId('pay-success');
+    const printed = document.querySelector('[data-print-bill]');
+    expect(printed).toHaveTextContent('টিপ');
+    expect(printed.textContent.replace(/\s/g, '')).toContain('৳21.50'); // the response carried tip 2150
+  });
+
+  test('a typed tip: more than the bill is caught on the spot, a fair one goes out in paisa', async () => {
+    const api = open();
+    await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
+    fireEvent.click(screen.getByRole('button', { name: 'অন্য পরিমাণ' }));
+    fireEvent.change(screen.getByLabelText('টিপের পরিমাণ (টাকা)'), { target: { value: '2150' } }); // a typo with extra zeros
+    expect(await screen.findByText('টিপ বিলের বেশি হতে পারবে না')).toBeInTheDocument();
+    fireEvent.change(cashField(), { target: { value: '99999' } });
+    expect(screen.getByRole('button', { name: 'পেমেন্ট নিন' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('টিপের পরিমাণ (টাকা)'), { target: { value: '20' } });
+    expect(screen.queryByText('টিপ বিলের বেশি হতে পারবে না')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
+    await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(1));
+    expect(api.calls('POST /payments')[0].body.tip).toBe(2000);
+  });
+
+  test('retrying the same tipped payment keeps its key; changing the tip makes a different payment with a new key', async () => {
+    let n = 0;
+    const api = open({ 'POST /payments': () => (++n <= 2 ? apiError(500, 'INTERNAL') : [201, { payment: payment(), orders: [{ id: 'o1', status: 'paid', paidAt: 'x' }], session: { id: 's1', status: 'closed' } }]) });
+    await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
+    fireEvent.click(screen.getByRole('button', { name: '5%' }));
+    fireEvent.change(cashField(), { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
+    await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'পেমেন্ট নিন' }));
+    await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(2));
+    const [a, b] = api.calls('POST /payments').map((c) => c.body);
+    expect(b.idempotencyKey).toBe(a.idempotencyKey);
+    expect(b.tip).toBe(1075);
+    fireEvent.click(screen.getByRole('button', { name: '10%' }));
+    fireEvent.click(screen.getByRole('button', { name: 'পেমেন্ট নিন' }));
+    await waitFor(() => expect(api.calls('POST /payments')).toHaveLength(3));
+    const c = api.calls('POST /payments')[2].body;
+    expect(c.tip).toBe(2150);
+    expect(c.idempotencyKey).not.toBe(a.idempotencyKey);
+  });
+
+  test('"split per person" is a calculator: closed until asked, shares add up (bill + tip), and it says the payment is recorded once', async () => {
+    const api = open();
+    await screen.findByRole('button', { name: 'পেমেন্ট নিন' });
+    expect(screen.queryByText('জনপ্রতি কত')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'জনপ্রতি ভাগ করুন' }));
+    const panel = screen.getByText('জনপ্রতি কত').closest('section');
+    expect(within(panel).getByRole('status')).toHaveTextContent('2'); // two people to start with
+    expect(panel).toHaveTextContent('৳107.50'); // 215 / 2
+    fireEvent.click(within(panel).getByRole('button', { name: 'একজন বাড়ান' }));
+    expect(panel).toHaveTextContent('2 জন');
+    expect(panel).toHaveTextContent('৳71.67');
+    expect(panel).toHaveTextContent('৳71.66'); // 21500 / 3 does not divide: two pay one paisa more
+    fireEvent.click(screen.getByRole('button', { name: '10%' }));
+    expect(panel).toHaveTextContent('৳78.84'); // (21500 + 2150) / 3 = 7883.33 -> 7884, 7883, 7883
+    expect(within(panel).getByText(/একবারই রেকর্ড হবে/)).toBeInTheDocument();
+    expect(api.calls('POST /payments')).toHaveLength(0); // splitting sends nothing
+    fireEvent.click(within(panel).getByRole('button', { name: 'বন্ধ করুন' }));
+    expect(screen.queryByText('জনপ্রতি কত')).not.toBeInTheDocument();
   });
 });
 

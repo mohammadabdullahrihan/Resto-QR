@@ -196,11 +196,19 @@ describe('POST /public/chat/message', () => {
     expect(sentBody(fetchSpy).generationConfig.thinkingConfig).toBeUndefined(); // only the 2.5 flash family gets the thinking switch
   });
 
+  test('the 2.5 flash family gets thinking switched off, so the whole token cap is answer', async () => {
+    env.GEMINI_MODEL = 'gemini-2.5-flash';
+    const fetchSpy = mockFetch();
+    await ask(await startChat());
+    expect(sentBody(fetchSpy).generationConfig).toMatchObject({ maxOutputTokens: 1600, thinkingConfig: { thinkingBudget: 0 } });
+  });
+
   test('uses a low temperature and the 1600-token cap, and carries the grounding rules', async () => {
     const fetchSpy = mockFetch();
     await ask(await startChat(), { message: 'কত টাকা লাগবে?' });
     const body = sentBody(fetchSpy);
-    expect(body.generationConfig).toMatchObject({ maxOutputTokens: 1600, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } });
+    expect(body.generationConfig).toMatchObject({ maxOutputTokens: 1600, temperature: 0.3 });
+    expect(body.generationConfig.thinkingConfig).toBeUndefined(); // the default model does not need the switch (only the 2.5 flash family does)
     const system = body.systemInstruction.parts[0].text;
     expect(system).toMatch(/automated assistant/);
     expect(system).toMatch(/Never invent a price/);
@@ -218,7 +226,7 @@ describe('POST /public/chat/message', () => {
     const text = sentBody(fetchSpy, 1).systemInstruction.parts[0].text;
     expect(text).toContain('999 taka per month per restaurant');
     expect(text).toContain('regular price is 1,999 taka');
-    expect(text).toMatch(/ends on \d{4}-\d{2}-\d{2}/);
+    expect(text).toMatch(/ends on \d{1,2} [A-Z][a-z]+ \d{4}/); // in words, as the prompt's own rules ask the model to write dates
   });
 
   test("the visitor's name, phone and token are NEVER sent to the model", async () => {

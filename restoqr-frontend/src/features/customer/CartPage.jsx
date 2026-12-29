@@ -6,7 +6,7 @@ import { Banner, Button, EmptyState, Illustration, Input, LoadingStatus, Money, 
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, orderPayload, useCartStore } from '../../stores/cartStore.js';
-import { usePlaceOrder } from './api.js';
+import { usePlaceOrder } from './orderApi.js';
 import { useCustomer } from './context.js';
 import Plate from './Plate.jsx';
 import { estimate, localName, resolveLine, useOnline, usePageTitle } from './util.js';
@@ -292,6 +292,8 @@ export default function CartPage() {
             onChange={(e) => useCartStore.getState().setTableNote(e.target.value)}
           />
         </div>
+
+        {table.kind === 'takeaway' && <Banner tone="info">{t('customer.takeaway.cartNote')}</Banner>}
 
         {totals && (
           <section className="surface-soft p-5" aria-labelledby="cart-summary">

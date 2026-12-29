@@ -5,6 +5,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { placeCall } from '../calls/calls.service.js';
 import { CALL_TYPES } from '../../models/enums.js';
 import { wrap } from '../../utils/http.js';
+import { notFound } from '../../utils/errors.js';
 
 const router = Router();
 router.use(authenticateTable);
@@ -17,6 +18,7 @@ router.post(
   requireFreshTable,
   validateBody(callSchema),
   wrap(async (req, res) => {
+    if (req.table.takeaway) throw notFound(); // nobody to call to the counter's link (D98)
     const { call } = await placeCall(req.table.id, req.body.type);
     res.status(201).json({ call: { id: String(call._id), type: call.type, at: call.createdAt } });
   }),

@@ -40,7 +40,7 @@ async function authTable(token) {
   // guestEpoch) must not receive the next party's live events either, so it gets no socket at all.
   if (!session || typeof session !== 'object') throw new Error('UNAUTHORIZED');
   if ((p.ge ?? 0) !== (session.table.guestEpoch ?? 0)) throw new Error('UNAUTHORIZED');
-  return { kind: 'table', tableId: String(p.tableId), restaurantId: String(p.restaurantId), exp: p.exp };
+  return { kind: 'table', takeaway: session.table.kind === 'takeaway', tableId: String(p.tableId), restaurantId: String(p.restaurantId), exp: p.exp };
 }
 
 export function initSockets(httpServer) {
@@ -65,7 +65,8 @@ export function initSockets(httpServer) {
 
   io.on('connection', (socket) => {
     const who = socket.data.who;
-    const rooms = who.kind === 'staff' ? roomsForRole(who.role) : [ROOMS.table(who.tableId)];
+    // A takeaway guest shares the link with strangers, so there is no room for them: their page polls instead (D98).
+    const rooms = who.kind === 'staff' ? roomsForRole(who.role) : who.takeaway ? [] : [ROOMS.table(who.tableId)];
     for (const room of rooms) socket.join(roomName(who.restaurantId, room));
     socket.join(`rest:${who.restaurantId}`); // every socket of the restaurant, used only to drop them on suspension
     if (who.kind === 'staff') socket.join(`u:${who.userId}`);

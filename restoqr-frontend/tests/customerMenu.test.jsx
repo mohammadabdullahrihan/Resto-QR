@@ -147,6 +147,20 @@ describe('C1 menu', () => {
     expect(within(sheet).getByRole('button', { name: /কার্টে যোগ করুন/ })).toBeDisabled();
   });
 
+  test('item sheet: a dish with allergens lists them in the guest\'s language; one without shows no allergen line', async () => {
+    const categories = [{ id: 'c1', nameBn: 'ভাত', nameEn: 'Rice', items: [item({ allergens: ['milk', 'peanuts'] }), item({ id: 'i2', nameBn: 'তেহারি', nameEn: null, allergens: [] })] }];
+    mockApi({ [ENTRY]: entryBody({ categories }) });
+    renderCustomer();
+    fireEvent.click(await screen.findByRole('button', { name: /কাচ্চি বিরিয়ানি/ }));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText('অ্যালার্জি: দুধ, চীনাবাদাম।')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /তেহারি/ }));
+    const second = await screen.findByRole('dialog');
+    expect(within(second).queryByText(/অ্যালার্জি/)).not.toBeInTheDocument();
+  });
+
   test('empty menu', async () => {
     mockApi({ [ENTRY]: entryBody({ categories: [] }) });
     renderCustomer();

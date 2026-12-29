@@ -997,6 +997,18 @@
   .animate-ring { animation: rq-ring 1.8s ease-out infinite; }
 }
 
+/* The in-app QR scanner (D99): a soft band sweeps down the camera view, its lower edge is the scan line. Transform only; hidden for reduced motion. */
+@keyframes rq-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@utility scan-sweep {
+  background-image: linear-gradient(to bottom, transparent, var(--brand-soft));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan-sweep { animation: rq-scan 2.2s var(--ease-standard) infinite alternate; }
+}
+
 /* ---- Staff/admin polish (D42) ---- */
 /* The soft resting shadow of list cards (SoftCard in components/staff): wide, low, warm. The one card to look at uses elevate-lg. */
 :root { --elevation-soft: 0 1px 2px rgb(60 28 8 / 0.05), 0 12px 28px -10px rgb(60 28 8 / 0.16); }

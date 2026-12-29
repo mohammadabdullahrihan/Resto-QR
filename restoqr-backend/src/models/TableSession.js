@@ -6,6 +6,8 @@ const tableSessionSchema = new mongoose.Schema(
   {
     restaurantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', required: true },
     tableId: { type: mongoose.Schema.Types.ObjectId, ref: 'Table', required: true },
+    // 'main' for a dining table (one shared party). A takeaway order opens its own session with its own key (D98), so the unique index below still holds one open session per party.
+    partyKey: { type: String, default: 'main', maxlength: 80 },
     status: { type: String, enum: SESSION_STATUSES, default: 'open' },
     // true while status ≠ closed. A separate field because partial indexes cannot express "≠".
     isOpen: { type: Boolean, default: true },
@@ -26,12 +28,23 @@ tableSessionSchema.pre('validate', function () {
 
 tableSessionSchema.index({ restaurantId: 1, tableId: 1, closedAt: 1 });
 // At most ONE open session per table, enforced by the database, not by hope.
-tableSessionSchema.index({ restaurantId: 1, tableId: 1 }, { unique: true, partialFilterExpression: { isOpen: true } });
+// (partyKey is part of the key since D98; rows written before it have none, which is one party per table as before)
+tableSessionSchema.index({ restaurantId: 1, tableId: 1, partyKey: 1 }, { unique: true, partialFilterExpression: { isOpen: true } });
 tableSessionSchema.index({ restaurantId: 1, isOpen: 1, openedAt: 1 });
 
 export const TableSession = mongoose.model('TableSession', tableSessionSchema);
 
 const isDuplicateKey = (e) => e?.code === 11000;
+
+/** The session of one takeaway order: created fresh, or found again when the same order retries. */
+export async function openTakeawaySession(tableId, clientOrderId) {
+  const partyKey = `tk:${clientOrderId}`;
+  return TableSession.findOneAndUpdate(
+    { tableId, partyKey, isOpen: true },
+    { $setOnInsert: { status: 'open', openedAt: new Date(), orderIds: [] } },
+    { upsert: true, returnDocument: 'after' },
+  );
+}
 
 /**
  * The open session of a table, creating it if there is none. Safe under concurrency: the partial
@@ -43,8 +56,8 @@ export async function openOrAttachSession(tableId, { session } = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await TableSession.findOneAndUpdate(
-        { tableId, isOpen: true },
-        { $setOnInsert: { status: 'open', openedAt: new Date(), orderIds: [] } },
+        { tableId, isOpen: true, partyKey: { $in: ['main', null] } },
+        { $setOnInsert: { status: 'open', openedAt: new Date(), orderIds: [], partyKey: 'main' } },
         { upsert: true, returnDocument: 'after', session },
       );
     } catch (e) {

@@ -346,3 +346,108 @@ describe('access, tenancy and audit', () => {
     expect(await runUnscoped(() => AuditLog.countDocuments({ action: 'payment.create' }, { unscoped: true }))).toBe(0);
   });
 });
+
+// ---- D97: tips ---------------------------------------------------------------------------------------------------
+// A tip is what the guest adds on top of the bill. It is not part of the sale: no VAT, not in the reports' gross or net,
+// and not refundable through the app. The cashier types it; the server only checks it is a sane whole number of paisa.
+describe('tips (D97)', () => {
+  const BILL = 17250; // one khichuri: 15000 + 5% VAT 750 + 10% service 1500
+
+  test('cash: the guest hands over bill + tip, the change is worked out from both, the sale amount is untouched', async () => {
+    const s = await setup();
+    const o = await s.served();
+    const res = await s.cash(await s.sessionOf(o), [o], 20000, { tip: 2000 });
+    expect(res.status).toBe(201);
+    expect(res.body.payment).toMatchObject({ method: 'cash', amount: BILL, tip: 2000, tendered: 20000, change: 750 });
+  });
+
+  test('cash: enough for the bill but not for the tip is refused, and nothing is recorded', async () => {
+    const s = await setup();
+    const o = await s.served();
+    const res = await s.cash(await s.sessionOf(o), [o], BILL, { tip: 1 });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.details[0]).toMatchObject({ path: 'tendered' });
+    expect(await s.count()).toBe(0);
+    expect(await s.status(o)).toBe('served');
+  });
+
+  test('bKash: the TrxID covers bill + tip; the stored amount is still just the bill', async () => {
+    const s = await setup();
+    const o = await s.served();
+    const res = await s.mobile(await s.sessionOf(o), [o], 'TRX1234567', 'bkash', { tip: 500 });
+    expect(res.status).toBe(201);
+    expect(res.body.payment).toMatchObject({ method: 'bkash', amount: BILL, tip: 500, trxId: 'TRX1234567' });
+  });
+
+  test('no tip is 0, whether it is left out or sent as 0', async () => {
+    const s = await setup();
+    const a = await s.served(s.table);
+    const b = await s.served(s.t2);
+    expect((await s.cash(await s.sessionOf(a), [a], BILL)).body.payment.tip).toBe(0);
+    expect((await s.cash(await s.sessionOf(b), [b], BILL, { tip: 0 })).body.payment.tip).toBe(0);
+  });
+
+  test.each([
+    ['a negative tip', -1],
+    ['a fraction of a paisa', 10.5],
+    ['text', '500'],
+    ['more than the bill (a typo with an extra zero)', BILL + 1],
+  ])('refuses %s', async (_name, tip) => {
+    const s = await setup();
+    const o = await s.served();
+    const res = await s.cash(await s.sessionOf(o), [o], 99999, { tip });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await s.count()).toBe(0);
+  });
+
+  test('a tip as large as the bill is allowed (the cap is "not more than the bill")', async () => {
+    const s = await setup();
+    const o = await s.served();
+    expect((await s.cash(await s.sessionOf(o), [o], BILL * 2, { tip: BILL })).status).toBe(201);
+  });
+
+  test('a retry with the same key and tip is the same payment; the same key with another tip is refused', async () => {
+    const s = await setup();
+    const o = await s.served();
+    const sessionId = await s.sessionOf(o);
+    const idempotencyKey = key();
+    const body = { sessionId, orderIds: [o.id], method: 'cash', tendered: 20000, tip: 2000, idempotencyKey };
+    const first = await s.pay(body);
+    const again = await s.pay(body);
+    expect([first.status, again.status]).toEqual([201, 200]);
+    expect(again.body.payment.id).toBe(first.body.payment.id);
+    expect((await s.pay({ ...body, tip: 1000 })).status).toBe(409);
+    expect(await s.count()).toBe(1);
+  });
+
+  test('the audit row of the payment carries the tip', async () => {
+    const s = await setup();
+    const o = await s.served();
+    await s.cash(await s.sessionOf(o), [o], 20000, { tip: 2000 });
+    const row = await runUnscoped(() => AuditLog.findOne({ action: 'payment.create' }, null, { unscoped: true }).lean());
+    expect(row.after).toMatchObject({ amount: BILL, tip: 2000 });
+  });
+
+  test('the sales report counts tips apart: gross and net stay the sales, and another restaurant sees none of it', async () => {
+    const s = await setup();
+    const other = await setup('beta');
+    const o = await s.served();
+    await s.cash(await s.sessionOf(o), [o], 20000, { tip: 2000 });
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+    const mine = (await api(s.tok.owner, 'get', `/reports/sales?from=${day}&to=${day}`)).body;
+    expect(mine).toMatchObject({ gross: BILL, net: BILL, tips: 2000, tipCount: 1 });
+    const theirs = (await api(other.tok.owner, 'get', `/reports/sales?from=${day}&to=${day}`)).body;
+    expect(theirs).toMatchObject({ tips: 0, tipCount: 0 });
+  });
+
+  test('a refund can never go beyond the sale: the tip is not refundable here', async () => {
+    const s = await setup();
+    const o = await s.served();
+    const paid = (await s.cash(await s.sessionOf(o), [o], 20000, { tip: 2000 })).body.payment;
+    const res = await api(s.tok.cashier, 'post', '/refunds', { paymentId: paid.id, orderId: o.id, amount: BILL + 1, reasonCode: 'quality_issue' });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+  });
+});

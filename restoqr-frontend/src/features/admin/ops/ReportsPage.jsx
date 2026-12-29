@@ -100,6 +100,12 @@ export default function ReportsPage() {
               ))}
             </KpiGrid>
 
+            {data.tips > 0 && (
+              <p className="mt-3 text-sm text-text-2">
+                {t('ops.reports.tips', { count: data.tipCount })} <Money paisa={data.tips} /> {t('ops.reports.tipsNote')}
+              </p>
+            )}
+
             {empty && <p className="surface-flat mt-4 border-dashed p-6 text-center text-text-2">{t('ops.reports.empty')}</p>}
 
             {!empty && data.byDay.length > 1 && (

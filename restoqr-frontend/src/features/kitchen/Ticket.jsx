@@ -1,5 +1,6 @@
 import { AlertTriangle, Check, CheckCheck, Clock, Flame, Hourglass, Printer, StickyNote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { Button, cx } from '../../components/ui/index.js';
 import { elapsedSeconds, mmss } from '../../lib/format.js';
 import DishPhoto, { useDishPhotos } from '../../components/staff/DishPhoto.jsx';
@@ -47,7 +48,7 @@ export default function Ticket({ order, now, online, busy, onAdvance, onItemRead
     >
       <header className={cx('flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3', TONES[tone].head)}>
         <span className="text-2xl font-bold tabular-nums">{t('kitchen.orderNo', { orderNo: order.orderNo })}</span>
-        {order.tableLabel && <span className="rounded-lg bg-surface px-2.5 py-0.5 text-lg font-bold">{t('kitchen.table', { label: order.tableLabel })}</span>}
+        {order.tableLabel && <span className="rounded-lg bg-surface px-2.5 py-0.5 text-lg font-bold">{tableTitle(t, 'kitchen.table', order.tableLabel)}</span>}
         <span className={cx('ml-auto inline-flex items-center gap-1.5 text-xl font-bold tabular-nums', TONES[tone].text)}>
           <ToneIcon aria-hidden="true" className="size-5" />
           <span aria-hidden="true">{mmss(seconds)}</span>

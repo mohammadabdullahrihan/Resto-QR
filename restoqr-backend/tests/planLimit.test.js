@@ -44,7 +44,9 @@ async function world(plan = 'free') {
     const { order } = await place();
     const base = order.toObject();
     const docs = Array.from({ length: count - 1 }, (_, n) => {
-      const { _id, clientOrderId, ...rest } = base;
+      const rest = { ...base };
+      delete rest._id; // a fresh id and order number per copy
+      delete rest.clientOrderId;
       return { ...rest, ...over, orderNo: 1000 + n, _id: new (order._id.constructor)() };
     });
     if (docs.length) await Order.collection.insertMany(docs);

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { formatDateTime } from '../../lib/format.js';
 import { Money } from '../../components/ui/index.js';
 import { pageFor } from '../../lib/printPaper.js';
@@ -23,7 +24,7 @@ export default function PrintableBill({ restaurant, tableLabel, orders, payment,
     <div data-print-bill data-paper={paper} data-page={pageFor(paper, lines)} className="hidden w-full w-receipt print:block">
       <h2 className="text-center text-xl font-bold">{restaurant?.name}</h2>
       <p className="text-center">
-        {t('cashier.print.table', { label: tableLabel ?? '' })} · {formatDateTime(payment?.paidAt ?? new Date().toISOString())}
+        {tableTitle(t, 'cashier.print.table', tableLabel ?? '')} · {formatDateTime(payment?.paidAt ?? new Date().toISOString())}
       </p>
       <hr className="my-2 border-border-strong" />
       {orders.map((o) => (
@@ -49,6 +50,7 @@ export default function PrintableBill({ restaurant, tableLabel, orders, payment,
         <>
           <hr className="my-2 border-border-strong" />
           <p className="flex"><span className="flex-1">{t('cashier.print.paidWith')}</span><span>{t(`cashier.methods.${payment.method}`)}</span></p>
+          {payment.tip > 0 && <p className="flex"><span className="flex-1">{t('cashier.tip.title')}</span><Money paisa={payment.tip} /></p>}
           {payment.trxId && <p className="flex"><span className="flex-1">{t('cashier.pay.trx')}</span><span>{payment.trxId}</span></p>}
           {payment.tendered != null && (
             <>

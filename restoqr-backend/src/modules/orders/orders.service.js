@@ -1,11 +1,12 @@
 import { Order } from '../../models/Order.js';
 import { Table } from '../../models/Table.js';
 import { AuditLog } from '../../models/AuditLog.js';
-import { buildLines, totalsFor, toOrderItems } from './orderPricing.js';
+import { buildLines, etaOf, totalsFor, toOrderItems } from './orderPricing.js';
 import { emitOrderConfirmed, emitOrderRejected } from './orders.events.js';
 import { getTenantId } from '../../utils/tenantContext.js';
 import { AppError, badRequest, forbidden, notFound } from '../../utils/errors.js';
 import { emitOrderStatus } from './orders.events.js';
+import { consumeStock, restoreStock } from '../menu/stock.js';
 
 export const stateInvalid = () => new AppError(409, 'ORDER_STATE_INVALID', 'The order status has changed');
 
@@ -15,8 +16,8 @@ export const stateInvalid = () => new AppError(409, 'ORDER_STATE_INVALID', 'The 
  * Repeating the cancel of an already-customer-cancelled order is harmless (200), so a lost response
  * can simply be retried.
  */
-export async function cancelByCustomer(orderId, tableId) {
-  const own = await Order.findOne({ _id: orderId, tableId });
+export async function cancelByCustomer(orderId, tableId, { guestParty } = {}) {
+  const own = await Order.findOne({ _id: orderId, tableId, ...(guestParty && { guestParty }) });
   if (!own) throw notFound();
   if (own.status === 'cancelled' && !own.cancelledBy) return own;
 
@@ -85,13 +86,14 @@ export async function confirmOrder(req, id, { items } = {}) {
   if (items) {
     const lines = await buildLines(items, { reuse: order.items });
     const totals = totalsFor(lines, { vatPercent: order.vatPercentSnapshot, serviceChargePercent: order.serviceChargePercentSnapshot });
-    Object.assign(set, { items: toOrderItems(lines, totals), subtotal: totals.subtotal, vat: totals.vat, serviceCharge: totals.serviceCharge, total: totals.total });
+    Object.assign(set, { items: toOrderItems(lines, totals), etaMin: etaOf(lines), subtotal: totals.subtotal, vat: totals.vat, serviceCharge: totals.serviceCharge, total: totals.total });
   }
   const before = linesView(order);
   const confirmed = await Order.findOneAndUpdate({ _id: order._id, status: 'placed' }, { $set: set }, { returnDocument: 'after' });
   if (!confirmed) throw stateInvalid();
 
   if (items) await audit(req, 'order.edit', confirmed, before, linesView(confirmed));
+  await consumeStock(req.user.restaurantId, confirmed.items); // counted dishes go down now that the order is real (D95)
   const table = await tableOf(confirmed);
   emitOrderConfirmed(req.user.restaurantId, confirmed, table);
   emitOrderStatus(req.user.restaurantId, confirmed, { rooms: ['waiters'] });
@@ -153,6 +155,7 @@ export async function cancelOrder(req, id, { reasonCode, note }) {
     { returnDocument: 'after' },
   );
   if (!cancelled) throw stateInvalid();
+  if (from !== 'placed') await restoreStock(cancelled.items); // it had been counted at confirmation (D95)
   await audit(req, 'order.cancel', cancelled, { status: from }, { status: 'cancelled', ...(reasonCode && { reasonCode }), ...(note && { note }) });
   emitOrderStatus(req.user.restaurantId, cancelled, { rooms: from === 'placed' ? ['waiters'] : ['waiters', 'kitchen'] });
   return cancelled;

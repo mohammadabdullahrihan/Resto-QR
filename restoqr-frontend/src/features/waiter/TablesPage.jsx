@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Armchair, Bell, ChevronRight, CircleHelp, Plus, Receipt, ShoppingBag, Utensils } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import PageHeader from '../../components/PageHeader.jsx';
 import { m, SPRING, Stagger, StaggerItem } from '../../components/motion/index.js';
 import { Banner, Button, buttonClass, cx, EmptyState, Illustration, LoadingStatus, Money, Sheet, Skeleton, StatusChip } from '../../components/ui/index.js';
@@ -176,7 +177,7 @@ function TableSheet({ row, onClose }) {
       open
       exit
       onClose={onClose}
-      title={t('waiter.order.table', { label: table.label })}
+      title={tableTitle(t, 'waiter.order.table', table.label)}
       footer={
         <Link to={`/staff/waiter/new?table=${encodeURIComponent(table.id)}`} className={buttonClass({ variant: 'secondary', size: 'lg', className: 'w-full sm:w-auto' })}>
           <Plus aria-hidden="true" className="size-5" />

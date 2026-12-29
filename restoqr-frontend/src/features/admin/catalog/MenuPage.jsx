@@ -12,6 +12,8 @@ import { useOnline } from '../../../lib/syncQueue.js';
 import { useCategories, useDeleteItem, useMenuItems, useReorderCategories, useSaveCategory, useSetAvailability } from './api.js';
 import CategorySheet from './CategorySheet.jsx';
 import Thumb from './Thumb.jsx';
+
+const LOW_STOCK = 5; // at or below this many left the count is shown in the warning tone
 import { CategoryCover } from '../tiles.jsx';
 
 /** The dish photo, or a clear tinted tile that links to the editor where a photo can be added. */
@@ -47,6 +49,7 @@ function ItemRow({ item, index, online, onDelete }) {
             <p className="mt-1 flex flex-wrap items-center gap-2">
               <PriceTag paisa={item.price} size="md" />
               {!item.isAvailable && <Badge tone="warning">{t('catalog.items.soldOut')}</Badge>}
+              {item.stockQty != null && item.stockQty > 0 && <Badge tone={item.stockQty <= LOW_STOCK ? 'warning' : 'neutral'}>{t('catalog.items.stock', { count: item.stockQty })}</Badge>}
               {!item.isActive && (
                 <Badge icon={EyeOff} tone="neutral">
                   {t('catalog.items.hidden')}

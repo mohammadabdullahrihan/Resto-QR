@@ -43,6 +43,27 @@ describe('item form', () => {
     expect(body).not.toHaveProperty('nameEn');
   });
 
+  test('allergens round-trip: the form reads them from the item and the payload sends them', () => {
+    expect(blankForm('c1').allergens).toEqual([]);
+    expect(formFromItem({ id: 'i', categoryId: 'c1', nameBn: 'x', price: 100, isAvailable: true, isActive: true, allergens: ['milk', 'egg'] }).allergens).toEqual(['milk', 'egg']);
+    expect(formFromItem({ id: 'i', categoryId: 'c1', nameBn: 'x', price: 100, isAvailable: true, isActive: true }).allergens).toEqual([]); // an older item without the field
+    expect(toPayload({ ...valid, allergens: ['nuts'] }, { initial: valid, isNew: true }).allergens).toEqual(['nuts']);
+    expect(toPayload(valid, { initial: valid, isNew: false }).allergens).toEqual([]); // clearing them on edit is sent, not left out
+  });
+
+  test('stock: blank means not counted; digits in either script count; a bad number is caught; clearing an existing dish sends null', () => {
+    expect(blankForm('c1').stockQty).toBe('');
+    expect(formFromItem({ id: 'i', categoryId: 'c1', nameBn: 'x', price: 100, isAvailable: true, isActive: true, stockQty: 12 }).stockQty).toBe('12');
+    expect(formFromItem({ id: 'i', categoryId: 'c1', nameBn: 'x', price: 100, isAvailable: true, isActive: true }).stockQty).toBe('');
+    expect(toPayload(valid, { initial: valid, isNew: true })).not.toHaveProperty('stockQty'); // new and blank: say nothing
+    expect(toPayload({ ...valid, stockQty: '১২' }, { initial: valid, isNew: true }).stockQty).toBe(12);
+    expect(toPayload({ ...valid, stockQty: '0' }, { initial: valid, isNew: true }).stockQty).toBe(0); // zero is a real count, not blank
+    expect(toPayload(valid, { initial: valid, isNew: false }).stockQty).toBeNull();
+    for (const bad of ['-1', '1.5', 'abc', '10000']) expect(validateItem({ ...valid, stockQty: bad }, t)).toHaveProperty('stockQty');
+    expect(validateItem({ ...valid, stockQty: '' }, t)).toEqual({});
+    expect(validateItem({ ...valid, stockQty: '9999' }, t)).toEqual({});
+  });
+
   test('catches the bad fields', () => {
     const e = validateItem({ ...valid, nameBn: ' ', price: '0', categoryId: '', prepTimeMin: '999', variants: [{ key: 'a', name: '', delta: 'x' }] }, t);
     expect(Object.keys(e).sort()).toEqual(['categoryId', 'nameBn', 'prepTimeMin', 'price', 'variants.0.delta', 'variants.0.name']);

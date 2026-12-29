@@ -11,6 +11,7 @@ export const createPaymentSchema = z
     sessionId: objectId,
     orderIds: z.array(objectId).min(1).max(200),
     method: z.enum(PAYMENT_METHODS),
+    tip: z.number().int().min(0).max(MAX_PAISA).optional(), // what the guest adds on top, paisa (D97); the server refuses more than the bill
     tendered: z.number().int().min(0).max(MAX_PAISA).optional(), // cash handed over, paisa
     trxId: z.string().trim().toUpperCase().regex(TRX_ID, '8–12 letters or digits').optional(), // bKash / Nagad
     idempotencyKey: z.string().uuid(),

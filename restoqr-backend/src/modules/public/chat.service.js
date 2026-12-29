@@ -93,7 +93,7 @@ export async function askGemini({ systemPrompt, contents }, { timeoutMs = GEMINI
 
 /** Answer one typed question. `{ reply }` or `{ reply: null, unavailable: true }`; the frontend then shows the human hand-off. */
 export async function answerQuestion({ message, history, lang }) {
-  let fee = null;
+  let fee;
   try {
     fee = await currentFee();
   } catch {

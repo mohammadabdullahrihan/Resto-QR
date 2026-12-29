@@ -49,7 +49,15 @@
         "sold": "{{count}} sold"
       },
       "avgBill": "Average bill",
-      "updatedAt": "Updated {{time}}"
+      "updatedAt": "Updated {{time}}",
+      "yesterday": {
+        "title": "Yesterday",
+        "orders": "Orders",
+        "gross": "Sales",
+        "net": "Net",
+        "none": "There were no orders yesterday.",
+        "pace": "So far {{pct}}% of yesterday"
+      }
     },
     "refunds": {
       "title": "Refund approvals",
@@ -131,7 +139,9 @@
         "qty": "Units",
         "revenue": "Sales (before VAT)",
         "empty": "No items sold in this period"
-      }
+      },
+      "tips": "Tips: {{count}} payments, in all",
+      "tipsNote": "(not part of sales)"
     },
     "audit": {
       "title": "Audit log",
@@ -714,6 +724,18 @@
         "call": "Call us",
         "message": "I would like to add a new outlet to my restaurant."
       }
+    },
+    "feedback": {
+      "title": "Guest feedback",
+      "subtitle": "What guests said after their meal. Only you and the manager can see it. No name or phone number is taken.",
+      "averageLabel": "{{value}} out of 5",
+      "ratingLabel": "{{value}} out of 5",
+      "starsCount": "{{count}} star",
+      "total": "{{count}} ratings in all",
+      "noComment": "No comment",
+      "where": "Order #{{order}} · Table {{table}}",
+      "empty": "No feedback yet",
+      "emptyHint": "After an order is served the guest can rate it with stars on their own phone."
     }
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, CheckCheck, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { tableTitle } from '../../lib/tableTitle.js';
 import { Banner, Button, Card, cx, Input, LoadingStatus, Money, PriceTag, Sheet, Skeleton, Stepper, StatusChip, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { elapsedSeconds, formatTime } from '../../lib/format.js';
@@ -96,7 +97,7 @@ function ReviewBody({ order, tableLabel }) {
   const estimate = dirty ? estimateTotals(lines, order) : null;
   const shown = estimate ?? order;
   const label = tableLabel ?? '—';
-  usePageTitle(t('waiter.order.table', { label }));
+  usePageTitle(tableTitle(t, 'waiter.order.table', label));
   const { nameOfItem, nameOfLine } = useNames(menu.data?.items);
   const { remove, pending, undo } = useUndoRemove({ lines, setLines: setDraft, nameOf: nameOfLine, listRef, fallbackRef: headingRef });
 
@@ -147,7 +148,7 @@ function ReviewBody({ order, tableLabel }) {
 
       <header className="surface-flat mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
         <h1 ref={headingRef} tabIndex={-1} className="type-title">
-          {t('waiter.order.table', { label })}
+          {tableTitle(t, 'waiter.order.table', label)}
         </h1>
         <span className="text-base font-medium tabular-nums text-text-2">{t('waiter.order.no', { no: order.orderNo })}</span>
         <StatusChip status={order.status} />

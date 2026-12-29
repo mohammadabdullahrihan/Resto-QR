@@ -3,7 +3,7 @@
 > **Generated** from the Express route table by `npm run docs:api` (backend). Do not edit by hand: `tests/apiDocs.test.js` fails when this file and the code disagree.
 > Behaviour, status codes and response shapes are specified in `02_AppFlow.md` (§2.5 error codes, §3 state machines, §5 endpoints); this file is the complete list of routes and who may call them.
 
-105 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
+111 routes. Base path `/api/v1`. Errors are always `{ "error": { "code", "message", "details"? } }`. "Who" lists the roles that pass the route's role check; tenant isolation applies to everything except the platform (`superadmin`) and public routes.
 
 ## /
 
@@ -41,6 +41,13 @@
 | GET | `/api/v1/calls` | owner, manager, waiter, cashier (staff token) | query: status?: open\|handled, limit?: integer | — |
 | PATCH | `/api/v1/calls/:id/handle` | owner, manager, waiter, cashier (staff token) | params: id: string | — |
 
+## feedback
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/feedback` | owner, manager (staff token) | query: limit?: integer, cursor?: string | — |
+| GET | `/api/v1/feedback/summary` | owner, manager (staff token) | — | — |
+
 ## health
 
 | Method | Path | Who | Request | Limits |
@@ -64,10 +71,10 @@
 | PATCH | `/api/v1/menu/categories/:id` | owner, manager (staff token) | params: id: string<br>body: nameBn?: string, nameEn?: string, isActive?: boolean | — |
 | PUT | `/api/v1/menu/categories/order` | owner, manager (staff token) | body: ids: string[] | — |
 | GET | `/api/v1/menu/items` | owner, manager, cashier, waiter, kitchen (staff token) | query: categoryId?: string, active?: true\|false, available?: true\|false | — |
-| POST | `/api/v1/menu/items` | owner, manager (staff token) | body: categoryId: string, nameBn: string, nameEn?: string, descriptionBn?: string, price: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, tags?: string[] | — |
+| POST | `/api/v1/menu/items` | owner, manager (staff token) | body: categoryId: string, nameBn: string, nameEn?: string, descriptionBn?: string, price: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, stockQty?, tags?: string[], allergens?: string[] | — |
 | DELETE | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string | — |
 | GET | `/api/v1/menu/items/:id` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string | — |
-| PATCH | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string<br>body: categoryId?: string, nameBn?: string, nameEn?: string, descriptionBn?: string, price?: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, tags?: string[], sortOrder?: integer | — |
+| PATCH | `/api/v1/menu/items/:id` | owner, manager (staff token) | params: id: string<br>body: categoryId?: string, nameBn?: string, nameEn?: string, descriptionBn?: string, price?: integer, image?, variants?: object[], isAvailable?: boolean, isActive?: boolean, prepTimeMin?: integer, stockQty?, tags?: string[], allergens?: string[], sortOrder?: integer | — |
 | PATCH | `/api/v1/menu/items/:id/availability` | owner, manager, kitchen (staff token) | params: id: string<br>body: isAvailable: boolean | — |
 
 ## orders
@@ -96,7 +103,7 @@
 
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
-| POST | `/api/v1/payments` | owner, manager, cashier (staff token) | body: sessionId: string, orderIds: string[], method: cash\|bkash\|nagad\|card, tendered?: integer, trxId?: string, idempotencyKey: uuid | — |
+| POST | `/api/v1/payments` | owner, manager, cashier (staff token) | body: sessionId: string, orderIds: string[], method: cash\|bkash\|nagad\|card, tip?: integer, tendered?: integer, trxId?: string, idempotencyKey: uuid | — |
 
 ## public
 
@@ -110,7 +117,16 @@
 | POST | `/api/v1/public/orders` | table token | body: clientOrderId: uuid, items: object[], tableNote?: string | — |
 | GET | `/api/v1/public/orders/:id` | table token | params: id: string | — |
 | POST | `/api/v1/public/orders/:id/cancel` | table token | params: id: string | — |
-| GET | `/api/v1/public/r/:slug/t/:qrToken` | public | params: slug: string, qrToken: string | QR entry: 120 / 10 min / IP |
+| POST | `/api/v1/public/orders/:id/feedback` | table token | params: id: string<br>body: rating: integer, comment?: string | — |
+| GET | `/api/v1/public/r/:slug/t/:qrToken` | public | params: slug: string, qrToken: string<br>query: visitor?: string | QR entry: 120 / 10 min / IP |
+
+## push
+
+| Method | Path | Who | Request | Limits |
+|---|---|---|---|---|
+| GET | `/api/v1/push/config` | owner, manager, cashier, waiter, kitchen (staff token) | — | — |
+| DELETE | `/api/v1/push/subscribe` | owner, manager, cashier, waiter, kitchen (staff token) | body: endpoint: string | — |
+| POST | `/api/v1/push/subscribe` | owner, manager, cashier, waiter, kitchen (staff token) | body: endpoint: string, keys: object | — |
 
 ## refunds
 
@@ -186,7 +202,7 @@
 | Method | Path | Who | Request | Limits |
 |---|---|---|---|---|
 | GET | `/api/v1/tables` | owner, manager, cashier, waiter, kitchen (staff token) | query: active?: true\|false | — |
-| POST | `/api/v1/tables` | owner, manager (staff token) | body: label: string, section?: string, capacity?: integer | — |
+| POST | `/api/v1/tables` | owner, manager (staff token) | body: label: string, section?: string, capacity?: integer, kind?: dine\|takeaway | — |
 | DELETE | `/api/v1/tables/:id` | owner, manager (staff token) | params: id: string | — |
 | GET | `/api/v1/tables/:id` | owner, manager, cashier, waiter, kitchen (staff token) | params: id: string | — |
 | PATCH | `/api/v1/tables/:id` | owner, manager (staff token) | params: id: string<br>body: label?: string, section?: string, capacity?: integer, isActive?: boolean | — |
