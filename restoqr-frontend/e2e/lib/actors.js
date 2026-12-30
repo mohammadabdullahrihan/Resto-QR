@@ -63,7 +63,8 @@ export async function sendOrder(page) {
   await page.getByRole('link', { name: new RegExp(tr('customer.menu.viewCart')) }).click();
   await page.getByRole('button', { name: tr('customer.cart.send') }).click();
   await expect(page).toHaveURL(/\/order\//);
-  const heading = await page.getByRole('heading', { level: 1 }).textContent();
+  // The order page is a lazy chunk: until it arrives the shell shows the restaurant name as the h1, so wait for the "#<no>" one.
+  const heading = await page.getByRole('heading', { level: 1, name: /#\d+/ }).textContent();
   return Number(heading.replace(/\D/g, ''));
 }
 

@@ -690,6 +690,8 @@ async function main() {
   await mongoose.connect(uri);
   await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // indexes exist before the first request
   await seedDemoRestaurant();
+  // The free plan stops taking orders after 300 a month (D85: 409 PLAN_LIMIT), and this run places thousands: put the demo restaurant on a paid plan.
+  await runUnscoped(() => mongoose.model('Restaurant').updateMany({}, { $set: { plan: 'qr_basic' } }));
 
   child = fork(path.join(here, 'server.mjs'), [], { execArgv: process.env.PERF_CPUPROF ? ['--cpu-prof', `--cpu-prof-dir=${process.env.PERF_CPUPROF}`] : [], env: { ...process.env, MONGODB_URI: uri }, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
   const port = await new Promise((resolve, reject) => {

@@ -40,7 +40,7 @@ test('E5: kitchen sells a dish out, a manager changes a price, staff follow live
   await expect(lassiSwitch).toHaveAttribute('aria-checked', 'false');
 
   // --- the manager changes a price ------------------------------------------------------------------------------------
-  await manager.getByRole('link', { name: 'বোরহানি' }).click();
+  await manager.getByRole('link', { name: 'বোরহানি', exact: true }).click();
   await manager.getByLabel(literal(tr('catalog.editor.price'))).fill('75');
   await manager.getByRole('button', { name: tr('catalog.editor.save') }).click();
   await expect(manager.getByText(tr('catalog.editor.saved')).first()).toBeVisible();

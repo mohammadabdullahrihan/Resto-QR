@@ -33,7 +33,8 @@ const security = [
   '  X-Frame-Options: DENY',
   '  X-Content-Type-Options: nosniff',
   '  Referrer-Policy: no-referrer', // customer URLs carry the table QR token
-  '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()',
+  // camera=(self): the guest scan page /r/scan (D99) reads the table QR with the phone camera; no other origin may use it.
+  '  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()',
   '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
 ];
 const body = [
@@ -45,6 +46,13 @@ const body = [
   '',
   // Private areas: robots.txt stops crawlers reading them, this stops a leaked link from being listed in search results.
   ...['/admin/*', '/staff/*', '/super/*', '/r/*', '/login', '/2fa', '/change-password', '/offline'].flatMap((p) => [p, '  X-Robots-Tag: noindex, nofollow', '']),
+  // Netlify would serve .webmanifest as application/octet-stream; browsers expect the manifest type (D99).
+  '/guest.webmanifest',
+  '  Content-Type: application/manifest+json',
+  '',
+  '/manifest.webmanifest',
+  '  Content-Type: application/manifest+json',
+  '',
   '/sw.js',
   '  Cache-Control: no-cache',
   '',

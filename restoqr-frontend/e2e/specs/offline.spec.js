@@ -55,7 +55,7 @@ test('offline: a waiter order is queued on the device and syncs once when the co
   const { context, page } = await pinActor(browser, 'waiter');
   await page.getByRole('link', { name: tr('waiter.nav.newOrder') }).first().click(); // loads tables + menu: they are cached on the device
   await expect(page.getByRole('button', { name: /সাদা ভাত/ })).toBeVisible();
-  await page.getByRole('link', { name: tr('waiter.nav.inbox') }).click();
+  await page.getByRole('link', { name: tr('waiter.nav.inbox'), exact: true }).click();
   await withServiceWorker(page);
   await expect(page.getByRole('link', { name: tr('waiter.nav.newOrder') }).first()).toBeVisible(); // signed in again after the reload: only now cut the line
 
@@ -69,7 +69,7 @@ test('offline: a waiter order is queued on the device and syncs once when the co
   await expect(page.getByText(tr('waiter.queue.orderRow', { table: tr('waiter.order.table', { label: '3' }), count: 3 }))).toBeVisible();
   await expect(page.getByText(tr('waiter.queue.waiting'), { exact: true })).toBeVisible();
   await page.getByRole('link', { name: tr('waiter.nav.tables') }).click();
-  await page.getByRole('link', { name: tr('waiter.nav.inbox') }).click();
+  await page.getByRole('link', { name: tr('waiter.nav.inbox'), exact: true }).click();
   await expect(page.getByText(tr('offline.pending', { count: 1 }))).toBeVisible();
 
   // Connection back: the order is sent, the badge and the queue go away, and the order is on the floor exactly once.

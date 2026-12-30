@@ -15,7 +15,7 @@ test('E6: an order taken offline is synced and appears once on the kitchen board
   const { context, page: waiter } = await pinActor(browser, 'waiter');
   await waiter.getByRole('link', { name: tr('waiter.nav.newOrder') }).first().click(); // caches tables + menu on this device
   await expect(waiter.getByRole('button', { name: /সাদা ভাত/ })).toBeVisible();
-  await waiter.getByRole('link', { name: tr('waiter.nav.inbox') }).click();
+  await waiter.getByRole('link', { name: tr('waiter.nav.inbox'), exact: true }).click();
 
   // No connection: the order is queued, the kitchen hears nothing.
   await context.setOffline(true);
