@@ -1,16 +1,17 @@
 // Usage: npm run seed:sample:live -- --live             (put the "padmapar" sample restaurant into the REAL database in MONGODB_URI)
 //        npm run seed:sample:live -- --live --remove    (delete it again, with everything it owns)
+//        npm run seed:sample:live -- --live --photos    (give an existing live sample's dishes their photos; changes nothing else)
 // Owner decision (06_Plan D103): the sample restaurant must be testable on the live site. Unlike `seed:sample` this one
 // is allowed to write to a hosted database, so it never uses the public sample password or PINs: it makes a fresh random
-// password and random PINs on every run and prints them ONCE at the end (nothing is stored in a file). It also leaves out
-// the dev-server dish photos. It replays ~1,000 requests through the app against the hosted database, so it takes minutes.
+// password and random PINs on every run and prints them ONCE at the end (nothing is stored in a file). The dish photos are the
+// ones in the web app's public/sample-dishes. It replays ~1,000 requests through the app against the hosted database, so it takes minutes.
 // The data is invented, but it counts in the platform totals the super admin sees; --remove takes all of it out.
 process.env.LOG_LEVEL ??= 'error';
 import crypto from 'node:crypto';
 const { env } = await import('../config/env.js');
 const { connectDb, disconnectDb } = await import('../config/db.js');
 const { default: mongoose } = await import('../config/mongoose.js');
-const { seedSampleRestaurant, removeSampleRestaurant } = await import('./seedSample.js');
+const { seedSampleRestaurant, removeSampleRestaurant, addSamplePhotos } = await import('./seedSample.js');
 const { SAMPLE, SAMPLE_STAFF } = await import('./sampleData.js');
 
 if (!process.argv.includes('--live')) {
@@ -37,6 +38,13 @@ const staff = SAMPLE_STAFF.map((s) => ({ ...s, ...(s.pin && { pin: uniquePin() }
 
 await connectDb();
 console.log(`Database: ${mongoose.connection.host} / ${mongoose.connection.name}`);
+
+if (process.argv.includes('--photos')) {
+  const n = await addSamplePhotos();
+  console.log(n === null ? `"${SAMPLE.slug}" does not exist there.` : `Gave ${n} dishes of "${SAMPLE.slug}" their photo (dishes that already had one were left alone).`);
+  await disconnectDb();
+  process.exit(0);
+}
 
 if (process.argv.includes('--remove')) {
   const n = await removeSampleRestaurant();

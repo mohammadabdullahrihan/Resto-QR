@@ -108,19 +108,18 @@ async function removeSample(restaurantId) {
   }
 }
 
-// Dev-only dish photos: frontend/dev-assets/sample-dishes (stock photos, credits next to them), served by the Vite dev server
-// at /sample-dishes/. Missing folder or file = the dish simply has no photo.
+// Sample dish photos: restoqr-frontend/public/sample-dishes (CC0 stock photos, credits next to them), served by the web app itself at
+// /sample-dishes/ (Vite in development, the site in production). Missing folder or file = the dish simply has no photo.
 let PHOTOS = {};
 try {
-  PHOTOS = JSON.parse(fs.readFileSync(new URL('../../../restoqr-frontend/dev-assets/sample-dishes/map.json', import.meta.url), 'utf8'));
+  PHOTOS = JSON.parse(fs.readFileSync(new URL('../../../restoqr-frontend/public/sample-dishes/map.json', import.meta.url), 'utf8'));
 } catch {
   /* no photos available */
 }
 const photoFor = (item) => (PHOTOS[item.nameEn] ? { publicId: `sample/${PHOTOS[item.nameEn]}`, url: `/sample-dishes/${PHOTOS[item.nameEn]}`, width: 800, height: 600 } : null);
 
 // `live` is for scripts/seed-sample-live.js only: it writes to a real (hosted) database, so the caller must pass its own
-// strong `password` and `staff` list (random PINs); the public sample password is never used there, and the dev-server
-// dish photos are left out (they would be broken links on a live site).
+// strong `password` and `staff` list (random PINs); the public sample password is never used there.
 export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset = false, log = () => {}, live = false, password = SAMPLE_PASSWORD, staff = SAMPLE_STAFF } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('The sample restaurant is for development only.');
   if (live && (password === SAMPLE_PASSWORD || staff === SAMPLE_STAFF)) throw new Error('A live sample needs its own password and PINs.');
@@ -132,7 +131,7 @@ export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset =
     }
   }
   process.env.RATE_LIMIT_OFF = '1'; // ~1,000 requests in a few seconds; the limiter exists to stop strangers, not the seed
-  const base = await createFoundation({ staff, password, photos: !live });
+  const base = await createFoundation({ staff, password, photos: true });
   if (!base) return { created: false };
   log(`Created ${SAMPLE.name}: ${base.items.length} dishes, ${base.tables.length} tables, ${staff.length} people. Replaying ${days} days of trade…`);
 
@@ -340,4 +339,24 @@ export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset =
   } finally {
     await new Promise((r) => server.close(r));
   }
+}
+
+/**
+ * Give the existing sample restaurant's dishes their photos (a live sample made before D106 has none). Only touches the `image` of
+ * dishes that have none, matched by their English name; returns how many were set. Nothing else is changed.
+ */
+export async function addSamplePhotos() {
+  const restaurant = await runUnscoped(() => Restaurant.findOne({ slug: SAMPLE.slug }));
+  if (!restaurant) return null;
+  let set = 0;
+  await runWithTenant(restaurant._id, async () => {
+    for (const item of await MenuItem.find({ $or: [{ image: { $exists: false } }, { 'image.url': { $exists: false } }] })) {
+      const image = photoFor({ nameEn: item.nameEn });
+      if (!image) continue;
+      item.image = image;
+      await item.save();
+      set += 1;
+    }
+  });
+  return set;
 }

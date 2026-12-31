@@ -5,23 +5,6 @@ import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Dev only: the sample restaurant's dish photos (dev-assets/sample-dishes, see CREDITS.md there) are served at /sample-dishes/.
-// They are not in `public/`, so they never reach a production build or the service worker's precache.
-const devSampleDishes = () => ({
-  name: 'restoqr-dev-sample-dishes',
-  apply: 'serve',
-  configureServer(server) {
-    const dir = path.resolve(import.meta.dirname, 'dev-assets/sample-dishes');
-    server.middlewares.use('/sample-dishes', (req, res, next) => {
-      const file = path.join(dir, path.basename(decodeURIComponent((req.url ?? '').split('?')[0])));
-      if (!file.endsWith('.jpg') || !fs.existsSync(file)) return next();
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      return fs.createReadStream(file).pipe(res);
-    });
-  },
-});
-
 // Build only: the share-preview tags that need the site's own address (og:url, og:image, twitter:image). Link-preview robots do not run
 // scripts, so these must be in the HTML itself. Without a real https VITE_PUBLIC_APP_URL nothing is added (never a placeholder address).
 const seoHtml = () => {
@@ -55,7 +38,6 @@ const API = process.env.VITE_DEV_API_TARGET || 'http://localhost:5000';
 
 export default defineConfig({
   plugins: [
-    devSampleDishes(),
     seoHtml(),
     react(),
     tailwindcss(),

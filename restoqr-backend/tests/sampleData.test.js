@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { SAMPLE, SAMPLE_STAFF, SAMPLE_TABLES, SAMPLE_MENU, SAMPLE_PASSWORD } from '../src/scripts/sampleData.js';
 import { ROLES } from '../src/models/enums.js';
 
@@ -47,5 +48,15 @@ describe('sample restaurant data', () => {
   test('VAT and service charge are sensible percentages', () => {
     expect(SAMPLE.vatPercent).toBeGreaterThanOrEqual(0);
     expect(SAMPLE.serviceChargePercent).toBeLessThanOrEqual(20);
+  });
+  test('every dish has a photo that ships with the web app (public/sample-dishes), so the live sample menu is never bare (D106)', () => {
+    const dir = new URL('../../restoqr-frontend/public/sample-dishes/', import.meta.url);
+    const map = JSON.parse(fs.readFileSync(new URL('map.json', dir), 'utf8'));
+    for (const group of SAMPLE_MENU) {
+      for (const item of group.items) {
+        expect(map[item.nameEn]).toBeTruthy();
+        expect(fs.existsSync(new URL(map[item.nameEn], dir))).toBe(true);
+      }
+    }
   });
 });

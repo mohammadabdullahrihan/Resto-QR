@@ -78,6 +78,25 @@ describe('theme', () => {
     expect(getThemePref()).toBe('light');
     initTheme();
   });
+
+  test('a guest page (/r/...) with no saved choice is light even when the phone is dark; a saved choice still wins; staff pages follow the system', () => {
+    const real = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: q.includes('dark'), addEventListener() {}, removeEventListener() {} }); // the phone is in dark mode
+    try {
+      window.history.pushState({}, '', '/r/padmapar/t/abc');
+      expect(getThemePref()).toBe('light');
+      expect(resolveTheme()).toBe('light');
+      setThemePref('dark');
+      expect(resolveTheme()).toBe('dark');
+      localStorage.clear();
+      window.history.pushState({}, '', '/staff/waiter');
+      expect(getThemePref()).toBe('system');
+      expect(resolveTheme()).toBe('dark');
+    } finally {
+      window.matchMedia = real;
+      window.history.pushState({}, '', '/');
+    }
+  });
 });
 
 describe('api: offline and expired sessions', () => {

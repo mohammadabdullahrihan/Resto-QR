@@ -98,6 +98,7 @@ describe('C3 cart', () => {
     expect(useCartStore.getState().lines).toEqual([]);
     expect(localStorage.getItem('rq.cart.t1')).toBeNull();
     expect(localStorage.getItem('rq.lastOrder.t1')).toBe('o1');
+    expect(JSON.parse(localStorage.getItem('rq.orders.t1'))).toEqual(['o1']);
   });
 
   test('a network failure keeps the cart and the retry reuses the same clientOrderId', async () => {

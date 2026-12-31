@@ -6,19 +6,18 @@ import { errorCode } from '../../lib/errors.js';
 import { useLastOrder } from './orderApi.js';
 import { useCustomer } from './context.js';
 import Plate from './Plate.jsx';
-import { clearLastOrderId, getLastOrderId } from './session.js';
+import { getOrderIds, removeOrderId } from './session.js';
 
-/** "Your order" shortcut to the last order placed from this phone (tracking is a separate page and the menu is the home). */
-export default function LastOrder({ tableId }) {
+/** One order of this phone as a link to its tracking page; nothing once it is paid, cancelled or gone. */
+function OrderRow({ tableId, id, first }) {
   const { t } = useTranslation();
   const { base, byId } = useCustomer();
-  const [id] = useState(() => getLastOrderId(tableId));
   const { data: order, error, isLoading } = useLastOrder(id);
   useEffect(() => {
     // The order is gone (or was never this table's): forget it.
-    if (error && errorCode(error) === 'NOT_FOUND') clearLastOrderId(tableId);
-  }, [error, tableId]);
-  if (isLoading) return <Skeleton className="h-16 w-full rounded-3xl" />; // keeps the menu from jumping down when the shortcut appears
+    if (error && errorCode(error) === 'NOT_FOUND') removeOrderId(tableId, id);
+  }, [error, tableId, id]);
+  if (isLoading) return first ? <Skeleton className="h-16 w-full rounded-3xl" /> : null; // keeps the menu from jumping down when the shortcut appears
   if (!order || order.status === 'paid' || order.status === 'cancelled') return null;
   return (
     <Link to={`${base}/order/${order.id}`} className="surface-soft surface-interactive flex min-h-16 items-center gap-3 p-3">
@@ -30,5 +29,23 @@ export default function LastOrder({ tableId }) {
       <span className="min-w-0 flex-1 type-subheading">{t('customer.menu.lastOrder', { no: order.orderNo })}</span>
       <StatusChip status={order.status} />
     </Link>
+  );
+}
+
+/**
+ * "Your orders": every order placed from this phone at this table that is still going, newest first (D107: a second order used to
+ * push the first one off the screen). `exclude` leaves out the order whose page is open. Tracking is a separate page; the menu is the home.
+ */
+export default function LastOrder({ tableId, exclude = null, heading = null }) {
+  const [ids] = useState(() => getOrderIds(tableId));
+  const shown = ids.filter((id) => id !== exclude);
+  if (shown.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      {heading && <h2 className="type-subheading text-text-2">{heading}</h2>}
+      {shown.map((id, i) => (
+        <OrderRow key={id} tableId={tableId} id={id} first={i === 0} />
+      ))}
+    </div>
   );
 }

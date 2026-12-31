@@ -10,6 +10,7 @@ import { realtimeOff } from '../../lib/livePoll.js';
 import { useCartStore } from '../../stores/cartStore.js';
 import { useCancelOrder, useOrder } from './orderApi.js';
 import CallButton from './CallButton.jsx';
+import LastOrder from './LastOrder.jsx';
 import FeedbackCard from './FeedbackCard.jsx';
 import InstallCard from './InstallCard.jsx';
 import { useCustomer } from './context.js';
@@ -358,6 +359,9 @@ export default function OrderPage() {
           </Button>
         )}
       </div>
+
+      {/* The guest's other orders from this table stay one tap away (D107): a second order no longer hides the first. */}
+      <LastOrder tableId={table.id} exclude={orderId} heading={t('customer.order.otherOrders')} />
 
       <ConfirmDialog
         open={asking}

@@ -57,3 +57,29 @@ const lastOrderKey = (tableId) => `rq.lastOrder.${tableId}`;
 export const getLastOrderId = (tableId) => read(localStorage, lastOrderKey(tableId));
 export const setLastOrderId = (tableId, id) => write(localStorage, lastOrderKey(tableId), id);
 export const clearLastOrderId = (tableId) => drop(localStorage, lastOrderKey(tableId));
+
+// Every order this phone placed at the table, newest first (D107). One id was not enough: a second order overwrote the first, which then
+// vanished from the guest's screen. The single `lastOrder` key above stays in step (the newest) so older code and older phones keep working.
+const ordersKey = (tableId) => `rq.orders.${tableId}`;
+const MAX_ORDERS = 8;
+export function getOrderIds(tableId) {
+  let list = [];
+  try {
+    const raw = JSON.parse(read(localStorage, ordersKey(tableId)) ?? '[]');
+    if (Array.isArray(raw)) list = raw.filter((id) => typeof id === 'string' && id);
+  } catch {
+    /* a damaged value: start again from the newest id */
+  }
+  const last = getLastOrderId(tableId);
+  if (last && !list.includes(last)) list.unshift(last);
+  return list.slice(0, MAX_ORDERS);
+}
+export function addOrderId(tableId, id) {
+  write(localStorage, ordersKey(tableId), JSON.stringify([id, ...getOrderIds(tableId).filter((x) => x !== id)].slice(0, MAX_ORDERS)));
+  setLastOrderId(tableId, id);
+}
+export function removeOrderId(tableId, id) {
+  const rest = getOrderIds(tableId).filter((x) => x !== id);
+  write(localStorage, ordersKey(tableId), JSON.stringify(rest));
+  if (getLastOrderId(tableId) === id) (rest[0] ? setLastOrderId(tableId, rest[0]) : clearLastOrderId(tableId));
+}

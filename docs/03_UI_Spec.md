@@ -129,7 +129,7 @@ The fill stays the same in both themes because the white bKash logo is only legi
 ## 3. Theme rules (light / dark)
 
 - Implementation: `:root` defines **light** tokens; `[data-theme="dark"]` overrides. Theme is chosen by: stored user pref (`localStorage.theme` = `light|dark|system`) → else `prefers-color-scheme`. Set the attribute **before first paint** (inline script in `index.html`) to avoid flash.
-- **Per-surface defaults:** Customer = follows system. Waiter/Cashier/Admin = follows system. **KDS follows the user's choice too** (D39: it was forced dark before; the owner found that jarring and too large).
+- **Per-surface defaults:** Customer = **light until the guest chooses** (D106: a guest whose phone was in dark mode got a black menu; a saved choice still wins). Waiter/Cashier/Admin = follows system. **KDS follows the user's choice too** (D39: it was forced dark before; the owner found that jarring and too large).
 - Tailwind v4: map tokens in `@theme { --color-bg: var(--bg); … }` or declare semantic tokens in `:root`/`[data-theme=dark]` and expose via `@theme inline`. Components use `bg-bg`, `bg-surface`, `text-text`, `text-text-2`, `border-border`, `bg-primary text-primary-text` — **never** `dark:` variants for colour (tokens already switch).
 - Elevation: light mode uses the layered warm shadows of §5; dark mode redefines the same `--elevation-*` tokens as black shadows plus a 1 px top highlight (`inset 0 1px 0 rgb(255 255 255 / .04)`), so depth also comes from lighter surfaces and hairlines. Components never branch on the theme: `shadow-md` reads the token.
 - Images: no filter in dark mode. Logo has light and dark variants (`logo.url` + optional `logoDark.url`; fallback: render on a white pill).

@@ -6,7 +6,7 @@ import { LIMITS } from '../../lib/pricing.js';
 import { linesOf, useCartStore } from '../../stores/cartStore.js';
 import { useCustomer } from './context.js';
 import { PlusIcon } from './icons.jsx';
-import { getLastOrderId } from './session.js';
+import { getOrderIds } from './session.js';
 import Plate from './Plate.jsx';
 import Quiet from './Quiet.jsx';
 import { descriptionLang, localDescription, localName, nameLang, useOnline, usePageTitle } from './util.js';
@@ -96,7 +96,7 @@ export default function CustomerMenu() {
   const lines = useCartStore(linesOf(table.id));
   const [selected, setSelected] = useState(null);
   const [activeCat, setActiveCat] = useState(null);
-  const [hasLastOrder] = useState(() => Boolean(getLastOrderId(table.id)));
+  const [hasLastOrder] = useState(() => getOrderIds(table.id).length > 0);
   usePageTitle(null, restaurant.name);
 
   useEffect(() => {

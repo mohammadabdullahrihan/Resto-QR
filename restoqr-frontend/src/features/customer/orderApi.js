@@ -3,7 +3,7 @@ import { publicApi } from '../../lib/api.js';
 import { errorCode } from '../../lib/errors.js';
 import { useCustomer } from './context.js';
 import { useCartStore } from '../../stores/cartStore.js';
-import { getSessionToken, setLastOrderId } from './session.js';
+import { addOrderId, getSessionToken } from './session.js';
 
 // Query keys start with the area ('menu', 'orders') as the conventions ask. The customer calls only the
 // public endpoints (docs/api.md): the entry (api.js), /public/orders and /public/calls, all under the table token.
@@ -35,7 +35,7 @@ export function usePlaceOrder(tableId) {
     // Runs even if the page was left while the request was in flight (per-call callbacks do not): the order exists
     // on the server, so the cart must be emptied or a re-send of an edited cart would create a second order.
     onSuccess: (order) => {
-      setLastOrderId(tableId, order.id);
+      addOrderId(tableId, order.id);
       useCartStore.getState().clear();
     },
   });

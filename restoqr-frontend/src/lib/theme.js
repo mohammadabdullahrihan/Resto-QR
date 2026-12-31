@@ -7,9 +7,13 @@ const PREFS = ['light', 'dark', 'system'];
 const listeners = new Set();
 let forced = null; // a surface (the kitchen board) can pin a theme without touching the saved preference
 
+// A guest who scans a table QR (/r/...) has not chosen anything: they get the light menu even when their phone is in dark mode
+// (owner, D106: it opened black and looked wrong). A saved choice still wins, and staff screens keep following the system.
+const isGuestPage = () => typeof location !== 'undefined' && String(location.pathname ?? '').startsWith('/r/');
+
 export const getThemePref = () => {
   const saved = localStorage.getItem(KEY);
-  return PREFS.includes(saved) ? saved : 'system';
+  return PREFS.includes(saved) ? saved : isGuestPage() ? 'light' : 'system';
 };
 
 const systemDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;

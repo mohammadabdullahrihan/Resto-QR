@@ -77,7 +77,8 @@
         "paid": "The bill is paid. Thank you, see you again."
       },
       "eta": "Ready in about {{count}} min",
-      "etaSoon": "It is taking a little longer. The kitchen is on it."
+      "etaSoon": "It is taking a little longer. The kitchen is on it.",
+      "otherOrders": "Your other orders"
     },
     "feedback": {
       "title": "How was your meal?",

@@ -1,6 +1,6 @@
 # Sample dish photo credits
 
-These are stock photos used only to demonstrate the UI in the dev sample data (the invented "Padmapar" restaurant). They are not photos of that restaurant's food and are not shipped to production.
+These are stock photos used to demonstrate the UI in the sample data (the invented "Padmapar" restaurant, locally and on the live site, D106). They are not photos of that restaurant's food. They live in `public/`, so they are served at `/sample-dishes/` in development and shipped with every build (not precached by the service worker); the sample menu items point at them with a same-origin address.
 
 All photos come from the [WordPress Photo Directory](https://wordpress.org/photos/), where every submission is released under [CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/), so no attribution is required. Authors are listed anyway as a courtesy. Photos were resized to max 800 px and re-compressed to JPEG; some were cropped (mashed-potato, eggplant-bharta and dried-fish-bharta are three crops of one photo; rasmalai and firni are two crops of one photo; bhuna-khichuri, steamed-hilsa, mixed-vegetables, lentil-dal are crops). Dishes marked "Approximate" use a photo of a similar dish, not the exact dish. `map.json` lists the dish-to-file mapping, with `_approximate` naming the stand-ins.
 

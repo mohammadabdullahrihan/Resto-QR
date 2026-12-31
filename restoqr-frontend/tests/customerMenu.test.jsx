@@ -248,6 +248,42 @@ describe('C1 menu', () => {
   });
 });
 
+describe('two orders from one phone (D107)', () => {
+  test('placing a second order keeps the first: the menu lists both, newest first, each with its own link', async () => {
+    localStorage.setItem('rq.lastOrder.t1', 'o1'); // a phone from before the list existed
+    localStorage.setItem('rq.orders.t1', JSON.stringify(['o2', 'o1']));
+    sessionStorage.setItem(`rq.table.${SLUG}.${QR}`, TOKEN);
+    mockApi({
+      [ENTRY]: entryBody({ sessionToken: null }),
+      'GET /public/orders/:id': (url) =>
+        url.pathname.endsWith('/o2')
+          ? { order: { id: 'o2', orderNo: 13, status: 'placed', items: [], subtotal: 0, vat: 0, serviceCharge: 0, total: 0 } }
+          : { order: { id: 'o1', orderNo: 12, status: 'preparing', items: [], subtotal: 0, vat: 0, serviceCharge: 0, total: 0 } },
+    });
+    renderCustomer();
+    const second = await screen.findByRole('link', { name: /আপনার অর্ডার #13/ });
+    const first = await screen.findByRole('link', { name: /আপনার অর্ডার #12/ });
+    expect(second).toHaveAttribute('href', `${BASE}/order/o2`);
+    expect(first).toHaveAttribute('href', `${BASE}/order/o1`);
+    expect(second.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // newest on top
+  });
+
+  test('a finished order drops out of the list, the other stays', async () => {
+    localStorage.setItem('rq.orders.t1', JSON.stringify(['o2', 'o1']));
+    sessionStorage.setItem(`rq.table.${SLUG}.${QR}`, TOKEN);
+    mockApi({
+      [ENTRY]: entryBody({ sessionToken: null }),
+      'GET /public/orders/:id': (url) =>
+        url.pathname.endsWith('/o2')
+          ? { order: { id: 'o2', orderNo: 13, status: 'paid', items: [], subtotal: 0, vat: 0, serviceCharge: 0, total: 0 } }
+          : { order: { id: 'o1', orderNo: 12, status: 'preparing', items: [], subtotal: 0, vat: 0, serviceCharge: 0, total: 0 } },
+    });
+    renderCustomer();
+    expect(await screen.findByRole('link', { name: /আপনার অর্ডার #12/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /আপনার অর্ডার #13/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('C-ERR and failures', () => {
   test('an unknown or rotated QR shows the scan-again card, with no retry button', async () => {
     mockApi({ [ENTRY]: apiError(404, 'NOT_FOUND') });
