@@ -7,7 +7,7 @@ import { mockApi, renderScreen } from './helpers/render.jsx';
 // D96: alerts to a staff phone. The control only appears where the browser can do it and the server has keys; it asks the
 // person once, then registers the phone with the server. The worker file shows what the server sends and nothing else.
 const PUBLIC_KEY = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
-const SUB = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: vi.fn(async () => true) };
+const SUB = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', expirationTime: null, keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: vi.fn(async () => true) };
 
 let manager;
 let permission;

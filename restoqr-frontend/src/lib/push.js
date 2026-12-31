@@ -58,7 +58,9 @@ export function usePush() {
       const reg = await registration();
       if (!reg) return false;
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
-      await api('/push/subscribe', { method: 'POST', body: sub.toJSON() });
+      // Only what the server stores: `toJSON()` also has `expirationTime`, which a strict server body refuses (found live, D105).
+      const { endpoint, keys } = sub.toJSON();
+      await api('/push/subscribe', { method: 'POST', body: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } } });
       setState('on');
       return true;
     } catch {

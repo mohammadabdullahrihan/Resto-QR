@@ -88,6 +88,13 @@ describe('GET /push/config and subscribing', () => {
     expect(String(row.restaurantId)).toBe(String(A.restaurant._id));
   });
 
+  test('accepts what a real browser sends (toJSON() has expirationTime: null) and stores nothing extra', async () => {
+    const res = await request(app).post('/api/v1/push/subscribe').set(bearer(A.waiter.token)).send({ endpoint: fcm('real'), expirationTime: null, keys: KEYS });
+    expect(res.status).toBe(201);
+    const [row] = await stored();
+    expect(row.expirationTime).toBeUndefined();
+  });
+
   test.each([
     ['an address that is not a browser push service', { endpoint: 'https://169.254.169.254/x', keys: KEYS }],
     ['keys with odd characters', { endpoint: fcm('x'), keys: { p256dh: '<script>alert(1)</script>', auth: KEYS.auth } }],
