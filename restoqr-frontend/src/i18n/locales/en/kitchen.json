@@ -66,7 +66,9 @@
       "off": "Get new orders and calls on this phone, even when the app is closed.",
       "on": "On. This phone gets the news even when the app is closed.",
       "blocked": "Notifications are blocked in the browser. Allow them for this site in the browser settings.",
-      "failed": "Could not turn alerts on. Try again."
+      "failed": "Could not turn alerts on. Try again.",
+      "failed_worker": "The app is not ready yet. Reload the page and try again.",
+      "failed_service": "This browser cannot reach the phone alert service. Check the internet, use Chrome (in Brave, turn on ‘Google services for push messaging’ in settings)."
     }
   }
 }

@@ -16,7 +16,9 @@ export default function StaffPushToggle({ role, size = 'lg' }) {
   if (state === 'unavailable') return null;
 
   async function turnOn() {
-    if (!(await enable()) && state !== 'blocked') toast.error(t(`${role}.push.failed`));
+    const result = await enable();
+    if (result === 'worker' || result === 'service') toast.error(t(`${role}.push.failed_${result}`));
+    else if (result === 'server') toast.error(t(`${role}.push.failed`));
   }
   const on = state === 'on';
   return (

@@ -19,7 +19,9 @@ async function registration() {
 
 /**
  * `state`: 'off' (not asked or turned off) | 'on' | 'blocked' (the browser's permission is denied) | 'unavailable' (not supported,
- * or this server has no keys, or not yet known). `busy` while a request is going.
+ * or this server has no keys, or not yet known). `busy` while a request is going. `enable()` resolves to `true`, or the reason it
+ * failed: 'off'/'blocked' (the person said no), 'worker' (the app's worker is not ready), 'service' (the browser's push service
+ * could not be reached), 'server' (our server refused or was unreachable).
  */
 export function usePush() {
   const supported = pushSupported();
@@ -53,18 +55,26 @@ export function usePush() {
       const permission = await Notification.requestPermission(); // must come from a tap
       if (permission !== 'granted') {
         setState(permission === 'denied' ? 'blocked' : 'off');
-        return false;
+        return permission === 'denied' ? 'blocked' : 'off';
       }
       const reg = await registration();
-      if (!reg) return false;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
+      if (!reg) return 'worker';
+      let sub;
+      try {
+        sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
+      } catch (err) {
+        // The browser could not reach its own push service (a blocked or unsupported browser, no Google services, bad network).
+        console.warn('push: the browser refused to subscribe:', err?.name, err?.message);
+        return 'service';
+      }
       // Only what the server stores: `toJSON()` also has `expirationTime`, which a strict server body refuses (found live, D105).
       const { endpoint, keys } = sub.toJSON();
       await api('/push/subscribe', { method: 'POST', body: { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } } });
       setState('on');
       return true;
-    } catch {
-      return false;
+    } catch (err) {
+      console.warn('push: the server did not accept the subscription:', err?.status, err?.code);
+      return 'server';
     } finally {
       setBusy(false);
     }

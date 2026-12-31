@@ -94,11 +94,31 @@ describe('the alerts control', () => {
     expect(fetch.calls('POST /push/subscribe')).toHaveLength(0);
   });
 
-  test('when the browser cannot subscribe the guest sees a plain failure, and can try again', async () => {
+  test('each way it can fail says its own reason (the browser\'s push service, the app\'s worker, our server) and can be tried again', async () => {
+    // 1) the browser cannot reach its push service
     browser();
     mockApi({ 'GET /push/config': { publicKey: PUBLIC_KEY } });
-    show();
+    const first = show();
     manager.subscribe.mockRejectedValueOnce(new Error('push service error'));
+    fireEvent.click(await screen.findByRole('button', { name: 'ফোনে অ্যালার্ট চালু করুন' }));
+    expect(await screen.findByText(/অ্যালার্ট সার্ভিসের সাথে যুক্ত হতে পারছে না/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ফোনে অ্যালার্ট চালু করুন' })).toBeEnabled();
+    first.unmount();
+
+    // 2) the app's service worker is not installed yet
+    browser({ registered: true });
+    mockApi({ 'GET /push/config': { publicKey: PUBLIC_KEY } });
+    const second = show();
+    const button = await screen.findByRole('button', { name: 'ফোনে অ্যালার্ট চালু করুন' });
+    navigator.serviceWorker.getRegistration.mockResolvedValueOnce(undefined);
+    fireEvent.click(button);
+    expect(await screen.findByText(/অ্যাপ এখনো প্রস্তুত হয়নি/)).toBeInTheDocument();
+    second.unmount();
+
+    // 3) our server refuses the subscription
+    browser();
+    mockApi({ 'GET /push/config': { publicKey: PUBLIC_KEY }, 'POST /push/subscribe': [400, { error: { code: 'VALIDATION_ERROR', message: 'x' } }] });
+    show();
     fireEvent.click(await screen.findByRole('button', { name: 'ফোনে অ্যালার্ট চালু করুন' }));
     expect(await screen.findByText('অ্যালার্ট চালু করা যায়নি। আবার চেষ্টা করুন।')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ফোনে অ্যালার্ট চালু করুন' })).toBeEnabled();
