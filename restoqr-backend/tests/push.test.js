@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import crypto from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
@@ -6,7 +7,7 @@ import { startDb, stopDb, clearDb, bearer } from './helpers.js';
 import { seedWorld } from './apiWorld.js';
 import { PushSubscription } from '../src/models/PushSubscription.js';
 import { Table } from '../src/models/Table.js';
-import { isPushEndpoint, setTransport } from '../src/modules/push/push.service.js';
+import { isPushEndpoint, keepAlive, setTransport } from '../src/modules/push/push.service.js';
 import { runUnscoped } from '../src/utils/tenantContext.js';
 
 // D96: staff phones get an alert for a new order, a call and a kitchen ticket. Free Web Push from this server; off unless the
@@ -191,5 +192,28 @@ describe('when sending goes wrong, or is off', () => {
     expect((await place(A)).status).toBe(201);
     await settle(() => false);
     expect(sent).toEqual([]);
+  });
+});
+
+describe('on Vercel the alert outlives the response (D104)', () => {
+  const KEY = Symbol.for('@vercel/request-context');
+  afterEach(() => delete globalThis[KEY]);
+
+  test('the push work is handed to the platform\'s waitUntil, and the order still answers 201', async () => {
+    const waitUntil = jest.fn();
+    globalThis[KEY] = { get: () => ({ waitUntil }) };
+    await subscribe(A, 'waiter', fcm('w1'));
+    expect((await place(A)).status).toBe(201);
+    await settle(() => sent.length > 0);
+    expect(waitUntil).toHaveBeenCalled();
+    expect(waitUntil.mock.calls[0][0]).toBeInstanceOf(Promise);
+    expect(sent.length).toBeGreaterThan(0);
+  });
+
+  test('keepAlive returns the same promise, and does nothing without a request context or when the context throws', async () => {
+    const p = Promise.resolve(1);
+    expect(keepAlive(p)).toBe(p);
+    globalThis[KEY] = { get: () => { throw new Error('no context'); } };
+    expect(keepAlive(p)).toBe(p);
   });
 });

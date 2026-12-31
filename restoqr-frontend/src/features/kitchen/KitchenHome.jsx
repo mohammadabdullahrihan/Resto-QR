@@ -9,6 +9,7 @@ import { m, SPRING } from '../../components/motion/index.js';
 import { Banner, Button, cx, EmptyState, Illustration, LoadingStatus, Skeleton, toast } from '../../components/ui/index.js';
 import { errorMessage, isNetworkError } from '../../lib/errors.js';
 import { EVENTS } from '../../lib/events.js';
+import { useNewItems, usePolling } from '../../lib/livePoll.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { useStaffSound } from '../../lib/staffSound.js';
 import { useOnline } from '../../lib/syncQueue.js';
@@ -68,6 +69,9 @@ export default function KitchenHome() {
     [t],
   );
   useSocketEvent(EVENTS.ORDER_CONFIRMED, onConfirmed);
+  // No socket (06 D104): a ticket that appears in the polled board is announced the same way.
+  const polling = usePolling();
+  useNewItems(query.data, { active: polling, onNew: (o) => o.status === 'confirmed' && onConfirmed({ orderNo: o.orderNo }) });
 
   async function advance(order) {
     if (busy[order.id]) return;

@@ -6,6 +6,7 @@ import { AnimatedList, ListItem } from '../../components/staff/AnimatedList.jsx'
 import usePageTitle from '../../components/staff/usePageTitle.js';
 import { Banner, buttonClass, EmptyState, Illustration, TabPanel, Tabs } from '../../components/ui/index.js';
 import { EVENTS } from '../../lib/events.js';
+import { useNewItems, usePolling } from '../../lib/livePoll.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { useOnline } from '../../lib/syncQueue.js';
 import { useNow } from '../../lib/useNow.js';
@@ -32,6 +33,7 @@ export default function Inbox() {
   const online = useOnline();
   const labels = useTableLabels();
   const placed = useOrders(['placed']);
+  const polling = usePolling();
   const ongoing = useOrders(ACTIVE_STATUSES, { enabled: tab === 'ongoing' });
   const calls = useCalls('open');
   const { serve, servingId } = useServeAction();
@@ -40,6 +42,7 @@ export default function Inbox() {
   const [fresh, setFresh] = useState(() => new Set());
   const onNew = useCallback((p) => p?.id && setFresh((prev) => new Set(prev).add(p.id)), []);
   useSocketEvent(EVENTS.ORDER_NEW, onNew);
+  useNewItems(placed.data, { active: polling, onNew: (o) => onNew(o) });
 
   const tabs = [
     { id: 'new', label: tabLabel(InboxIcon, t('waiter.inbox.tabs.new')), badge: placed.data?.length || undefined },

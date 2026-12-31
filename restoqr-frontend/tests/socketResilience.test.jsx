@@ -265,7 +265,7 @@ const renderKitchen = () =>
     </QueryClientProvider>,
   );
 const articles = () => screen.queryAllByRole('article');
-const strip = () => screen.queryByText(i18n.t('live.down'));
+const strip = () => screen.queryByText(i18n.t('live.down', { seconds: 10 }));
 
 describe('P4-12 kitchen: socket down strip and backfill', () => {
   test('the strip shows while the live link is down and hides on reconnect, which refetches the board; no ticket is duplicated', async () => {
@@ -282,8 +282,8 @@ describe('P4-12 kitchen: socket down strip and backfill', () => {
 
     // the connection breaks; order 12 is confirmed while the kitchen cannot hear it
     await act(async () => socket.drop('transport close'));
-    expect(await screen.findByText(i18n.t('live.down'))).toBeInTheDocument();
-    expect(screen.getByText(i18n.t('live.down')).closest('[role="status"]')).toBeInTheDocument(); // announced politely, not as an alert
+    expect(await screen.findByText(i18n.t('live.down', { seconds: 10 }))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('live.down', { seconds: 10 })).closest('[role="status"]')).toBeInTheDocument(); // announced politely, not as an alert
     server = [ticket('o1', 11), ticket('o2', 12)];
     expect(articles()).toHaveLength(1); // not yet visible, the strip says why
 
@@ -325,7 +325,7 @@ describe('P4-12 kitchen: socket down strip and backfill', () => {
     signIn('tok-1');
     renderKitchen();
     await down();
-    expect(await screen.findByText(i18n.t('live.down'))).toBeInTheDocument();
+    expect(await screen.findByText(i18n.t('live.down', { seconds: 10 }))).toBeInTheDocument();
 
     await act(async () => {
       setOnline(false);
@@ -336,7 +336,7 @@ describe('P4-12 kitchen: socket down strip and backfill', () => {
       setOnline(true);
       window.dispatchEvent(new Event('online'));
     });
-    expect(await screen.findByText(i18n.t('live.down'))).toBeInTheDocument();
+    expect(await screen.findByText(i18n.t('live.down', { seconds: 10 }))).toBeInTheDocument();
   });
 });
 

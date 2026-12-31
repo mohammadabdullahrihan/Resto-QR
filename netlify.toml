@@ -14,6 +14,9 @@
   # Public origin of the API (not a secret). Only used by `npm run build:headers` for the CSP connect-src line.
   # If the API moves (Render, a VPS, a custom domain), change it here together with the /api redirect below.
   API_ORIGIN = "https://resto-qr-neon.vercel.app"
+  # The API is on Vercel, which cannot hold a socket open (06 D34, D104): the web app does not try to open one and every live list
+  # refreshes by itself every 10 s instead. Delete this line (or set it to "on") when the API moves to a host that runs Socket.IO (Render, a VPS).
+  VITE_REALTIME = "off"
 
 # 1) /api goes to the backend (Vercel). If the API moves (Render, a VPS, a custom domain), change only this host.
 [[redirects]]

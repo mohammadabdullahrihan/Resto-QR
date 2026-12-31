@@ -6,6 +6,7 @@ import { refreshSession } from './api.js';
 import { queryClient } from './queryClient.js';
 import { logout } from './auth.js';
 import { EVENTS } from './events.js';
+import { realtimeOff } from './livePoll.js';
 
 // Which cached lists a realtime event makes stale. Realtime only ever says "something changed":
 // the data itself always comes from the API, so the server stays the single source of truth.
@@ -34,6 +35,16 @@ export function useStaffSocket() {
   useEffect(() => {
     if (!signedIn || limited) return undefined;
     const { setStatus } = useSocketStore.getState();
+    if (realtimeOff()) {
+      // No socket server on this host: the lists poll (lib/livePoll.js). Coming back online refetches at once.
+      const refetch = () => queryClient.invalidateQueries();
+      setStatus('polling');
+      window.addEventListener('online', refetch);
+      return () => {
+        window.removeEventListener('online', refetch);
+        setStatus('idle');
+      };
+    }
     const socket = getSocket();
     let refreshedOnce = false;
 

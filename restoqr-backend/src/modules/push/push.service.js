@@ -48,12 +48,26 @@ export async function unsubscribe(user, endpoint) {
 }
 
 /**
+ * On Vercel the function is frozen as soon as the response is sent, which would drop an alert still on its way (D104). Vercel's own
+ * `waitUntil` keeps it running; it is reached through the request context Vercel puts on `globalThis` (the same hook the
+ * `@vercel/functions` package reads, so no dependency is added). Anywhere else there is no such context and this does nothing.
+ */
+export function keepAlive(promise) {
+  try {
+    globalThis[Symbol.for('@vercel/request-context')]?.get?.()?.waitUntil?.(promise);
+  } catch {
+    /* no request context: the process stays alive by itself */
+  }
+  return promise;
+}
+
+/**
  * Alert the devices of these roles in one restaurant. Never throws and never waits for the push services: it is called
  * from an order or a call that has already been saved. A device the service says is gone (404/410) is forgotten.
  */
 export function notifyStaff(restaurantId, roles, payload) {
   if (!pushEnabled()) return Promise.resolve();
-  return runWithTenant(restaurantId, async () => {
+  return keepAlive(runWithTenant(restaurantId, async () => {
     try {
       const rows = await PushSubscription.find({ role: { $in: roles } }).lean();
       await Promise.all(
@@ -69,5 +83,5 @@ export function notifyStaff(restaurantId, roles, payload) {
     } catch (err) {
       logger.warn({ err: err?.message }, 'push lookup failed');
     }
-  });
+  }));
 }

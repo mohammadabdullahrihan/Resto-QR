@@ -8,7 +8,13 @@
     "super": "Super admin"
   },
   "live": {
-    "down": "Live connection lost — new orders may not appear by themselves"
+    "down": "Live connection lost — refreshing every {{seconds}} seconds",
+    "polling": "New orders arrive every {{seconds}} seconds — keep this screen open",
+    "updatedSec_one": "Updated {{count}} second ago",
+    "updatedSec_other": "Updated {{count}} seconds ago",
+    "updatedMin_one": "Updated {{count}} minute ago",
+    "updatedMin_other": "Updated {{count}} minutes ago",
+    "refresh": "Refresh"
   },
   "adminNav": {
     "label": "Admin menu",

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import Area from '../../components/Area.jsx';
 import { useAuthStore } from '../../stores/authStore.js';
+import { useLivePollMs } from '../../lib/livePoll.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { EVENTS } from '../../lib/events.js';
 import { ORDER_STATUSES } from '../../lib/enums.js';
@@ -41,6 +42,13 @@ function useLiveRefresh() {
     }, REFRESH_MS);
   }, [qc]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // No socket (06 D104): refresh the dashboard every 20 s while the tab is in front.
+  const pollMs = useLivePollMs();
+  useEffect(() => {
+    if (!pollMs) return undefined;
+    const id = setInterval(() => document.visibilityState === 'visible' && refresh(), pollMs * 2);
+    return () => clearInterval(id);
+  }, [pollMs, refresh]);
   useSocketEvent(EVENTS.ORDER_NEW, refresh);
   useSocketEvent(EVENTS.ORDER_CONFIRMED, refresh);
   useSocketEvent(EVENTS.ORDER_REJECTED, refresh);

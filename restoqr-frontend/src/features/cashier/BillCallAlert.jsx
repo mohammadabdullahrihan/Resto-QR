@@ -2,8 +2,10 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '../../components/ui/index.js';
 import { EVENTS } from '../../lib/events.js';
+import { useNewItems, usePolling } from '../../lib/livePoll.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { useSoundUnlock, useStaffSound, vibrate } from '../../lib/staffSound.js';
+import { useCalls } from '../waiter/api.js'; // the same open-calls list (the cashier may read it: "bill please")
 
 // A bill request must not vanish while the cashier is busy with a payment: the toast stays until dismissed
 // (same trick as the waiter's new-order toast; the largest delay setTimeout accepts).
@@ -28,5 +30,9 @@ export default function BillCallAlert() {
     [t],
   );
   useSocketEvent(EVENTS.CALL_NEW, onCall);
+  // No socket (06 D104): a bill request that shows up in the polled list rings the same way.
+  const polling = usePolling();
+  const calls = useCalls('open').data;
+  useNewItems(calls, { active: polling, onNew: (c) => onCall({ type: c.type, tableLabel: c.tableLabel }) });
   return null;
 }

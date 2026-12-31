@@ -6,6 +6,7 @@ import { ArrowLeft, BadgeCheck, BellRing, ChefHat, Check, ClipboardCheck, Clock,
 import { Banner, Button, ConfirmDialog, EmptyState, Illustration, LoadingStatus, Money, Skeleton, StatusChip, buttonClass, toast } from '../../components/ui/index.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { formatTime } from '../../lib/format.js';
+import { realtimeOff } from '../../lib/livePoll.js';
 import { useCartStore } from '../../stores/cartStore.js';
 import { useCancelOrder, useOrder } from './orderApi.js';
 import CallButton from './CallButton.jsx';
@@ -26,13 +27,14 @@ const REASONS = ['out_of_stock', 'wrong_table', 'duplicate', 'kitchen_closed', '
 /** Live link to this table's room (socket.io is a separate chunk, loaded only here). 'connecting' | 'live' | 'down'. */
 function useLiveState(slug, qrToken, orderId, enabled = true) {
   const qc = useQueryClient();
-  const [state, setState] = useState(enabled ? 'connecting' : 'down');
+  const socketless = realtimeOff(); // a build without a socket (06 D104): no socket chunk, the page polls
+  const [state, setState] = useState(enabled && !socketless ? 'connecting' : 'down');
   useEffect(() => {
     let cancelled = false;
     let close;
     const token = getSessionToken(slug, qrToken);
     // The takeaway link has no live room (it is shared with strangers), so its page just polls.
-    if (!token || !enabled) return undefined;
+    if (!token || !enabled || socketless) return undefined;
     import('./liveOrder.js')
       .then((m) => {
         if (cancelled) return;
@@ -46,7 +48,7 @@ function useLiveState(slug, qrToken, orderId, enabled = true) {
       cancelled = true;
       close?.();
     };
-  }, [slug, qrToken, orderId, qc, enabled]);
+  }, [slug, qrToken, orderId, qc, enabled, socketless]);
   return state;
 }
 
@@ -215,7 +217,7 @@ export default function OrderPage() {
     <div className="flex-1 space-y-4 p-4 motion-safe:animate-fade-in">
       {menuLink}
 
-      {live === 'down' && active && (
+      {live === 'down' && active && !realtimeOff() && (
         <Banner tone="warning">
           <span className="flex items-start gap-2">
             <WifiOff aria-hidden="true" className="mt-1 size-4 shrink-0" />

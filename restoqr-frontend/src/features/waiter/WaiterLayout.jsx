@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 import StaffSoundToggle from '../../components/StaffSoundToggle.jsx';
 import { toast, cx } from '../../components/ui/index.js';
 import { EVENTS } from '../../lib/events.js';
+import { useNewItems, usePolling } from '../../lib/livePoll.js';
 import { useSocketEvent } from '../../lib/staffSocket.js';
 import { useStaffSound, vibrate } from '../../lib/staffSound.js';
 import { registerWaiterSenders } from '../../lib/waiterSenders.js';
-import { useOrders } from './api.js';
+import { useCalls, useOrders, useTableLabels } from './api.js';
 import QueuePanel from './QueuePanel.jsx';
 import { m, PageTransition, SPRING } from '../../components/motion/index.js';
 
@@ -32,7 +33,11 @@ const UNTIL_DISMISSED = 2 ** 31 - 1;
 export default function WaiterLayout() {
   const { t } = useTranslation();
   // Same query as the inbox's "new" tab, so it costs nothing extra; the count rides on the Inbox link on every waiter screen.
-  const placedCount = useOrders(['placed']).data?.length ?? 0;
+  const placed = useOrders(['placed']).data;
+  const placedCount = placed?.length ?? 0;
+  const calls = useCalls('open').data; // same query as the inbox's calls tab
+  const labels = useTableLabels();
+  const polling = usePolling();
 
   useEffect(() => {
     registerWaiterSenders(); // how queued 'order' and 'status' rows reach the server
@@ -55,6 +60,9 @@ export default function WaiterLayout() {
   );
   useSocketEvent(EVENTS.ORDER_NEW, onNewOrder);
   useSocketEvent(EVENTS.CALL_NEW, onNewCall);
+  // With no socket (06 D104) the polled lists are the only news: the same alert for an order or call that just appeared.
+  useNewItems(placed, { active: polling, onNew: (o) => onNewOrder({ tableLabel: labels.get(o.tableId) }) });
+  useNewItems(calls, { active: polling, onNew: (c) => onNewCall({ type: c.type, tableLabel: c.tableLabel }) });
 
   return (
     <div className="mx-auto w-full max-w-5xl">

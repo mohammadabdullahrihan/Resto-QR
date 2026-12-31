@@ -55,18 +55,18 @@ function rng(seed) {
 const PAID = { plan: 'qr_kitchen', paidUntil: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000) };
 
 /** Create the restaurant, people, menu and tables. Returns null when the restaurant already exists. */
-async function createFoundation() {
+async function createFoundation({ staff, password, photos }) {
   return runUnscoped(async () => {
     if (await Restaurant.exists({ slug: SAMPLE.slug })) return null;
     const restaurant = await Restaurant.create({ name: SAMPLE.name, slug: SAMPLE.slug, vatPercent: SAMPLE.vatPercent, serviceChargePercent: SAMPLE.serviceChargePercent, phone: SAMPLE.phone, address: SAMPLE.address, ...PAID });
     const out = { restaurant, users: {}, items: [], tables: [] };
     try {
       await runWithTenant(restaurant._id, async () => {
-      for (const s of SAMPLE_STAFF) {
+      for (const s of staff) {
         const user = await User.create({
           name: s.name,
           role: s.role,
-          ...(s.email && { email: s.email, passwordHash: await hashSecret(SAMPLE_PASSWORD) }),
+          ...(s.email && { email: s.email, passwordHash: await hashSecret(password) }),
           ...((s.pin || s.approvalPin) && { pinHash: await hashSecret(s.pin ?? s.approvalPin) }),
         });
         (out.users[s.role] ??= []).push({ ...s, id: String(user._id) });
@@ -74,7 +74,7 @@ async function createFoundation() {
       for (const [i, group] of SAMPLE_MENU.entries()) {
         const category = await Category.create({ nameBn: group.nameBn, nameEn: group.nameEn, sortOrder: i });
         for (const [j, { popular = 1, ...item }] of group.items.entries()) {
-          const doc = await MenuItem.create({ ...item, ...(photoFor(item) && { image: photoFor(item) }), categoryId: category._id, sortOrder: j });
+          const doc = await MenuItem.create({ ...item, ...(photos && photoFor(item) && { image: photoFor(item) }), categoryId: category._id, sortOrder: j });
           out.items.push({ id: String(doc._id), nameBn: doc.nameBn, popular, available: doc.isAvailable !== false, variants: (doc.variants ?? []).map((v) => ({ id: String(v._id), name: v.name })) });
         }
       }
@@ -89,6 +89,14 @@ async function createFoundation() {
     }
     return out;
   });
+}
+
+/** Delete the sample restaurant and everything it owns (scripts/seed-sample-live.js --remove). Returns true when there was one. */
+export async function removeSampleRestaurant() {
+  const existing = await runUnscoped(() => Restaurant.findOne({ slug: SAMPLE.slug }));
+  if (!existing) return false;
+  await removeSample(existing._id);
+  return true;
 }
 
 /** Remove everything the sample restaurant owns, so a half-finished run does not leave a restaurant that blocks the next one. */
@@ -110,8 +118,12 @@ try {
 }
 const photoFor = (item) => (PHOTOS[item.nameEn] ? { publicId: `sample/${PHOTOS[item.nameEn]}`, url: `/sample-dishes/${PHOTOS[item.nameEn]}`, width: 800, height: 600 } : null);
 
-export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset = false, log = () => {} } = {}) {
+// `live` is for scripts/seed-sample-live.js only: it writes to a real (hosted) database, so the caller must pass its own
+// strong `password` and `staff` list (random PINs); the public sample password is never used there, and the dev-server
+// dish photos are left out (they would be broken links on a live site).
+export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset = false, log = () => {}, live = false, password = SAMPLE_PASSWORD, staff = SAMPLE_STAFF } = {}) {
   if (process.env.NODE_ENV === 'production') throw new Error('The sample restaurant is for development only.');
+  if (live && (password === SAMPLE_PASSWORD || staff === SAMPLE_STAFF)) throw new Error('A live sample needs its own password and PINs.');
   if (reset) {
     const existing = await runUnscoped(() => Restaurant.findOne({ slug: SAMPLE.slug }));
     if (existing) {
@@ -120,9 +132,9 @@ export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset =
     }
   }
   process.env.RATE_LIMIT_OFF = '1'; // ~1,000 requests in a few seconds; the limiter exists to stop strangers, not the seed
-  const base = await createFoundation();
+  const base = await createFoundation({ staff, password, photos: !live });
   if (!base) return { created: false };
-  log(`Created ${SAMPLE.name}: ${base.items.length} dishes, ${base.tables.length} tables, ${SAMPLE_STAFF.length} people. Replaying ${days} days of trade…`);
+  log(`Created ${SAMPLE.name}: ${base.items.length} dishes, ${base.tables.length} tables, ${staff.length} people. Replaying ${days} days of trade…`);
 
   const server = http.createServer(createApp());
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -142,7 +154,7 @@ export async function seedSampleRestaurant({ days = 10, seed = 20261220, reset =
     const tok = {};
     for (const role of ['owner', 'manager', 'cashier']) {
       const s = base.users[role][0];
-      tok[role] = ok(await api(null, 'post', '/auth/login', { email: s.email, password: SAMPLE_PASSWORD }), 200, `login ${role}`).accessToken;
+      tok[role] = ok(await api(null, 'post', '/auth/login', { email: s.email, password }), 200, `login ${role}`).accessToken;
     }
     tok.waiters = [];
     for (const s of base.users.waiter) tok.waiters.push(ok(await api(null, 'post', '/auth/pin-login', { restaurantSlug: SAMPLE.slug, pin: s.pin }), 200, 'login waiter').accessToken);

@@ -19,6 +19,7 @@
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "db:indexes": "node src/scripts/sync-indexes.js",
     "seed:sample": "node src/scripts/seed-sample.js",
+    "seed:sample:live": "node src/scripts/seed-sample-live.js",
     "perf": "node scripts/perf/run.mjs"
   },
   "dependencies": {

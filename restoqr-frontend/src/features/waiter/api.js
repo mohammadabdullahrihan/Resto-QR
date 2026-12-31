@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { isNetworkError } from '../../lib/errors.js';
 import { db } from '../../lib/offlineDb.js';
 import { enqueue } from '../../lib/syncQueue.js';
-import { useSocketStore } from '../../stores/socketStore.js';
+import { useLivePollMs } from '../../lib/livePoll.js';
 
 // Server state for the waiter app. Query keys start with the area so realtime invalidates them
 // (lib/staffSocket.js): ['orders', …], ['calls', …], ['sessions', …], ['menu', …], ['tables', …], ['restaurant', …].
@@ -12,7 +12,6 @@ import { useSocketStore } from '../../stores/socketStore.js';
 export const ACTIVE_STATUSES = ['confirmed', 'preparing', 'ready'];
 
 // While the live socket is down the lists poll, so a waiter still sees new orders (the strip tells them why).
-const useFallbackPoll = () => useSocketStore((s) => s.status === 'down');
 
 // Live lists run from the cache when there is one and fail fast when there is not (a cold start with no connection
 // must show "no internet", not a skeleton that never ends): while the device is offline a failure is not retried, and
@@ -25,12 +24,12 @@ const offlineFirst = () => ({ networkMode: 'offlineFirst', ...(navigator.onLine 
 /** Orders in the given statuses, oldest first (the server sorts work queues that way). */
 export function useOrders(statuses, { enabled = true } = {}) {
   const status = statuses.join(',');
-  const poll = useFallbackPoll();
+  const poll = useLivePollMs();
   return useQuery({
     ...offlineFirst(),
     queryKey: ['orders', 'list', status],
     enabled,
-    refetchInterval: poll ? 15_000 : false,
+    refetchInterval: poll,
     queryFn: ({ signal }) => api(`/orders?status=${status}&limit=200`, { signal }).then((d) => d.items),
   });
 }
@@ -163,11 +162,11 @@ export function useTableLabels() {
 // ---- calls & sessions -----------------------------------------------------------------------------
 
 export function useCalls(status = 'open') {
-  const poll = useFallbackPoll();
+  const poll = useLivePollMs();
   return useQuery({
     ...offlineFirst(),
     queryKey: ['calls', 'list', status],
-    refetchInterval: poll ? 15_000 : false,
+    refetchInterval: poll,
     queryFn: ({ signal }) => api(`/calls?status=${status}`, { signal }).then((d) => d.items),
   });
 }
@@ -191,11 +190,11 @@ export function useHandleCall() {
 
 /** Open and billing table sessions (waiters may read them). */
 export function useSessions() {
-  const poll = useFallbackPoll();
+  const poll = useLivePollMs();
   return useQuery({
     ...offlineFirst(),
     queryKey: ['sessions', 'list'],
-    refetchInterval: poll ? 15_000 : false,
+    refetchInterval: poll,
     queryFn: ({ signal }) => api('/sessions', { signal }).then((d) => d.items),
   });
 }

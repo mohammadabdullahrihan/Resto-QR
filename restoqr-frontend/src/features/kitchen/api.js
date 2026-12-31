@@ -7,7 +7,7 @@ import { api } from '../../lib/api.js';
 import { errorCode, errorMessage } from '../../lib/errors.js';
 import { queryClient } from '../../lib/queryClient.js';
 import { enqueue, registerSenders } from '../../lib/syncQueue.js';
-import { useSocketStore } from '../../stores/socketStore.js';
+import { useLivePollMs } from '../../lib/livePoll.js';
 
 // The kitchen sees only orders a waiter has confirmed: the server enforces it (GET /kitchen/orders returns
 // confirmed|preparing|ready), and the filter below is a second belt for a stale cache.
@@ -15,11 +15,10 @@ export const COOKING = ['confirmed', 'preparing', 'ready'];
 export const NEXT = { confirmed: 'preparing', preparing: 'ready' };
 const RANK = { confirmed: 0, preparing: 1, ready: 2 };
 const KEY = ['kitchen', 'orders'];
-const POLL_WHEN_SOCKET_DOWN_MS = 15_000;
 
-/** The board. Falls back to polling while the live connection is down. */
+/** The board. Polls while there is no live connection (down, or a build without a socket). */
 export function useKitchenOrders() {
-  const socketDown = useSocketStore((s) => s.status === 'down');
+  const poll = useLivePollMs();
   return useQuery({
     // Run from the cache when there is one, fail fast when there is not: a cold start with no connection shows
     // "no internet" instead of a skeleton that never ends (offline = no retries; it refetches on reconnect).
@@ -27,7 +26,7 @@ export function useKitchenOrders() {
     ...(navigator.onLine ? {} : { retry: false }),
     queryKey: KEY,
     queryFn: () => api('/kitchen/orders?limit=200').then((r) => r.items.filter((o) => COOKING.includes(o.status))),
-    refetchInterval: socketDown ? POLL_WHEN_SOCKET_DOWN_MS : false,
+    refetchInterval: poll,
   });
 }
 

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
+import { useLivePollMs } from '../../lib/livePoll.js';
 
 // Billing needs the server: nothing here is queued offline (docs/02 §5).
 // Reads run from the cache when there is one and fail fast when there is not (a cold start with no connection shows
@@ -8,7 +9,7 @@ import { api } from '../../lib/api.js';
 const offlineFirst = () => ({ networkMode: 'offlineFirst', ...(navigator.onLine ? {} : { retry: false }) });
 
 /** Open and billing tables, oldest first (X1). */
-export const useSessions = () => useQuery({ ...offlineFirst(), queryKey: ['sessions', 'list'], queryFn: () => api('/sessions?limit=200').then((r) => r.items) });
+export const useSessions = () => useQuery({ ...offlineFirst(), queryKey: ['sessions', 'list'], refetchInterval: useLivePollMs(), queryFn: () => api('/sessions?limit=200').then((r) => r.items) });
 
 /** One session with its bill. The bill is recomputed by the server on every read, so refetching is always safe. */
 export const useSessionBill = (id) => useQuery({ ...offlineFirst(), queryKey: ['sessions', 'bill', id], queryFn: () => api(`/sessions/${id}`) });

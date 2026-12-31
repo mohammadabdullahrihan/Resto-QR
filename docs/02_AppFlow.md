@@ -87,6 +87,7 @@ Badge copy (always visible in `StaffLayout` header): `offline.offline`, `offline
 - Connect on staff layout mount with `auth: cb => cb({ token: <current access token> })`.
 - On `connect_error: UNAUTHORIZED` → force `refreshSession()` once, reconnect; if still failing → sign out.
 - On every (re)connect: `GET /orders?since=<lastSeenAt>` to backfill missed events, then merge.
+- **No-socket build (D104):** when the web app is built with `VITE_REALTIME=off` (the API host cannot hold a socket, e.g. Vercel) none of the above runs: the status is `polling`, and every live list (waiter inbox, calls, sessions, kitchen board, cashier sessions) refetches every 10 s while the tab is in front; the admin dashboard every 20 s. An order, call or kitchen ticket that appears in a poll gives the same sound, toast and highlight as the socket event would (the first load never rings). The staff header shows a calm strip: how often the lists refresh, how long ago they last did, and a **Refresh** button. The same 10 s polling is the fallback when a socket build loses its connection (`down`, warning strip). The customer tracking page skips the socket and polls every 10 s, with no "stale" banner.
 - Rooms (server-assigned): `r:{restaurantId}:waiters`, `r:{restaurantId}:kitchen`; customer joins `r:{restaurantId}:table:{tableId}` using the **table token**.
 
 ### 2.4 Standard states every data screen must implement
