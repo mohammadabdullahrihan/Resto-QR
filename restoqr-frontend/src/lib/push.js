@@ -73,7 +73,7 @@ export function usePush() {
       setState('on');
       return true;
     } catch (err) {
-      console.warn('push: the server did not accept the subscription:', err?.status, err?.code);
+      console.warn('push: enabling failed after the browser step:', err?.name, err?.message, err?.status, err?.code);
       return 'server';
     } finally {
       setBusy(false);
